@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import { isSpeedStep } from '../audio/speed'
 import { capDueIso, emptyCard, toStored } from '../srs/scheduler'
-import { readStoredCard, upgradedCardRecord, writeStoredCard, type StoredCardV6 } from './cards'
+import { storedCardSchema } from './import'
 import {
   LEVEL_PLACEHOLDER,
   PERSON_LIMIT,
@@ -20,7 +20,7 @@ type PersonRow = PersonRecord
 
 type DeviceRow = { id: 'device'; activePersonId: string }
 
-type CardRow = StoredCardV6 & { personId: string }
+type CardRow = StoredCard & { personId: string }
 
 type LegacySettingsRow = Settings & { id: string; slow?: boolean; pairId?: string | null; uiLang?: string }
 
@@ -74,22 +74,6 @@ class TravelDB extends Dexie {
         if (held.length === 0) return
         await tx.table('personCards').bulkAdd(held.map((card) => ({ ...card, personId })))
       })
-    this.version(4)
-      .stores({
-        people: 'id',
-        device: 'id',
-        personCards: '[personId+cardId], personId',
-      })
-      .upgrade(async (tx) => {
-        await tx.table('personCards').toCollection().modify((row: Record<string, unknown>) => {
-          const next = upgradedCardRecord(row)
-          if (!next) return
-          for (const key of Object.keys(row)) {
-            if (key !== 'personId') delete row[key]
-          }
-          Object.assign(row, next)
-        })
-      })
   }
 }
 
@@ -112,23 +96,23 @@ export class DexieProgressRepository implements ProgressRepository {
     const now = Date.now()
     for (const raw of rows) {
       const { personId: _personId, ...card } = raw
-      const parsed = readStoredCard(card)
-      if (parsed) {
+      try {
+        const parsed = storedCardSchema.parse(card)
         const due = capDueIso(parsed.due, parsed.last_review, now)
         if (due === parsed.due) {
           cards.push(parsed)
           continue
         }
         const fixed = { ...parsed, due }
-        await this.db.personCards.put(cardRow(active.id, fixed))
+        await this.db.personCards.put({ ...fixed, personId: active.id })
         cards.push(fixed)
-        continue
+      } catch {
+        const fresh = repairedCard(card)
+        if (!fresh) continue
+        await this.db.personCards.put({ ...fresh, personId: active.id })
+        cards.push(fresh)
+        repaired += 1
       }
-      const fresh = repairedCard(card)
-      if (!fresh) continue
-      await this.db.personCards.put(cardRow(active.id, fresh))
-      cards.push(fresh)
-      repaired += 1
     }
     const settings = coerceSettings(active.settings)
     return {
@@ -150,7 +134,7 @@ export class DexieProgressRepository implements ProgressRepository {
   async saveCard(personId: string, card: StoredCard): Promise<void> {
     await this.db.transaction('rw', this.db.people, this.db.personCards, async () => {
       if (!(await this.db.people.get(personId))) return
-      await this.db.personCards.put(cardRow(personId, card))
+      await this.db.personCards.put({ ...card, personId })
     })
   }
 
@@ -216,7 +200,7 @@ export class DexieProgressRepository implements ProgressRepository {
         const id = crypto.randomUUID()
         await this.db.people.add({ id, name: clean, level: LEVEL_PLACEHOLDER, settings })
         if (person.cards.length > 0) {
-          await this.db.personCards.bulkPut(person.cards.map((card) => cardRow(id, card)))
+          await this.db.personCards.bulkPut(person.cards.map((card) => ({ ...card, personId: id })))
         }
         await this.db.device.put({ id: 'device', activePersonId: id })
         return 'ok' as const
@@ -233,11 +217,9 @@ export class DexieProgressRepository implements ProgressRepository {
     return people.map((person) => ({
       name: person.name,
       settings: coerceSettings(person.settings),
-      cards: cards.flatMap((card) => {
-        if (card.personId !== person.id) return []
-        const stored = readStoredCard(card)
-        return stored ? [stored] : []
-      }),
+      cards: cards
+        .filter((card) => card.personId === person.id)
+        .map(({ personId: _personId, ...card }) => card),
     }))
   }
 
@@ -252,7 +234,7 @@ export class DexieProgressRepository implements ProgressRepository {
         if (!first) first = id
         await this.db.people.add({ id, name: person.name, level: LEVEL_PLACEHOLDER, settings: person.settings })
         if (person.cards.length > 0) {
-          await this.db.personCards.bulkPut(person.cards.map((card) => cardRow(id, card)))
+          await this.db.personCards.bulkPut(person.cards.map((card) => ({ ...card, personId: id })))
         }
       }
       if (!first) {
@@ -286,7 +268,7 @@ export class DexieProgressRepository implements ProgressRepository {
       if (!(await this.db.people.get(personId))) return
       await this.db.people.update(personId, { settings })
       await this.db.personCards.where('personId').equals(personId).delete()
-      if (cards.length > 0) await this.db.personCards.bulkPut(cards.map((card) => cardRow(personId, card)))
+      if (cards.length > 0) await this.db.personCards.bulkPut(cards.map((card) => ({ ...card, personId })))
     })
   }
 }
@@ -311,10 +293,6 @@ function mergeLocal(incoming: Settings, local: Settings | undefined): Settings {
     ...(local.skipWords === true ? { skipWords: true } : {}),
     ...(incoming.wordSpeed == null && isSpeedStep(local.wordSpeed) ? { wordSpeed: local.wordSpeed } : {}),
   }
-}
-
-function cardRow(personId: string, card: StoredCard): CardRow {
-  return { ...writeStoredCard(card), personId }
 }
 
 const CARD_ID = /^[a-z0-9-]+:[a-z0-9.-]+$/

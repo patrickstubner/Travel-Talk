@@ -15,13 +15,15 @@ import type { StoredCard } from '../storage/types'
  * FSRS-6 on the ts-fsrs 6 scheduler. FSRS-7 is a different model: it needs a
  * history replay and must not reuse these weights. This module does not import it.
  *
- * Scheduling matches ts-fsrs 5.4.2 with the default FSRS-6 weights, retention
+ * Scheduling uses the same FSRS-6 weights as ts-fsrs 5.4.2, with the retention
  * passed in by the caller, fuzz off, learning steps 1m/10m and relearning 10m.
- * One difference: Hard while the card is still on those two learning steps is
- * due after 5 minutes 30 seconds. Version 5.4.2 rounded that average up to 6
- * minutes. Stability, difficulty, state, reps, lapses and the learning step
- * stay the same. Review-state intervals, including Again, Hard, Good and Easy,
- * match 5.4.2.
+ * Memory state (stability, difficulty, state, reps, lapses, learning step)
+ * matches 5.4.2. Two due dates do not:
+ * Hard while the card is still on those two learning steps is due after
+ * 5 minutes 30 seconds. Version 5.4.2 rounded that average up to 6 minutes.
+ * Easy on a weak card that is just leaving the learning steps is due one day
+ * later when 5.4.2 put Good and Easy on the same day. Version 6 always places
+ * Easy after Good. The stored row keeps the 1.0.1 field names.
  */
 const definition = defineScheduler({
   model: FSRS6Model,

@@ -7,6 +7,7 @@ import cases from './v5-schedule.fixture.json'
 /**
  * Hard on the 1m/10m learning steps. ts-fsrs 5.4.2 rounded (1 + 10) / 2 up to 6 minutes.
  * ts-fsrs 6 keeps 5 minutes 30 seconds. The memory state is unchanged.
+ * Easy on a weak card leaving those steps can also be one day later. See the test below.
  */
 const HARD_LEARNING_DUE: Record<string, string> = {
   'new-2': '2026-10-10T08:05:30.000Z',
@@ -113,5 +114,37 @@ describe('fsrs', () => {
       const expected = { ...item.next, due: HARD_LEARNING_DUE[item.name] ?? item.next.due }
       expect(got, item.name).toEqual(expected)
     }
+  })
+
+  it('puts Easy one day after Good when a weak learning card graduates', () => {
+    const now = new Date('2026-06-01T08:12:00.000Z')
+    const card = fromStored({
+      cardId: 'de-vi:emergency.help',
+      due: '2026-06-01T08:12:00.000Z',
+      stability: 0.10314065,
+      difficulty: 8.79272653,
+      elapsed_days: 0,
+      scheduled_days: 0,
+      learning_steps: 1,
+      reps: 3,
+      lapses: 0,
+      state: 1,
+      last_review: '2026-06-01T08:02:00.000Z',
+    })
+    const good = toStored('de-vi:emergency.help', reviewCard(card, Rating.Good, now, 0.9, false))
+    const easy = toStored('de-vi:emergency.help', reviewCard(card, Rating.Easy, now, 0.9, false))
+    // ts-fsrs 5.4.2 scheduled both ratings on 2026-06-02. Version 6 keeps Good there.
+    expect(good.due).toBe('2026-06-02T08:12:00.000Z')
+    expect(easy.due).toBe('2026-06-03T08:12:00.000Z')
+    expect(good.stability).toBe(0.12584424)
+    expect(easy.stability).toBe(0.21649012)
+    expect(good.difficulty).toBe(8.77916217)
+    expect(easy.difficulty).toBe(8.37454036)
+    expect(good.state).toBe(2)
+    expect(easy.state).toBe(2)
+    expect(good.reps).toBe(4)
+    expect(easy.reps).toBe(4)
+    expect(good.scheduled_days).toBe(1)
+    expect(easy.scheduled_days).toBe(2)
   })
 })

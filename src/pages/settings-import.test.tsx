@@ -192,7 +192,7 @@ describe('settings import', () => {
   })
 
   it('asks to reload when the file comes from a newer app', async () => {
-    const file = new File([JSON.stringify({ app: 'travel-talk', format: 6, surprise: true })], 'new.json', { type: 'application/json' })
+    const file = new File([JSON.stringify({ app: 'travel-talk', format: 5, surprise: true })], 'new.json', { type: 'application/json' })
     renderSettings()
     fireEvent.change(await screen.findByLabelText('Fortschritt importieren'), { target: { files: [file] } })
     expect(await screen.findByRole('alert')).toHaveProperty(

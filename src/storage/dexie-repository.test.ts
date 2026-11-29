@@ -1,10 +1,30 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
+import '../zod-setup'
 import { DUE_LIMIT_DAYS } from '../srs/scheduler'
 import cases from '../srs/v5-schedule.fixture.json'
 import { DexieProgressRepository } from './dexie-repository'
-import { defaultSettings } from './types'
+import { defaultSettings, type StoredCard } from './types'
+
+/**
+ * The strict card schema from 1.0.1. A row written by 1.1.0 has to satisfy it,
+ * or the old load path replaces the card with an empty one.
+ */
+const storedCardSchema101 = z.strictObject({
+  cardId: z.string().max(80).regex(/^[a-z0-9-]+:[a-z0-9.-]+$/),
+  due: z.iso.datetime().max(40),
+  stability: z.number().finite().min(0).max(100000),
+  difficulty: z.number().finite().min(0).max(10),
+  elapsed_days: z.number().finite().min(0).max(100000),
+  scheduled_days: z.number().finite().min(0).max(100000),
+  learning_steps: z.number().int().min(0).max(100),
+  reps: z.number().int().min(0).max(100000),
+  lapses: z.number().int().min(0).max(100000),
+  state: z.number().int().min(0).max(3),
+  last_review: z.iso.datetime().max(40).nullable(),
+})
 
 const CARD_STORES = { people: 'id', device: 'id', personCards: '[personId+cardId], personId' }
 
@@ -164,52 +184,54 @@ describe('dexie repository', () => {
     }
     async function rows() {
       const opened = new Dexie(name)
-      opened.version(4).stores(CARD_STORES)
+      opened.version(3).stores(CARD_STORES)
       const stored = await opened.table('personCards').toArray()
       opened.close()
       return stored.sort((left: { cardId: string }, right: { cardId: string }) => left.cardId.localeCompare(right.cardId))
     }
     const once = await rows()
-    expect(once.every((row: { dueAt?: string; due?: string; elapsedDays?: number }) => row.dueAt && row.due == null && row.elapsedDays != null)).toBe(true)
+    expect(once.every((row: { due?: string; dueAt?: string; elapsed_days?: number }) => row.due && row.dueAt == null && row.elapsed_days != null)).toBe(true)
     const second = await repo.load()
     expect(second.repaired).toBe(0)
     expect(second.cards.map((card) => card.stability)).toEqual(loaded.cards.map((card) => card.stability))
     expect(await rows()).toEqual(once)
   })
 
-  it('reads a v6 card that has no elapsedDays without resetting it', async () => {
+  it('writes a row the 1.0.1 schema accepts, so a rollback does not reset it', async () => {
     const name = `travel-talk-test-${crypto.randomUUID()}`
     const repo = new DexieProgressRepository(name)
     const first = await repo.load()
     const personId = first.activePersonId ?? ''
-    const raw = new Dexie(name)
-    raw.version(4).stores(CARD_STORES)
-    await raw.table('personCards').put({
-      personId,
+    const card: StoredCard = {
       cardId: 'de-vi:emergency.help',
-      dueAt: '2026-10-18T08:00:00.000Z',
-      lastReviewAt: '2026-10-10T08:00:00.000Z',
-      stability: 8.2956,
-      difficulty: 1,
-      scheduledDays: 8,
-      learningStep: 0,
-      reps: 4,
+      due: '2026-11-20T08:00:00.000Z',
+      stability: 38.2,
+      difficulty: 4.5,
+      elapsed_days: 3,
+      scheduled_days: 12,
+      learning_steps: 0,
+      reps: 9,
       lapses: 1,
       state: 2,
-    })
+      last_review: '2026-11-08T08:00:00.000Z',
+    }
+    await repo.saveCard(personId, card)
+    const raw = new Dexie(name)
+    raw.version(3).stores(CARD_STORES)
+    const row = await raw.table('personCards').get([personId, card.cardId])
+    expect(raw.verno).toBe(3)
     raw.close()
-    const loaded = await repo.load()
-    expect(loaded.repaired).toBe(0)
-    expect(loaded.cards).toHaveLength(1)
-    expect(loaded.cards[0]?.stability).toBe(8.2956)
-    expect(loaded.cards[0]?.reps).toBe(4)
-    expect(loaded.cards[0]?.lapses).toBe(1)
-    expect(loaded.cards[0]?.state).toBe(2)
-    expect(loaded.cards[0]?.last_review).toBe('2026-10-10T08:00:00.000Z')
-    expect(loaded.cards[0]?.elapsed_days).toBe(0)
-    const again = await repo.load()
-    expect(again.repaired).toBe(0)
-    expect(again.cards[0]?.reps).toBe(4)
-    expect(again.cards[0]?.stability).toBe(8.2956)
+    const { personId: _personId, ...stored } = row as StoredCard & { personId: string }
+    const parsed = storedCardSchema101.parse(stored)
+    expect(parsed).toEqual(card)
+    let reset = false
+    try {
+      storedCardSchema101.parse(stored)
+    } catch {
+      reset = true
+    }
+    expect(reset).toBe(false)
+    expect(parsed.reps).toBe(9)
+    expect(parsed.stability).toBe(38.2)
   })
 })

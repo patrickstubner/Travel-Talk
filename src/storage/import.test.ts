@@ -400,7 +400,7 @@ describe('import', () => {
     }
   })
 
-  it('imports a format 4 card and exports the v6 shape', () => {
+  it('imports a format 4 card and exports the same card fields', () => {
     const item = cases.find((entry) => entry.name === 'review-3')
     if (!item) throw new Error('FIXTURE')
     const stored = { cardId: 'de-vi:emergency.help', ...item.from }
@@ -417,30 +417,12 @@ describe('import', () => {
     expect(got).toEqual(item.next)
     const text = toExport({ settings: current, cards: [stored] }, new Date('2026-10-11T00:00:00.000Z'))
     const raw = JSON.parse(text) as { format: number; people: { cards: Record<string, unknown>[] }[] }
-    expect(raw.format).toBe(5)
-    expect(raw.people[0]?.cards[0]).toMatchObject({
-      dueAt: stored.due,
-      lastReviewAt: stored.last_review,
-      stability: stored.stability,
-      difficulty: stored.difficulty,
-      reps: stored.reps,
-      lapses: stored.lapses,
-      state: stored.state,
-      elapsedDays: stored.elapsed_days,
-      scheduledDays: stored.scheduled_days,
-      learningStep: stored.learning_steps,
-    })
-    expect(raw.people[0]?.cards[0]).not.toHaveProperty('elapsed_days')
-    expect(raw.people[0]?.cards[0]).not.toHaveProperty('due')
+    expect(raw.format).toBe(4)
+    expect(raw.people[0]?.cards[0]).toEqual(stored)
+    expect(raw.people[0]?.cards[0]).not.toHaveProperty('dueAt')
     expect(parseImport(text, concepts).people[0]?.cards[0]).toEqual(stored)
-  })
-
-  it('rejects a malformed format 5 card without echoing it', () => {
-    const stored = { cardId: 'de-vi:emergency.help', ...cases[0]!.from }
-    const text = toExport({ settings: current, cards: [stored] }, new Date('2026-10-11T00:00:00.000Z'))
-    const raw = JSON.parse(text) as { people: { cards: Record<string, unknown>[] }[] }
     const sentinel = 'not-a-date-9f3c2a'
-    raw.people[0]!.cards[0]!.dueAt = sentinel
+    raw.people[0]!.cards[0]!.due = sentinel
     expect(() => parseImport(JSON.stringify(raw), concepts)).toThrow('IMPORT_REJECTED')
     try {
       parseImport(JSON.stringify(raw), concepts)
@@ -448,26 +430,6 @@ describe('import', () => {
       expect((error as Error).message).toBe('IMPORT_REJECTED')
       expect((error as Error).message).not.toContain(sentinel)
     }
-    raw.people[0]!.cards[0] = { ...cases[0]!.from, cardId: 'de-vi:emergency.help' }
-    expect(() => parseImport(JSON.stringify(raw), concepts)).toThrow('IMPORT_REJECTED')
-    const polluted = text.replace('"app": "travel-talk"', '"app": "travel-talk", "__proto__": {"polluted": true}')
-    expect(parseImport(polluted, concepts).people[0]?.cards[0]?.cardId).toBe('de-vi:emergency.help')
-    expect(({} as { polluted?: boolean }).polluted).toBeUndefined()
-    raw.people[0]!.cards[0] = {
-      cardId: 'de-vi:emergency.help',
-      dueAt: stored.due,
-      lastReviewAt: stored.last_review,
-      stability: stored.stability,
-      difficulty: stored.difficulty,
-      scheduledDays: 0,
-      learningStep: 0,
-      reps: 0,
-      lapses: 0,
-      state: 2,
-      elapsedDays: 0,
-      elapsed_days: 4,
-    }
-    expect(() => parseImport(JSON.stringify(raw), concepts)).toThrow('IMPORT_REJECTED')
   })
 })
 

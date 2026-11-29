@@ -178,7 +178,7 @@ describe('people on one device', () => {
     const id = first.activePersonId ?? ''
     await repo.switchPerson('missing')
     const raw = new Dexie(name)
-    raw.version(4).stores({ people: 'id', device: 'id', personCards: '[personId+cardId], personId' })
+    raw.version(3).stores({ people: 'id', device: 'id', personCards: '[personId+cardId], personId' })
     const device = await raw.table('device').get('device')
     expect(device?.activePersonId).toBe(id)
     expect(await raw.table('people').count()).toBe(1)
@@ -258,7 +258,7 @@ describe('people on one device', () => {
     await repo.saveSettings(id, learning('de', 'vi'))
     await repo.replaceAll(id, { settings: learning('de', 'en'), cards: [card('de-en:meet.hello')] })
     const raw = new Dexie(name)
-    raw.version(4).stores({ people: 'id', device: 'id', personCards: '[personId+cardId], personId' })
+    raw.version(3).stores({ people: 'id', device: 'id', personCards: '[personId+cardId], personId' })
     const rows = await raw.table('personCards').toArray()
     raw.close()
     expect(rows.some((row: { personId: string }) => row.personId === id)).toBe(false)
