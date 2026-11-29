@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DUE_LIMIT_DAYS, Rating, emptyCard, reviewCard, toStored } from '../srs/scheduler'
+import { DUE_LIMIT_DAYS, Rating, emptyCard, fromStored, reviewCard, toStored, type Grade } from '../srs/scheduler'
+import cases from '../srs/v5-schedule.fixture.json'
 import { EXPORT_FORMAT, IMPORT_CARD_LIMIT, IMPORT_FUTURE, IMPORT_LIMIT, IMPORT_NEWER, emptySnapshot, importKeepsLocalNote, parseImport, previewImport, retainLocalNote, toExport } from './import'
 import { cleanPersonalNote, coerceSettings, defaultSettings } from './types'
 
@@ -396,6 +397,38 @@ describe('import', () => {
       expect(settings.appLang).toBe(appLang)
       expect(settings.targetLang).toBe(targetLang)
       expect(settings).not.toHaveProperty('pairId')
+    }
+  })
+
+  it('imports a format 4 card and exports the same card fields', () => {
+    const item = cases.find((entry) => entry.name === 'review-3')
+    if (!item) throw new Error('FIXTURE')
+    const stored = { cardId: 'de-vi:emergency.help', ...item.from }
+    const file = personBundle([v4Person('A', [stored])])
+    const imported = parseImport(file, concepts)
+    expect(imported.people[0]?.cards[0]).toEqual(stored)
+    const loaded = imported.people[0]?.cards[0]
+    if (!loaded) throw new Error('FIXTURE')
+    const next = toStored(
+      'de-vi:emergency.help',
+      reviewCard(fromStored(loaded), item.grade as Grade, new Date(item.now), 0.9, false),
+    )
+    const { cardId: _cardId, ...got } = next
+    expect(got).toEqual(item.next)
+    const text = toExport({ settings: current, cards: [stored] }, new Date('2026-10-11T00:00:00.000Z'))
+    const raw = JSON.parse(text) as { format: number; people: { cards: Record<string, unknown>[] }[] }
+    expect(raw.format).toBe(4)
+    expect(raw.people[0]?.cards[0]).toEqual(stored)
+    expect(raw.people[0]?.cards[0]).not.toHaveProperty('dueAt')
+    expect(parseImport(text, concepts).people[0]?.cards[0]).toEqual(stored)
+    const sentinel = 'not-a-date-9f3c2a'
+    raw.people[0]!.cards[0]!.due = sentinel
+    expect(() => parseImport(JSON.stringify(raw), concepts)).toThrow('IMPORT_REJECTED')
+    try {
+      parseImport(JSON.stringify(raw), concepts)
+    } catch (error) {
+      expect((error as Error).message).toBe('IMPORT_REJECTED')
+      expect((error as Error).message).not.toContain(sentinel)
     }
   })
 })

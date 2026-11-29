@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 — 2026-11-29
+
+- Scheduling now uses ts-fsrs 6.0.1 on the FSRS-6 model (`defineScheduler` with `FSRS6Model` and the same default 21 weights as 5.4.2). FSRS-7 is not used: it would need a replay of review history and must not reuse these weights.
+- IndexedDB stays on schema versions 1–3 and on the card field names from 1.0.1 (`due`, `last_review`, `elapsed_days`, `scheduled_days`, `learning_steps`). The v6 card exists only in memory, at the scheduler. Export format stays 4. Formats 1–4 still import. A row written by 1.1.0 still passes the 1.0.1 card schema, so a rollback or an open tab on the old build does not reset the card.
+- `elapsed_days` stays on the stored card. The library no longer keeps elapsed days; the app writes the same UTC calendar-day gap as ts-fsrs 5.4.2. That keeps "introduced today" and "reviewed today".
+- Stability, difficulty, state, reps, lapses and the learning step match 5.4.2. Two due dates do not. Hard while the card is still on the 1-minute and 10-minute learning steps is due after 5 minutes 30 seconds; 5.4.2 rounded that average up to 6 minutes. Easy on a weak card that is just leaving those steps is due one day later when 5.4.2 put Good and Easy on the same day, because version 6 always places Easy after Good.
+- Node.js 24 is required (`engines` and every CI job). `@types/node` is 24.19.2.
+
 ## 1.0.1 — 2026-11-27
 
 - Follow-up to the 1.0.0 review (findings L1–L6).

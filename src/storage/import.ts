@@ -11,7 +11,7 @@ export const IMPORT_LIMIT = 4_000_000
 
 export const IMPORT_CARD_LIMIT = 8_000
 
-/** Current export. Bump this whenever the exported shape changes. */
+/** Current export. The card fields are the same names 1.0.1 stored. Formats 1–4 stay readable. */
 export const EXPORT_FORMAT = 4
 
 export const IMPORT_NEWER = 'IMPORT_NEWER'
@@ -88,6 +88,11 @@ const personName = z.string().refine((value) => cleanPersonName(value) === value
 
 const stamp = z.iso.datetime().max(40)
 
+/**
+ * The card stored since before 1.0.1. IndexedDB and the export keep these names
+ * so an older build can read a row written by 1.1.0. The v6 scheduler card is
+ * built in memory and is not what gets saved.
+ */
 export const storedCardSchema = z.strictObject({
   cardId: z.string().max(80).regex(/^[a-z0-9-]+:[a-z0-9.-]+$/),
   due: stamp,

@@ -1,6 +1,6 @@
 # ARCHITECTURE.md – Travel Talk
 
-Stand 27.11.2026, current app version 1.0.1. The body below was derived from `main` = `8ae1686` (then 0.10.2) with codebase-memory-mcp, ast-grep and rg.
+Stand 29.11.2026, current app version 1.1.0. The body below was derived from `main` = `8ae1686` (then 0.10.2) with codebase-memory-mcp, ast-grep and rg. IndexedDB schema stays at versions 1–3. The ts-fsrs 6 card is built in memory; stored rows keep the 1.0.1 field names (base `318ec3fc90a83744aea073aba8965fc0c4a43f57`).
 
 ## Überblick
 ```

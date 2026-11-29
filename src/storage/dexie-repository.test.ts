@@ -1,9 +1,32 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
+import '../zod-setup'
 import { DUE_LIMIT_DAYS } from '../srs/scheduler'
+import cases from '../srs/v5-schedule.fixture.json'
 import { DexieProgressRepository } from './dexie-repository'
-import { defaultSettings } from './types'
+import { defaultSettings, type StoredCard } from './types'
+
+/**
+ * The strict card schema from 1.0.1. A row written by 1.1.0 has to satisfy it,
+ * or the old load path replaces the card with an empty one.
+ */
+const storedCardSchema101 = z.strictObject({
+  cardId: z.string().max(80).regex(/^[a-z0-9-]+:[a-z0-9.-]+$/),
+  due: z.iso.datetime().max(40),
+  stability: z.number().finite().min(0).max(100000),
+  difficulty: z.number().finite().min(0).max(10),
+  elapsed_days: z.number().finite().min(0).max(100000),
+  scheduled_days: z.number().finite().min(0).max(100000),
+  learning_steps: z.number().int().min(0).max(100),
+  reps: z.number().int().min(0).max(100000),
+  lapses: z.number().int().min(0).max(100000),
+  state: z.number().int().min(0).max(3),
+  last_review: z.iso.datetime().max(40).nullable(),
+})
+
+const CARD_STORES = { people: 'id', device: 'id', personCards: '[personId+cardId], personId' }
 
 describe('dexie repository', () => {
   it('stores settings and cards in the port', async () => {
@@ -119,5 +142,96 @@ describe('dexie repository', () => {
     const again = await repo.load()
     expect(again.cards[0]?.due).toBe(loaded.cards[0]?.due)
     expect(again.cards[0]?.reps).toBe(3)
+  })
+
+  it('keeps a v5 card through the database upgrade and does not rewrite it on the next load', async () => {
+    const name = `travel-talk-test-${crypto.randomUUID()}`
+    const raw = new Dexie(name)
+    raw.version(3).stores(CARD_STORES)
+    const personId = '00000000-0000-4000-8000-000000000001'
+    await raw.table('people').add({
+      id: personId,
+      name: 'A',
+      level: 0,
+      settings: { ...defaultSettings, appLang: 'de', targetLang: 'vi' },
+    })
+    await raw.table('device').add({ id: 'device', activePersonId: personId })
+    const names = ['new-3', 'learning-sameday-3', 'review-3', 'relearn-1']
+    const seeded = names.map((entryName, index) => {
+      const item = cases.find((entry) => entry.name === entryName)
+      if (!item) throw new Error('FIXTURE')
+      return { personId, cardId: `de-vi:c${index}`, ...item.from }
+    })
+    await raw.table('personCards').bulkAdd(seeded)
+    raw.close()
+    const repo = new DexieProgressRepository(name)
+    const loaded = await repo.load()
+    expect(loaded.repaired).toBe(0)
+    expect(loaded.cards).toHaveLength(seeded.length)
+    for (const card of loaded.cards) {
+      const source = seeded.find((row) => row.cardId === card.cardId)
+      expect(source).toBeDefined()
+      expect(card.due).toBe(source?.due)
+      expect(card.state).toBe(source?.state)
+      expect(card.stability).toBe(source?.stability)
+      expect(card.difficulty).toBe(source?.difficulty)
+      expect(card.reps).toBe(source?.reps)
+      expect(card.lapses).toBe(source?.lapses)
+      expect(card.last_review).toBe(source?.last_review)
+      expect(card.elapsed_days).toBe(source?.elapsed_days)
+      expect(card.scheduled_days).toBe(source?.scheduled_days)
+      expect(card.learning_steps).toBe(source?.learning_steps)
+    }
+    async function rows() {
+      const opened = new Dexie(name)
+      opened.version(3).stores(CARD_STORES)
+      const stored = await opened.table('personCards').toArray()
+      opened.close()
+      return stored.sort((left: { cardId: string }, right: { cardId: string }) => left.cardId.localeCompare(right.cardId))
+    }
+    const once = await rows()
+    expect(once.every((row: { due?: string; dueAt?: string; elapsed_days?: number }) => row.due && row.dueAt == null && row.elapsed_days != null)).toBe(true)
+    const second = await repo.load()
+    expect(second.repaired).toBe(0)
+    expect(second.cards.map((card) => card.stability)).toEqual(loaded.cards.map((card) => card.stability))
+    expect(await rows()).toEqual(once)
+  })
+
+  it('writes a row the 1.0.1 schema accepts, so a rollback does not reset it', async () => {
+    const name = `travel-talk-test-${crypto.randomUUID()}`
+    const repo = new DexieProgressRepository(name)
+    const first = await repo.load()
+    const personId = first.activePersonId ?? ''
+    const card: StoredCard = {
+      cardId: 'de-vi:emergency.help',
+      due: '2026-11-20T08:00:00.000Z',
+      stability: 38.2,
+      difficulty: 4.5,
+      elapsed_days: 3,
+      scheduled_days: 12,
+      learning_steps: 0,
+      reps: 9,
+      lapses: 1,
+      state: 2,
+      last_review: '2026-11-08T08:00:00.000Z',
+    }
+    await repo.saveCard(personId, card)
+    const raw = new Dexie(name)
+    raw.version(3).stores(CARD_STORES)
+    const row = await raw.table('personCards').get([personId, card.cardId])
+    expect(raw.verno).toBe(3)
+    raw.close()
+    const { personId: _personId, ...stored } = row as StoredCard & { personId: string }
+    const parsed = storedCardSchema101.parse(stored)
+    expect(parsed).toEqual(card)
+    let reset = false
+    try {
+      storedCardSchema101.parse(stored)
+    } catch {
+      reset = true
+    }
+    expect(reset).toBe(false)
+    expect(parsed.reps).toBe(9)
+    expect(parsed.stability).toBe(38.2)
   })
 })

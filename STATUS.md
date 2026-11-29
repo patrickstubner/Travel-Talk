@@ -1,4 +1,15 @@
-# STATUS.md – Stand 27.11.2026, app version 1.0.1. Older notes below keep their original dates.
+# STATUS.md – Stand 29.11.2026, app version 1.1.0. Older notes below keep their original dates.
+
+## Addendum 29 Nov 2026: ts-fsrs 6, still FSRS-6
+
+App version 1.1.0. Based on main `318ec3fc90a83744aea073aba8965fc0c4a43f57`. Supersedes the bump-only Dependabot PR #84. Not merged from this note.
+
+- Scheduler: `defineScheduler` + `FSRS6Model` + `migrateFSRS6Parameters()` (the same 21 default weights as ts-fsrs 5.4.2). Fuzz off, learning steps `1m`/`10m`, relearning `10m`, `fractionalDays: false`, `maximumInterval` 36500, `clearStatsOnForget: false`. FSRS-7 is not imported. The v6 card is built in memory only.
+- IndexedDB stays at schema versions 1–3. Stored cards keep the 1.0.1 names (`due`, `last_review`, `elapsed_days`, `scheduled_days`, `learning_steps`). Export format stays 4. Formats 1–4 still import. A row written here passes the 1.0.1 strict card schema, so a rollback or an old tab does not reset it. Invalid rows still become a new card.
+- Compared with ts-fsrs 5.4.2. Stability, difficulty, state, reps, lapses, learning step and elapsed days match. Due dates differ in two places: Hard on the two learning steps is 5 minutes 30 seconds instead of the old rounded 6 minutes, and Easy on a weak card just leaving those steps is one day later when 5.4.2 put Good and Easy on the same day.
+- Node 24 in `engines` and every CI job. `@types/node` 24.19.2. `minimumReleaseAge` unchanged; ts-fsrs 6.0.1 was published 2026-11-22.
+- Security review in `docs/SECURITY.md` (section 1.1.0).
+- Tools: `rg`, and a local Node script that scheduled the same cards with ts-fsrs 5.4.2 and 6.0.1 before the port. No FSRS-7 replay.
 
 ## Addendum 27 Nov 2026: open low/info items after 1.0.1
 Docs-only list of residual items from the 1.0.0 and 1.0.1 reviews. None of these is blocking. Based on main 14e16013. No cloud agent, no on-demand usage.
