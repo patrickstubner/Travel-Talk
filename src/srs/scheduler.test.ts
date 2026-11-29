@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { requireCatalog } from '../content/load'
-import { DUE_LIMIT_DAYS, Rating, capDueIso, emptyCard, previewDue, reviewCard, toStored, fromStored } from './scheduler'
+import { DUE_LIMIT_DAYS, Rating, capDueIso, emptyCard, previewDue, reviewCard, toStored, fromStored, type Grade } from './scheduler'
 import { buildSession, dueConcepts } from './session'
+import cases from './v5-schedule.fixture.json'
+
+/**
+ * Hard on the 1m/10m learning steps. ts-fsrs 5.4.2 rounded (1 + 10) / 2 up to 6 minutes.
+ * ts-fsrs 6 keeps 5 minutes 30 seconds. The memory state is unchanged.
+ */
+const HARD_LEARNING_DUE: Record<string, string> = {
+  'new-2': '2026-10-10T08:05:30.000Z',
+  'learning-sameday-2': '2026-10-10T08:15:30.000Z',
+  'learning-nextday-2': '2026-10-11T08:05:30.000Z',
+}
 
 describe('fsrs', () => {
   it('moves the due date after a review', () => {
@@ -89,5 +100,18 @@ describe('fsrs', () => {
     const ids = new Set<string>()
     for (const concept of session) ids.add(concept.id)
     expect(ids.size).toBe(session.length)
+  })
+
+  it('schedules a migrated v5 card the same way for each rating', () => {
+    for (const item of cases) {
+      const stored = { cardId: 'de-vi:emergency.help', ...item.from }
+      const next = toStored(
+        'de-vi:emergency.help',
+        reviewCard(fromStored(stored), item.grade as Grade, new Date(item.now), 0.9, false),
+      )
+      const { cardId: _cardId, ...got } = next
+      const expected = { ...item.next, due: HARD_LEARNING_DUE[item.name] ?? item.next.due }
+      expect(got, item.name).toEqual(expected)
+    }
   })
 })

@@ -2,6 +2,31 @@
 
 Datum: 11. Oktober 2026. Geprüft am Quellstand dieser Version. Kein Backend, kein Konto, keine Schlüssel. Die Prüfung von 0.1.0 bleibt unten stehen, wo sie noch gilt.
 
+## Travel Talk 1.1.0: ts-fsrs 6 on FSRS-6 (29 Nov 2026)
+
+Reviewed on the migration branch, base `main` `318ec3fc90a83744aea073aba8965fc0c4a43f57`. This replaces Dependabot PR #84, which only bumped the package and failed CI. No new server, account, upload, or network target. The browser bundle does not need Node 24; Node 24 is the toolchain (`engines` and CI).
+
+| Area | What was checked | Result | Severity |
+|---|---|---|---|
+| Input validation | Import stays on zod `strictObject`. Formats 1–4 still require the v5 card. Format 5 requires the v6 card (`dueAt`, `lastReviewAt`, `scheduledDays`, `learningStep`, `elapsedDays`) and rejects a v5 card, an extra key, a non-integer state, or a date that is not ISO. Dexie `readStoredCard` accepts only one shape, copies known keys, and returns null for NaN, state outside 0–3, difficulty above 10, or both `due` and `dueAt`. A null row is replaced with a new card, as before. A valid v5 or v6 row is not replaced. | Fail closed. A v6 row missing `elapsedDays` is kept; elapsed days fall back to 0, which does not change stability, difficulty, reps, or the next interval (the scheduler recomputes elapsed time from the timestamps). | No finding. Residual: a row we never wrote, missing `elapsedDays`, can be counted as introduced today for the rest of that local day. |
+| Injection | JSON import still drops `__proto__`, `constructor`, and `prototype` in the reviver. The card reader skips those keys and does not spread the raw object. Card ids stay on the existing token regex. Recognised text and card fields are still React text. No `eval`, no `new Function` in `ts-fsrs` 6.0.1 or `@open-spaced-repetition/srs-kit` 1.0.1. Zod stays `jitless`. | No new injection path. | No finding. |
+| Secrets | No keys, tokens, or `.env`. The dependency publish account is public (below). | Nothing added to the repo. | No finding. |
+| Permissions | Progress stays in IndexedDB on the device. The microphone and speech model are unchanged. Import is still a file the learner picks. | No new permission. | No finding. |
+| Dependencies | See the table below. `pnpm audit --audit-level=moderate` after the lockfile change (no known vulnerabilities). `minimumReleaseAge` stays 5760 minutes. ts-fsrs 6.0.1 was published 2026-11-22, `@types/node` 24.19.2 on 2026-10-09. No `minimumReleaseAgeExclude`. | FSRS-7 weights are not loaded. A card is not rebuilt from history. | No finding above low. |
+| Error messages | A bad file still throws `IMPORT_REJECTED`, `IMPORT_NEWER`, or `IMPORT_FUTURE`. The zod issue list is not shown and the bad value is not copied into the message. A scheduler failure on a readable card returns that card unchanged instead of replacing it with an empty card. | Generic errors. | No finding. |
+| Attack surface | No new endpoint, redirect, CDN, or header. CSP is unchanged (`script-src 'self'`, no `unsafe-eval`). The service worker is unchanged. Export format 5 is a local file. | Same origin only. | No finding. |
+
+Dependencies and versions:
+
+| Package | Old | New | Publisher / changelog | Notes |
+|---|---|---|---|---|
+| ts-fsrs (runtime, in the bundle) | 5.4.2 | 6.0.1 | npm maintainer `ishiko732`. Published by GitHub Actions (`npm-oidc-no-reply@github.com`). MIT. Repo `open-spaced-repetition/ts-fsrs`, directory `packages/fsrs`. 6.0.0 (2026-10-28) is the breaking release: FSRS-7 is the default of `DefaultScheduler`, `Card.elapsed_days` is removed, Node.js 24 is required, and the legacy `fsrs()` facade is deprecated and still FSRS-6. 6.0.1 (2026-11-22) is editor-hover text and a fuzzing performance change. | This app uses `defineScheduler` with `FSRS6Model` and `migrateFSRS6Parameters()` (the same 21 default weights as 5.4.2). It does not call `DefaultScheduler`, so it does not pick FSRS-7. Fuzz stays off, so the 6.0.1 fuzz change does not move a due date. No `eval` in the published build. |
+| @open-spaced-repetition/srs-kit (transitive, in the bundle) | – | 1.0.1 | Pulled only by ts-fsrs 6. BSD-3-Clause. | Scheduler core used by the FSRS-6 model. Not a second algorithm choice. |
+| @types/node (dev only) | 22.20.5 | 24.19.2 | DefinitelyTyped. | Types for the Node 24 toolchain. Not in the browser bundle. It pulls `undici-types` 7.24.6, which is type declarations only, not the undici runtime. Dependabot still ignores major updates, so it will not jump to Node 26 types while CI stays on Node 24. |
+| Node.js (CI and `engines`) | 22 | 24 | Node 24 is the current LTS line. | Every job in `.github/workflows/ci.yml`, including pages-artifact. The installed app in the browser does not run Node. |
+
+Findings after this change: no critical, high, or moderate findings. Residual lows from 1.0.0 and 1.0.1 are unchanged (first-visit worker CSP, unmaintained `vosk-browser`).
+
 ## Travel Talk 1.0.1: review follow-up L1–L6 (27 Nov 2026)
 
 Reviewed on branch `fix/speech-1.0.1-review`, base `main` after 1.0.0. Sources: `pnpm audit` (all and `--prod`, advisory data of 27 Nov 2026), `pnpm run lint`, `pnpm run typecheck`, `pnpm test`, `pnpm run build`, Playwright overflow including the new service-worker CSP spec, gitleaks on the branch, and a manual review of inputs, injection, secrets, permissions, dependencies (direct, transitive, CDN, GitHub Actions), error messages and attack surface.

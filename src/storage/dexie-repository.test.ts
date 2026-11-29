@@ -2,8 +2,11 @@ import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { describe, expect, it } from 'vitest'
 import { DUE_LIMIT_DAYS } from '../srs/scheduler'
+import cases from '../srs/v5-schedule.fixture.json'
 import { DexieProgressRepository } from './dexie-repository'
 import { defaultSettings } from './types'
+
+const CARD_STORES = { people: 'id', device: 'id', personCards: '[personId+cardId], personId' }
 
 describe('dexie repository', () => {
   it('stores settings and cards in the port', async () => {
@@ -119,5 +122,94 @@ describe('dexie repository', () => {
     const again = await repo.load()
     expect(again.cards[0]?.due).toBe(loaded.cards[0]?.due)
     expect(again.cards[0]?.reps).toBe(3)
+  })
+
+  it('keeps a v5 card through the database upgrade and does not rewrite it on the next load', async () => {
+    const name = `travel-talk-test-${crypto.randomUUID()}`
+    const raw = new Dexie(name)
+    raw.version(3).stores(CARD_STORES)
+    const personId = '00000000-0000-4000-8000-000000000001'
+    await raw.table('people').add({
+      id: personId,
+      name: 'A',
+      level: 0,
+      settings: { ...defaultSettings, appLang: 'de', targetLang: 'vi' },
+    })
+    await raw.table('device').add({ id: 'device', activePersonId: personId })
+    const names = ['new-3', 'learning-sameday-3', 'review-3', 'relearn-1']
+    const seeded = names.map((entryName, index) => {
+      const item = cases.find((entry) => entry.name === entryName)
+      if (!item) throw new Error('FIXTURE')
+      return { personId, cardId: `de-vi:c${index}`, ...item.from }
+    })
+    await raw.table('personCards').bulkAdd(seeded)
+    raw.close()
+    const repo = new DexieProgressRepository(name)
+    const loaded = await repo.load()
+    expect(loaded.repaired).toBe(0)
+    expect(loaded.cards).toHaveLength(seeded.length)
+    for (const card of loaded.cards) {
+      const source = seeded.find((row) => row.cardId === card.cardId)
+      expect(source).toBeDefined()
+      expect(card.due).toBe(source?.due)
+      expect(card.state).toBe(source?.state)
+      expect(card.stability).toBe(source?.stability)
+      expect(card.difficulty).toBe(source?.difficulty)
+      expect(card.reps).toBe(source?.reps)
+      expect(card.lapses).toBe(source?.lapses)
+      expect(card.last_review).toBe(source?.last_review)
+      expect(card.elapsed_days).toBe(source?.elapsed_days)
+      expect(card.scheduled_days).toBe(source?.scheduled_days)
+      expect(card.learning_steps).toBe(source?.learning_steps)
+    }
+    async function rows() {
+      const opened = new Dexie(name)
+      opened.version(4).stores(CARD_STORES)
+      const stored = await opened.table('personCards').toArray()
+      opened.close()
+      return stored.sort((left: { cardId: string }, right: { cardId: string }) => left.cardId.localeCompare(right.cardId))
+    }
+    const once = await rows()
+    expect(once.every((row: { dueAt?: string; due?: string; elapsedDays?: number }) => row.dueAt && row.due == null && row.elapsedDays != null)).toBe(true)
+    const second = await repo.load()
+    expect(second.repaired).toBe(0)
+    expect(second.cards.map((card) => card.stability)).toEqual(loaded.cards.map((card) => card.stability))
+    expect(await rows()).toEqual(once)
+  })
+
+  it('reads a v6 card that has no elapsedDays without resetting it', async () => {
+    const name = `travel-talk-test-${crypto.randomUUID()}`
+    const repo = new DexieProgressRepository(name)
+    const first = await repo.load()
+    const personId = first.activePersonId ?? ''
+    const raw = new Dexie(name)
+    raw.version(4).stores(CARD_STORES)
+    await raw.table('personCards').put({
+      personId,
+      cardId: 'de-vi:emergency.help',
+      dueAt: '2026-10-18T08:00:00.000Z',
+      lastReviewAt: '2026-10-10T08:00:00.000Z',
+      stability: 8.2956,
+      difficulty: 1,
+      scheduledDays: 8,
+      learningStep: 0,
+      reps: 4,
+      lapses: 1,
+      state: 2,
+    })
+    raw.close()
+    const loaded = await repo.load()
+    expect(loaded.repaired).toBe(0)
+    expect(loaded.cards).toHaveLength(1)
+    expect(loaded.cards[0]?.stability).toBe(8.2956)
+    expect(loaded.cards[0]?.reps).toBe(4)
+    expect(loaded.cards[0]?.lapses).toBe(1)
+    expect(loaded.cards[0]?.state).toBe(2)
+    expect(loaded.cards[0]?.last_review).toBe('2026-10-10T08:00:00.000Z')
+    expect(loaded.cards[0]?.elapsed_days).toBe(0)
+    const again = await repo.load()
+    expect(again.repaired).toBe(0)
+    expect(again.cards[0]?.reps).toBe(4)
+    expect(again.cards[0]?.stability).toBe(8.2956)
   })
 })

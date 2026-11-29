@@ -2,7 +2,7 @@
 
 **Live:** [patrickstubner.github.io/Travel-Talk](https://patrickstubner.github.io/Travel-Talk/)
 
-Reise-Sprachhilfe für eine Familie. Version 1.0.1. Auf den Übungsseiten bleibt der Hauptknopf unten sichtbar, ohne den Text zu verdecken. In der Wortrunde teilen sich «Noch einmal hören» und «Weiter» diese Leiste. In den Einstellungen steht «Zum Home-Bildschirm»: auf Chromium und Android die Nachfrage des Browsers, auf iOS Safari und ab iOS 16.4 auch in Chrome, Edge und Firefox der Weg über Teilen. Schlägt die Nachfrage fehl, bleibt sie für einen weiteren Tipp. Läuft die App schon für sich, fehlt der Eintrag. Ohne Konto, ohne Tracking. Mehrere Personen können auf einem Gerät lernen. Lernstand und Sätze bleiben auf dem Gerät. Eine Stimme ist lokal, nachdem sie geladen wurde. Stimmen und Audiodateien sind gemeinsam. Nach dem Nachsprechen liegen die eigene Tonhöhe und die der gehörten Datei auf einer Achse, mit Farben an den Wörtern und Balken für Melodie und Rhythmus. Der Lernstand nennt die Zahlen mit einem kurzen Wort.
+Reise-Sprachhilfe für eine Familie. Version 1.1.0. Auf den Übungsseiten bleibt der Hauptknopf unten sichtbar, ohne den Text zu verdecken. In der Wortrunde teilen sich «Noch einmal hören» und «Weiter» diese Leiste. In den Einstellungen steht «Zum Home-Bildschirm»: auf Chromium und Android die Nachfrage des Browsers, auf iOS Safari und ab iOS 16.4 auch in Chrome, Edge und Firefox der Weg über Teilen. Schlägt die Nachfrage fehl, bleibt sie für einen weiteren Tipp. Läuft die App schon für sich, fehlt der Eintrag. Ohne Konto, ohne Tracking. Mehrere Personen können auf einem Gerät lernen. Lernstand und Sätze bleiben auf dem Gerät. Eine Stimme ist lokal, nachdem sie geladen wurde. Stimmen und Audiodateien sind gemeinsam. Nach dem Nachsprechen liegen die eigene Tonhöhe und die der gehörten Datei auf einer Achse, mit Farben an den Wörtern und Balken für Melodie und Rhythmus. Der Lernstand nennt die Zahlen mit einem kurzen Wort.
 
 Speech recognition (1.0.0): after a take, up to five stars read melody, rhythm and the words heard. The words come from Vosk, running on the device in a worker. A model (32–47 MB per language, as shown in the UI) loads only when the learner asks for it, is checked against a pinned SHA-256 and can be deleted in the settings. Without a model the maximum is four stars. For Vietnamese the words are shown as information only (maximum four). Details: `docs/analysis-speech-recognition.md`.
 
@@ -31,7 +31,7 @@ Vietnamesisch ist im Text südlich voreingestellt. Nord ist eine Variante, zum B
 
 ## Lokal entwickeln
 
-Voraussetzung: Node 22.
+Voraussetzung: Node 24.
 
 ```bash
 corepack enable

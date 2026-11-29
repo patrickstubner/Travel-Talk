@@ -1,6 +1,6 @@
 # ARCHITECTURE.md – Travel Talk
 
-Stand 27.11.2026, current app version 1.0.1. The body below was derived from `main` = `8ae1686` (then 0.10.2) with codebase-memory-mcp, ast-grep and rg.
+Stand 29.11.2026, current app version 1.1.0. The body below was derived from `main` = `8ae1686` (then 0.10.2) with codebase-memory-mcp, ast-grep and rg. IndexedDB schema versions are 1–4 since 1.1.0 (FSRS card migration on base `318ec3fc90a83744aea073aba8965fc0c4a43f57`).
 
 ## Überblick
 ```
@@ -23,7 +23,7 @@ src/srs (FSRS-Planung, Sitzung, Wortschritte)  ▼
 | `components/` | TopBar, LearnCard, RepeatFeedback, KaraokeLine, TempoSwitch, WordTempo, LanguageChoice, VoiceOffline, AddToHomeScreen u. a. |
 | `content/` | Katalog laden und auflösen (`load.ts`, `resolve.ts`, `word-links.ts`) |
 | `domain/` | Schema, Sprachpaare, Schreibrichtung (`direction.ts`) |
-| `storage/` | `ProgressRepository` mit `DexieProgressRepository` (Dexie-DB `TravelDB`, Schema-Versionen 1–3) und `MemoryProgressRepository`, Import/Migration (`import.ts`), Typen und `coerceSettings` (`types.ts`) |
+| `storage/` | `ProgressRepository` mit `DexieProgressRepository` (Dexie-DB `TravelDB`, Schema-Versionen 1–4) und `MemoryProgressRepository`, Import/Migration (`import.ts`), Kartenform v5/v6 (`cards.ts`), Typen und `coerceSettings` (`types.ts`) |
 | `srs/` | Planung mit ts-fsrs, Tagesgrenzen, Sitzung, Wortschritte |
 | `audio/` | Wiedergabe, Tempo, Offline-Laden der Stimmen, Aufnahme, Ausrichtung |
 | `pitch/` | Tonhöhe und Satzbewertung (Web Worker `analyze.worker.ts`) |

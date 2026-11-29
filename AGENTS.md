@@ -4,7 +4,7 @@
 - Zweck: Reise-Sprachhilfe als Offline-PWA. Kurze Sätze hören, verstehen, nachsprechen. Mehrere Profile auf einem Gerät, Lernstand nur lokal.
 - **Nur Frontend:** kein Backend, kein Konto, kein Tracking, keine Uploads. Mikrofon nur nach Tippen. Neue Server oder Dienste nur mit Ja des Projektinhabers.
 - Stack: React 19, TypeScript, Rsbuild, React Router (Hash-Router), Dexie (IndexedDB), zod, ts-fsrs, pitchy, Workbox (`workbox-build` nach dem Build). Tests: Vitest (happy-dom, fake-indexeddb), Playwright. ESLint.
-- Node 22 (`engines: >=22`, CI mit Node 22).
+- Node 24 (`engines: >=24`, CI mit Node 24).
 - Architektur: ARCHITECTURE.md. Stand und Plan: STATUS.md. Audio: docs/audio.md. Sicherheit: docs/SECURITY.md.
 
 ## Befehle (aus package.json und .github/workflows/ci.yml)
@@ -143,7 +143,7 @@ Die Binaries liegen nur unter `~/.local/bin` (kein Kopieren nach `/usr/local/bin
 
 Weitere Tools können später im selben Skript ergänzt werden (Version und SHA-256 pinnen, kein `curl|bash`).
 
-Abhängigkeiten: das Skript erkennt `pnpm-lock.yaml` (`pnpm install --frozen-lockfile --ignore-scripts`, pnpm über corepack mit der in `packageManager` gepinnten Version) oder `package-lock.json` (`npm ci --ignore-scripts`, nur für andere Repos). In diesem Repo gilt pnpm. Node muss die `engines` in `package.json` erfüllen (typisch >= 22); das Skript installiert Node nicht.
+Abhängigkeiten: das Skript erkennt `pnpm-lock.yaml` (`pnpm install --frozen-lockfile --ignore-scripts`, pnpm über corepack mit der in `packageManager` gepinnten Version) oder `package-lock.json` (`npm ci --ignore-scripts`, nur für andere Repos). In diesem Repo gilt pnpm. Node muss die `engines` in `package.json` erfüllen (typisch >= 24); das Skript installiert Node nicht.
 
 ### Reihenfolge bei Struktur-Fragen
 1. STATUS.md und ARCHITECTURE.md.

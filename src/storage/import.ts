@@ -4,6 +4,7 @@ import { PAIRS } from '../domain/pairs'
 import { directionLangs, legacyDirection } from '../domain/direction'
 import { isSpeedStep } from '../audio/speed'
 import { capDueIso } from '../srs/scheduler'
+import { readStoredCard, storedCardSchemaV5, storedCardSchemaV6, writeStoredCard } from './cards'
 import { LEVEL_PLACEHOLDER, VOICE_ID, cleanPersonName, cleanVoices, defaultSettings, normalizeSpeed, type ImportedPerson, type ProgressSnapshot, type Settings, type StoredCard } from './types'
 
 /** Ten people with several directions. Still capped, so a file cannot fill the database. */
@@ -11,8 +12,8 @@ export const IMPORT_LIMIT = 4_000_000
 
 export const IMPORT_CARD_LIMIT = 8_000
 
-/** Current export. Bump this whenever the exported shape changes. */
-export const EXPORT_FORMAT = 4
+/** Current export. Format 5 stores the FSRS v6 card. Formats 1–4 stay readable. */
+export const EXPORT_FORMAT = 5
 
 export const IMPORT_NEWER = 'IMPORT_NEWER'
 
@@ -86,33 +87,24 @@ const settingsSchemaV4 = z.strictObject({
 
 const personName = z.string().refine((value) => cleanPersonName(value) === value)
 
-const stamp = z.iso.datetime().max(40)
-
-export const storedCardSchema = z.strictObject({
-  cardId: z.string().max(80).regex(/^[a-z0-9-]+:[a-z0-9.-]+$/),
-  due: stamp,
-  stability: z.number().finite().min(0).max(100000),
-  difficulty: z.number().finite().min(0).max(10),
-  elapsed_days: z.number().finite().min(0).max(100000),
-  scheduled_days: z.number().finite().min(0).max(100000),
-  learning_steps: z.number().int().min(0).max(100),
-  reps: z.number().int().min(0).max(100000),
-  lapses: z.number().int().min(0).max(100000),
-  state: z.number().int().min(0).max(3),
-  last_review: stamp.nullable(),
-})
-
-const personSchema = z.strictObject({
+const personSchemaV4 = z.strictObject({
   name: personName,
   level: z.literal(LEVEL_PLACEHOLDER),
   settings: settingsSchemaV4,
-  cards: z.array(storedCardSchema).max(IMPORT_CARD_LIMIT),
+  cards: z.array(storedCardSchemaV5).max(IMPORT_CARD_LIMIT),
+})
+
+const personSchemaV5 = z.strictObject({
+  name: personName,
+  level: z.literal(LEVEL_PLACEHOLDER),
+  settings: settingsSchemaV4,
+  cards: z.array(storedCardSchemaV6).max(IMPORT_CARD_LIMIT),
 })
 
 const bundleEnvelope = {
   app: z.literal('travel-talk'),
   exportedAt: z.iso.datetime().max(40),
-  cards: z.array(storedCardSchema).max(2000),
+  cards: z.array(storedCardSchemaV5).max(2000),
 }
 
 const bundleSchema = z.discriminatedUnion('format', [
@@ -136,7 +128,14 @@ const bundleSchema = z.discriminatedUnion('format', [
     format: z.literal(4),
     exportedAt: z.iso.datetime().max(40),
     scope: z.enum(['person', 'all']),
-    people: z.array(personSchema).min(1).max(10),
+    people: z.array(personSchemaV4).min(1).max(10),
+  }),
+  z.strictObject({
+    app: z.literal('travel-talk'),
+    format: z.literal(5),
+    exportedAt: z.iso.datetime().max(40),
+    scope: z.enum(['person', 'all']),
+    people: z.array(personSchemaV5).min(1).max(10),
   }),
 ])
 
@@ -209,7 +208,7 @@ export function parseImport(text: string, conceptIds: ReadonlySet<string>): Impo
   if (!Number.isFinite(exportedAt)) throw new Error('IMPORT_REJECTED')
   const now = Date.now()
   if (exportedAt > now + DAY_MS) throw new Error(IMPORT_FUTURE)
-  if (parsed.data.format === 4) return parsePeople(parsed.data, conceptIds, exportedAt, now)
+  if (parsed.data.format === 4 || parsed.data.format === 5) return parsePeople(peopleFile(parsed.data), conceptIds, exportedAt, now)
   if (parsed.data.format === 3 && parsed.data.settings.appLang === parsed.data.settings.targetLang) throw new Error('IMPORT_REJECTED')
   const capped = parsed.data.cards.map((card) => {
     const lastReview = capLastReview(card.last_review, exportedAt, now)
@@ -244,8 +243,28 @@ export function parseImport(text: string, conceptIds: ReadonlySet<string>): Impo
   }
 }
 
+type PeopleFile = {
+  scope: 'person' | 'all'
+  people: { name: string; settings: z.infer<typeof settingsSchemaV4>; cards: StoredCard[] }[]
+}
+
+function peopleFile(data: Extract<z.infer<typeof bundleSchema>, { format: 4 } | { format: 5 }>): PeopleFile {
+  return {
+    scope: data.scope,
+    people: data.people.map((person) => ({
+      name: person.name,
+      settings: person.settings,
+      cards: person.cards.map((card) => {
+        const stored = readStoredCard(card)
+        if (!stored) throw new Error('IMPORT_REJECTED')
+        return stored
+      }),
+    })),
+  }
+}
+
 function parsePeople(
-  data: Extract<z.infer<typeof bundleSchema>, { format: 4 }>,
+  data: PeopleFile,
   conceptIds: ReadonlySet<string>,
   exportedAt: number,
   now: number,
@@ -303,7 +322,7 @@ function settingsFromV4(settings: z.infer<typeof settingsSchemaV4>): Settings {
   }
 }
 
-function settingsFromBundle(data: Exclude<z.infer<typeof bundleSchema>, { format: 4 }>): { settings: Settings; uiNotRelabeled: boolean } {
+function settingsFromBundle(data: Exclude<z.infer<typeof bundleSchema>, { format: 4 } | { format: 5 }>): { settings: Settings; uiNotRelabeled: boolean } {
   if (data.format === 3) {
     const voices = cleanVoices(data.settings.voices)
     const { voices: _voices, ...rest } = data.settings
@@ -397,7 +416,7 @@ export function toExport(
         name: cleanPersonName(person.name) ?? exportName(snapshot),
         level: LEVEL_PLACEHOLDER,
         settings: exportSettings(person.settings, includeNote),
-        cards: person.cards,
+        cards: person.cards.map((card) => writeStoredCard(card)),
       })),
     },
     null,
