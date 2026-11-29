@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.0.1 — 2026-11-27
+
+- Follow-up to the 1.0.0 review (findings L1–L6).
+- L1: the Vosk worker no longer needs `'unsafe-eval'`. The build patches Embind's `createNamedFunction`, `craftInvokerFunction` and `__emval_get_method_caller` so they do not use `new Function`. The worker policy is now `script-src 'wasm-unsafe-eval'` only, still with `connect-src 'none'`.
+- L2: a Playwright test with an active service worker checks the `Content-Security-Policy` header on `vosk-worker.js` and that the German model still loads under that policy.
+- L3: a model download can be cancelled, is aborted when the practised language changes, stops if more bytes arrive than the pinned size, and times out after five minutes.
+- L4: AGENTS.md now describes how `vosk-worker.js` is generated and how to pin a replacement model.
+- L5: `public/models/NOTICE.txt` includes the vosk-browser 0.0.8 notices for Kaldi, OpenFst, CLAPACK/f2c, zlib and the other bundled WASM components.
+- L6: the security note now states that Embind used `new Function` to create JS wrappers; that is no longer required after the worker patch.
+- The landscape Playwright check for the record and next buttons waits for the sticky row to settle and reads both buttons from the action bar.
+
+
+## 1.0.0 — 2026-11-27
+
+- Speech recognition on the device for the repeat check. Vosk (`vosk-browser` 0.0.8) runs in its own worker. Models for German, English, Brazilian Portuguese and Vietnamese (31–45 MB each) load only after the learner asks for them, with the size shown first. Each download is checked against a pinned SHA-256 before use and kept in the cache `travel-talk-vosk`. Settings can delete a stored model. Nothing is uploaded.
+- Five stars instead of three, after `docs/architektur/gui-konzept.md`: melody, rhythm and a new "Words" bar. All three fit = 5. Without recognition (model not loaded, failed) the maximum is 4. Portuguese uses a grammar of the expected words, as in the closed draft #42.
+- Vietnamese: words are shown as information only and the maximum stays 4, because the small Vosk model misses too many words with the northern default voice. A browser spike with sherpa-onnx is documented in `docs/analysis-speech-recognition.md`; it is a follow-up.
+- Scoring moved into the hook `useRepeatScore` (analyser and recogniser can be injected for tests). New `src/pitch/stars.ts` holds the five-star mapping.
+- Sticky action bars on the practice page also in landscape (from the closed draft #43).
+- Dependency: `vosk-browser` 0.0.8 (Apache-2.0). pnpm override `uuid` 11.1.1 for GHSA-w5hq-g745-h8pq.
+
 ## 0.10.2 — 2026-10-15
 
 - Ein neues Wort beginnt bei «Was bedeutet das Wort?». Die drei Seiten «Hören · n von 3» entfallen. Das Wort spielt einmal beim Öffnen, wenn der Browser es erlaubt. Schrift, Umschrift, Tempo, «Noch einmal hören» und «Wörter überspringen» stehen auf derselben Seite.

@@ -48,10 +48,19 @@ async function openRepeat(page: Page): Promise<void> {
 test('sentence page keeps Aufnehmen visible beside Weiter at 844x390', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 })
   await openRepeat(page)
-  const record = page.getByRole('button', { name: 'Aufnehmen', exact: true })
-  const next = page.getByRole('button', { name: 'Weiter', exact: true })
+  const actions = page.getByTestId('speak-actions')
+  const record = actions.getByRole('button', { name: 'Aufnehmen', exact: true })
+  const next = actions.getByRole('button', { name: 'Weiter', exact: true })
   await expect(next).toBeVisible()
 
+  // Wait until the sticky row has settled. A late speech-offer reflow can
+  // briefly put the two buttons on different rows in short landscape.
+  await expect.poll(async () => {
+    const recordBox = await record.boundingBox()
+    const nextBox = await next.boundingBox()
+    if (!recordBox || !nextBox) return 999
+    return Math.abs(recordBox.y - nextBox.y)
+  }).toBeLessThan(8)
   const recordBox = await box(record)
   const nextBox = await box(next)
   const viewport = page.viewportSize()
@@ -63,7 +72,6 @@ test('sentence page keeps Aufnehmen visible beside Weiter at 844x390', async ({ 
     expect(item.x + item.width).toBeLessThanOrEqual(viewport!.width)
   }
   expect(overlaps(recordBox, nextBox)).toBe(false)
-  expect(Math.abs(recordBox.y - nextBox.y)).toBeLessThan(8)
   expect(recordBox.x + recordBox.width).toBeLessThanOrEqual(nextBox.x)
 
   const hit = await record.evaluate((element) => {
@@ -77,5 +85,37 @@ test('sentence page keeps Aufnehmen visible beside Weiter at 844x390', async ({ 
   expect(overlaps(recordBox, nav)).toBe(false)
   expect(overlaps(nextBox, nav)).toBe(false)
 
+  const barPosition = await page.getByTestId('speak-actions').evaluate((element) => getComputedStyle(element).position)
+  expect(barPosition).toBe('sticky')
+  const lineHit = await page.getByTestId('learn-head').evaluate((element) => {
+    const rect = element.getBoundingClientRect()
+    const target = document.elementFromPoint(rect.left + Math.min(24, rect.width / 2), rect.top + Math.min(16, rect.height / 2))
+    return element.contains(target)
+  })
+  expect(lineHit).toBe(true)
+
   await page.screenshot({ path: shotPath() })
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(record).toBeVisible()
+  await expect(next).toBeVisible()
+  const portraitRecord = await box(record)
+  const portraitNext = await box(next)
+  const portraitNav = await box(page.locator('nav'))
+  const portrait = page.viewportSize()
+  expect(portrait).toEqual({ width: 390, height: 844 })
+  expect(overlaps(portraitRecord, portraitNext)).toBe(false)
+  expect(Math.abs(portraitRecord.y - portraitNext.y)).toBeLessThan(8)
+  expect(overlaps(portraitRecord, portraitNav)).toBe(false)
+  expect(overlaps(portraitNext, portraitNav)).toBe(false)
+  const gap = portraitNav.y - Math.max(portraitRecord.y + portraitRecord.height, portraitNext.y + portraitNext.height)
+  expect(gap).toBeGreaterThanOrEqual(0)
+  expect(gap).toBeLessThanOrEqual(12)
+  const portraitLine = await page.getByTestId('learn-head').evaluate((element) => {
+    const rect = element.getBoundingClientRect()
+    const target = document.elementFromPoint(rect.left + Math.min(24, rect.width / 2), rect.top + Math.min(16, rect.height / 2))
+    return element.contains(target)
+  })
+  expect(portraitLine).toBe(true)
+  await page.screenshot({ path: shotPath().replace('practice-844x390-record.png', 'practice-390x844-record.png') })
 })
