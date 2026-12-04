@@ -134,7 +134,8 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: pnpm run build
-      - run: pnpm run test:overflow
+      - name: Playwright journeys, layout and offline
+        run: pnpm run test:overflow
 
   build:
     runs-on: ubuntu-latest

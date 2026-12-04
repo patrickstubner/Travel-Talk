@@ -22,6 +22,7 @@ async function openSettings(page: Page): Promise<void> {
 
 test('deletes a stored speech model at 844x390 and in portrait', async ({ page }) => {
   test.setTimeout(120_000)
+  await page.setViewportSize({ width: 844, height: 390 })
   let modelRequests = 0
   page.on('request', (request) => {
     if (request.url().includes('vosk-model-small-de-0.15.tar.gz')) modelRequests += 1

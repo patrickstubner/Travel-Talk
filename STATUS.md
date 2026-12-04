@@ -1,5 +1,19 @@
 # STATUS.md – Stand 29.11.2026, app version 1.1.0. Older notes below keep their original dates.
 
+## Addendum 4 Dec 2026: R1 safety net (#59)
+
+Based on main `95fc9651995466a2aeeb32aff738a409c48d331d`. Not merged from this note.
+
+- `src/test/render-with-app.tsx`: `renderWithApp`, `fakeAudio`, `card` on the current `AppProvider` and Dexie. Repository, catalog, and analyzer injection throw until R3/R4.
+- Playwright projects `journeys`, `layout`, and `offline`. J1–J6 live in `e2e/journeys/`. The CI overflow job runs all three.
+- Unit tests for `direction.ts`, the router, and `register-sw.ts`. Situation, Lookup, and Culture have page tests. Phrase speed, phrase layout, show purpose, and the practice gloss test now use `renderWithApp`.
+- J1 does not preselect a language from the browser locale. That is R7. The journey still covers name, voice preview, persistence, and a `fr-FR` context that chooses English.
+- J2 locks today's default: automatic, and a new line is heard at 70%. A fixed 100% for every new person is G1.
+- J3 skips the word block, records one line with the `day.numbers` fake microphone, answers the listening check, and stores the rated lines. A card rated just now is due in about a minute, so Home shows the learned meter rather than a due pile.
+- J6 caches the clip with a full fetch. The audio element asks for a byte range (206), and the service worker does not store that.
+- Security review in `docs/SECURITY.md` (section R1). `pnpm audit` was not clean on the lockfile from main: five transitive dev advisories, pinned to patched versions with overrides. Audit is clean after that.
+- Tools: `rg`, Playwright, Vitest. No Graphify call was required beyond the repository list. No paid service.
+
 ## Addendum 4 Dec 2026: docs checked against main 95fc965
 
 Checked `AGENTS.md`, `ARCHITECTURE.md`, `STATUS.md` and `docs/architektur/` against main `95fc9651995466a2aeeb32aff738a409c48d331d` before R1 (#59).
