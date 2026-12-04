@@ -1,5 +1,15 @@
 # STATUS.md – Stand 29.11.2026, app version 1.1.0. Older notes below keep their original dates.
 
+## Addendum 4 Dec 2026: docs checked against main 95fc965
+
+Checked `AGENTS.md`, `ARCHITECTURE.md`, `STATUS.md` and `docs/architektur/` against main `95fc9651995466a2aeeb32aff738a409c48d331d` before R1 (#59).
+
+- `ARCHITECTURE.md` said the architecture plan was only on a local machine. It has been in `docs/architektur/` since #72. That sentence is corrected in this commit.
+- Sections below from 16–22 Nov ("Aktuelles Ziel", plan item 1, "Offene PRs", and the "Bekannte Probleme" note that CI audit is red) describe that week. They are not the current tree. Audit #77, prototype #76, MCP allowlist #74, agent rules #75, cloud setup #73, speech 1.0.0/1.0.1 and ts-fsrs 6 (1.1.0) are on main.
+- `docs/architektur/issues-entwuerfe.md` said the issues were not filed yet. They are #59–#70.
+- `docs/architektur/ablaufplan.md`: V1, S1 and S2 from that plan are done. R1 (#59) is the next package. The dates in the table stay the original plan.
+- ADRs, `bausteine.md` and `testplan.md` are dated proposals (repo stand `8ae1686` or 16 Nov). They are the plan, not a claim that the split providers or the language registry already exist.
+
 ## Addendum 29 Nov 2026: ts-fsrs 6, still FSRS-6
 
 App version 1.1.0. Based on main `318ec3fc90a83744aea073aba8965fc0c4a43f57`. Supersedes the bump-only Dependabot PR #84. Not merged from this note.

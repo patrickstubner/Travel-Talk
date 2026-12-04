@@ -52,4 +52,4 @@ Ausserhalb von `src/`: `content/` (Inhalte als TS-Daten), `public/audio/` (Clips
 
 ## Weitere Doku
 - `docs/audio.md` (Audio bauen, Stimmen, Lizenzen), `docs/SECURITY.md` (Abhängigkeiten, Eingaben), `README.md` (Inhalte, Regeln für neue Sätze und Sprachen).
-- Architektur-Plan vom 13.11.2026 (ADR-001 Schichtregeln, ADR-002 Zustand aufteilen, ADR-003 neue Sprachen, ADR-004 erweiterbare Inhalte, Bausteine, Testplan, Ablaufplan ab 27.11.) liegt noch nicht im Repo, sondern lokal. Die Issues #59–#70 fassen ihn zusammen.
+- The architecture plan from 13 Nov 2026 (ADR-001 to ADR-004, bausteine, test plan, schedule from 27 Nov) is in `docs/architektur/` (merged in #72). Issues #59–#70 summarise it.

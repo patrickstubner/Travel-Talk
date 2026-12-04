@@ -2,7 +2,7 @@
 
 - **Stand:** 16.11.2026
 - **Repo:** patrickstubner/Travel-Talk
-- **Hinweis:** Die Issues können so eingefügt werden. Angelegt werden sie erst nach Okay des Projektinhabers.
+- **Hinweis:** Filed as GitHub issues #59–#70. The texts below are the drafts those issues were opened from.
 - **Sicherheitsprüfung (gilt für alle Issues):** Nach jeder Code-Änderung macht der Entwickler-Bot eine detaillierte Sicherheits- und Schwachstellenprüfung, inklusive verwundbarer Libraries (`pnpm audit`). Er nennt die Schweregrade und schlägt Fixes vor. Das Ergebnis steht als Abschnitt «Sicherheitsprüfung» im PR.
 - **Rahmen:** Travel Talk bleibt **reines Frontend**: kein Backend, keine Server-Calls, Daten bleiben lokal.
 - **Labels:** Es werden nur Labels verwendet, die im Repo existieren (Stand 13.11.: `enhancement`, `accessibility`, `documentation` und weitere Standard-Labels). Zugeordnet: R1–R7 ohne Label, G1–G4 `enhancement` (G1 zusätzlich `accessibility`), R8 `enhancement`.
