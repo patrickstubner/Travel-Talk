@@ -1,5 +1,29 @@
 # STATUS.md – Stand 29.11.2026, app version 1.1.0. Older notes below keep their original dates.
 
+## Addendum 4 Dec 2026: R1 safety net (#59)
+
+Based on main `95fc9651995466a2aeeb32aff738a409c48d331d`. Not merged from this note.
+
+- `src/test/render-with-app.tsx`: `renderWithApp`, `fakeAudio`, `card` on the current `AppProvider` and Dexie. Repository, catalog, and analyzer injection throw until R3/R4.
+- Playwright projects `journeys`, `layout`, and `offline`. J1–J6 live in `e2e/journeys/`. The CI overflow job runs all three.
+- Unit tests for `direction.ts`, the router, and `register-sw.ts`. Situation, Lookup, and Culture have page tests. Phrase speed, phrase layout, show purpose, and the practice gloss test now use `renderWithApp`.
+- J1 does not preselect a language from the browser locale. That is R7. The journey still covers name, voice preview, persistence, and a `fr-FR` context that chooses English.
+- J2 locks today's default: automatic, and a new line is heard at 70%. A fixed 100% for every new person is G1.
+- J3 skips the word block, records one line with the `day.numbers` fake microphone, answers the listening check, and stores the rated lines. A card rated just now is due in about a minute, so Home shows the learned meter rather than a due pile.
+- J6 caches the clip with a full fetch. The audio element asks for a byte range (206), and the service worker does not store that.
+- Security review in `docs/SECURITY.md` (section R1). `pnpm audit` was not clean on the lockfile from main: five transitive dev advisories, pinned to patched versions with overrides. Audit is clean after that.
+- Tools: `rg`, Playwright, Vitest. No Graphify call was required beyond the repository list. No paid service.
+
+## Addendum 4 Dec 2026: docs checked against main 95fc965
+
+Checked `AGENTS.md`, `ARCHITECTURE.md`, `STATUS.md` and `docs/architektur/` against main `95fc9651995466a2aeeb32aff738a409c48d331d` before R1 (#59).
+
+- `ARCHITECTURE.md` said the architecture plan was only on a local machine. It has been in `docs/architektur/` since #72. That sentence is corrected in this commit.
+- Sections below from 16–22 Nov ("Aktuelles Ziel", plan item 1, "Offene PRs", and the "Bekannte Probleme" note that CI audit is red) describe that week. They are not the current tree. Audit #77, prototype #76, MCP allowlist #74, agent rules #75, cloud setup #73, speech 1.0.0/1.0.1 and ts-fsrs 6 (1.1.0) are on main.
+- `docs/architektur/issues-entwuerfe.md` said the issues were not filed yet. They are #59–#70.
+- `docs/architektur/ablaufplan.md`: V1, S1 and S2 from that plan are done. R1 (#59) is the next package. The dates in the table stay the original plan.
+- ADRs, `bausteine.md` and `testplan.md` are dated proposals (repo stand `8ae1686` or 16 Nov). They are the plan, not a claim that the split providers or the language registry already exist.
+
 ## Addendum 29 Nov 2026: ts-fsrs 6, still FSRS-6
 
 App version 1.1.0. Based on main `318ec3fc90a83744aea073aba8965fc0c4a43f57`. Supersedes the bump-only Dependabot PR #84. Not merged from this note.

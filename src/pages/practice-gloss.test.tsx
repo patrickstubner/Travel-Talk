@@ -1,33 +1,13 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto'
-import { freshIndexedDb } from '../test-idb'
-import { useEffect, type ReactNode } from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AppProvider, useApp } from '../app/state'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { seedPassedWords } from '../test-words'
-import { PracticePage } from './Practice'
+import { renderWithApp } from '../test/render-with-app'
 
-vi.mock('../audio/player', () => ({
-  playClip: vi.fn(async () => 'file'),
-  stopClip: vi.fn(),
-}))
-
-function ReadyPractice({ children }: { children: ReactNode }) {
-  const { snapshot, saveSettings } = useApp()
-  useEffect(() => {
-    if (snapshot && (snapshot.settings.appLang !== 'de' || snapshot.settings.targetLang !== 'vi')) {
-      void saveSettings({ ...snapshot.settings, appLang: 'de', targetLang: 'vi', speed: 'auto' })
-    }
-  }, [snapshot, saveSettings])
-  if (snapshot?.settings.appLang !== 'de' || snapshot?.settings.targetLang !== 'vi') return null
-  return children
-}
-
-beforeEach(async () => {
-  freshIndexedDb()
-  await seedPassedWords()
+vi.mock('../audio/player', async () => {
+  const { audioPlayerMock } = await import('../test/audio-fake')
+  return audioPlayerMock()
 })
 
 afterEach(() => {
@@ -36,19 +16,12 @@ afterEach(() => {
 
 describe('meaning step', () => {
   it('hides the word gloss until the meaning is chosen', async () => {
-    render(
-      <AppProvider>
-        <ReadyPractice>
-          <MemoryRouter initialEntries={['/practice']}>
-            <Routes>
-              <Route path="/practice" element={<PracticePage />} />
-            </Routes>
-          </MemoryRouter>
-        </ReadyPractice>
-      </AppProvider>,
-    )
-    fireEvent.click(await screen.findByRole('button', { name: 'Weiter' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Weiter' }))
+    const view = await renderWithApp(null, {
+      route: '/practice',
+      prepare: () => seedPassedWords(),
+    })
+    view.user.click(await screen.findByRole('button', { name: 'Weiter' }))
+    view.user.click(await screen.findByRole('button', { name: 'Weiter' }))
     expect(await screen.findByText('Was bedeutet der Satz?')).toBeTruthy()
     expect(document.querySelector('.word-gloss')).toBeNull()
     expect(screen.queryByText('Die Wortzuordnung ist nicht geprüft.')).toBeNull()
@@ -61,7 +34,7 @@ describe('meaning step', () => {
     expect(linked.length).toBeGreaterThan(0)
     for (const node of document.querySelectorAll('.karaoke span')) expect(node.classList.contains('linked')).toBe(false)
     expect(screen.queryByText(/punktierte Linie/)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Erklärungen zum Satz' }))
+    view.user.click(screen.getByRole('button', { name: 'Erklärungen zum Satz' }))
     expect(screen.getByText('Die Wortzuordnung ist nicht geprüft.')).toBeTruthy()
     expect(screen.getByText(/punktierte Linie/)).toBeTruthy()
   })

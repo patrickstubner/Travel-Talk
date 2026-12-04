@@ -1,5 +1,34 @@
 # Sicherheitsprüfung Travel Talk 0.4.0
 
+## R1 safety net, issue #59 (4 Dec 2026)
+
+Reviewed on branch `cursor/r1-safety-net-d2db`, base `main` `95fc9651995466a2aeeb32aff738a409c48d331d`. No new server, account, upload, or network target. The app code is unchanged. The diff is tests, the Playwright project split, the preview command in `playwright.config.ts`, and pnpm overrides for transitive advisories that the current audit database reports against packages already on `main`.
+
+| Area | What was checked | Result | Severity |
+|---|---|---|---|
+| Input validation | No new production parser. Journey J5 feeds a JSON file that is not an export and the existing zod import still rejects it with the generic message. Seeded names in tests are the placeholders `A` and `B`. | Fail closed, same as before. | No finding. |
+| Injection | New tests do not set `innerHTML` or `dangerouslySetInnerHTML`. Playwright fulfills clip requests with a local wav read from the build. The service-worker registration test only asserts the existing `publicUrl` arguments. | No new injection path. | No finding. |
+| Secrets | No keys, tokens, or `.env`. The audit output below names public advisories only. | Nothing added to the repo. | No finding. |
+| Permissions | The app still asks for the microphone only after a tap. Journeys keep the existing fake-microphone flags. Offline J6 allows the service worker in one Playwright project, which the worker-CSP spec already did. | No new permission. | No finding. |
+| Dependencies | No new direct dependency. `pnpm audit --audit-level=moderate` on the unchanged lockfile reported five advisories (below). They are transitive and not loaded as app features. Overrides pin the patched releases. A second audit reports no known vulnerabilities. `minimumReleaseAge` stays 5760 minutes. The pinned versions were published on or before 29 Nov 2026. | See the table. | Fixed. No finding left above low. |
+| Error messages | `startServiceWorker` still logs a registration failure and does not throw. The new test checks that. Import errors stay the existing generic strings. | No new detail in the UI. | No finding. |
+| Attack surface | No new endpoint, redirect, CDN, or header. The CI workflow does not gain a permission or an action. The preview server command is `pnpm exec rsbuild preview` on 127.0.0.1. | Same origin only. | No finding. |
+
+Advisories reported against the lockfile from `main` before the overrides (audit database of 4 Dec 2026):
+
+| Package | Severity | Advisory | Where | Patched pin | Fix |
+|---|---|---|---|---|---|
+| cross-spawn | critical | GHSA-ghv9-86vm-4v8m, plus high GHSA-m6qr-m48x-3xhh | `eslint` (dev) | 7.1.2 | pnpm override. Not a major. Windows-only spawn bugs; CI is Linux. |
+| ws | high | GHSA-37g9-w4hg-h9qr | `happy-dom` (dev) | 8.23.0 | pnpm override. Memory use on untrusted websocket pongs. Test runner only. |
+| glob | moderate | GHSA-qxr8-q827-836c | `workbox-build` (dev) | 14.0.7 | The old override stopped at 14.0.2, which is inside the affected range. The override now selects 14.0.7. Build-time only. |
+| terser | moderate | GHSA-6jpm-p5cq-9q44 | `vitest` → `vite` (dev) | 5.51.3 | pnpm override. Sourcemap `sourcesContent` leak in the test bundler, not in the published build (`sourceMap: false`). |
+
+`pnpm audit --audit-level=moderate` after the lockfile update: no known vulnerabilities.
+
+Findings after this change: no critical, high, or moderate findings. Residual lows from 1.0.0 and 1.0.1 are unchanged (first-visit worker CSP, unmaintained `vosk-browser`).
+
+
+
 Datum: 11. Oktober 2026. Geprüft am Quellstand dieser Version. Kein Backend, kein Konto, keine Schlüssel. Die Prüfung von 0.1.0 bleibt unten stehen, wo sie noch gilt.
 
 ## Travel Talk 1.1.0: ts-fsrs 6 on FSRS-6 (29 Nov 2026)

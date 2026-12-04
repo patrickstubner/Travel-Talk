@@ -1,8 +1,8 @@
-import { readFileSync } from 'fs'
+import { readFileSync } from 'node:fs'
 import { mkdirSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
-import { deMicWav, enMicWav } from './fake-mic'
-function shotDir(): string {
+import { expect, type Page } from '@playwright/test'
+
+export function shotDir(): string {
   const preferred = '/opt/cursor/artifacts/screenshots'
   try {
     mkdirSync(preferred, { recursive: true })
@@ -14,10 +14,9 @@ function shotDir(): string {
   }
 }
 
-const SHOTS = shotDir()
-const PHRASE = '#/phrase/day.numbers'
+export const PHRASE = '#/phrase/day.numbers'
 
-async function openPhrase(page: Page): Promise<void> {
+export async function openPhrase(page: Page): Promise<void> {
   await page.goto('#/')
   await page.getByRole('textbox', { name: 'Wie sollen wir dich nennen?' }).fill('A')
   await page.getByRole('button', { name: 'Weiter', exact: true }).click()
@@ -27,14 +26,14 @@ async function openPhrase(page: Page): Promise<void> {
  * Playwright's Chromium build does not decode AAC. The sentence wav already
  * used as the microphone also stands in for that m4a, so the model curve can load.
  */
-async function serveSentence(page: Page, wav: string): Promise<void> {
-  const body = readFileSync(wav)
+export async function serveSentence(page: Page, wav: string): Promise<void> {
+  const body = Buffer.from(readFileSync(wav))
   await page.route('**/*day.numbers*.m4a', async (route) => {
     await route.fulfill({ status: 200, contentType: 'audio/wav', body })
   })
 }
 
-async function record(page: Page, start: string, stop: string): Promise<void> {
+export async function record(page: Page, start: string, stop: string): Promise<void> {
   await page.getByRole('button', { name: start }).click()
   const stopButton = page.getByRole('button', { name: stop, exact: true })
   await expect(stopButton).toBeVisible()
@@ -42,7 +41,7 @@ async function record(page: Page, start: string, stop: string): Promise<void> {
   await stopButton.click()
 }
 
-async function expectCompactResult(page: Page, shot: string): Promise<void> {
+export async function expectCompactResult(page: Page, shot: string): Promise<void> {
   await expect(page.getByTestId('melody-bar')).toBeVisible()
   await expect(page.getByTestId('rhythm-bar')).toBeVisible()
   await expect(page.locator('.word-card')).toHaveCount(10)
@@ -85,8 +84,8 @@ async function expectCompactResult(page: Page, shot: string): Promise<void> {
         modelPixels,
         parts: parts.map((part) => {
           // A flex item's getClientRects() stays 1 when the glyphs wrap, so the
-        // line count is the border box divided by the used line-height.
-        const lineHeight = Number.parseFloat(getComputedStyle(part).lineHeight)
+          // line count is the border box divided by the used line-height.
+          const lineHeight = Number.parseFloat(getComputedStyle(part).lineHeight)
           const height = part.getBoundingClientRect().height
           return {
             text: part.textContent ?? '',
@@ -121,27 +120,3 @@ async function expectCompactResult(page: Page, shot: string): Promise<void> {
   }))
   expect(pageBox.scrollWidth).toBeLessThanOrEqual(pageBox.clientWidth)
 }
-
-test('German ten-word sentence stays compact at 375 px', async ({ page }) => {
-  await serveSentence(page, deMicWav)
-  await openPhrase(page)
-  const germanBoard = page.getByTestId('onboarding')
-  await germanBoard.getByRole('group', { name: 'Sprache der App' }).getByRole('button', { name: 'Englisch', exact: true }).click()
-  await germanBoard.getByRole('group', { name: 'Language you want to learn' }).getByRole('button', { name: 'German', exact: true }).click()
-  await page.getByRole('button', { name: 'Continue to Learn today' }).click()
-  await page.goto(PHRASE)
-  await record(page, 'Record', 'Stop')
-  await expectCompactResult(page, `${SHOTS}/phrase-de-375.png`)
-})
-
-test('English ten-word sentence stays compact at 375 px', async ({ page }) => {
-  await serveSentence(page, enMicWav)
-  await openPhrase(page)
-  const englishBoard = page.getByTestId('onboarding')
-  await englishBoard.getByRole('group', { name: 'Sprache der App' }).getByRole('button', { name: 'Deutsch', exact: true }).click()
-  await englishBoard.getByRole('group', { name: 'Sprache, die du lernen willst' }).getByRole('button', { name: 'Englisch', exact: true }).click()
-  await page.getByRole('button', { name: 'Weiter zu Heute lernen' }).click()
-  await page.goto(PHRASE)
-  await record(page, 'Aufnehmen', 'Stopp')
-  await expectCompactResult(page, `${SHOTS}/phrase-en-375.png`)
-})

@@ -29,6 +29,7 @@ async function waitForServiceWorker(page: Page): Promise<void> {
 
 test('worker CSP is set and the German model loads at 844x390 with the service worker', async ({ page }) => {
   test.setTimeout(180_000)
+  await page.setViewportSize({ width: 844, height: 390 })
   await openGermanPhrase(page)
   await waitForServiceWorker(page)
 
