@@ -1,4 +1,16 @@
-# STATUS.md – Stand 29.11.2026, app version 1.1.0. Older notes below keep their original dates.
+# STATUS.md – Stand 5.12.2026, app version 1.2.0. Older notes below keep their original dates.
+
+## Addendum 5 Dec 2026: app language, first screen (part of #65)
+
+Based on main `5b7eebf550edf83a9c4959ec83e336db11dcfc20`. Not merged from this note.
+
+- Docs checked against that commit before the change. R1 is on main (`5b7eebf`, PR #90). The 4 Dec note below that says R1 was not merged, and that J1 does not preselect a language, describes that day. `docs/architektur/ablaufplan.md` now says R2 (#60) is next. The November sections that this file already marks as historical stay. `docs/architektur/testplan.md` and `bausteine.md` still describe the full R7 shape (`appLangSource`, registry, J9). That work is open.
+- Version 1.2.0. The first screen asks only for the app language. `resolveInitialUiLang` reads `navigator.languages` in order, then `navigator.language`. `de-*` → de, `en-*` → en, `pt-*` (including `pt-PT`) → pt-BR, `vi-*` → vi. Junk is skipped. An empty or missing list uses the fallback tag. Otherwise, and when nothing matches, the preselection is en. Continue stores `appLang` through `saveSettings`. `targetLang` and `onboarded` stay unset. Spec: `docs/app-language-first.md`.
+- Onboarding no longer shows the app-language group. Settings still does. The learning language stays unselected. The same-language rule is unchanged.
+- An onboarded person does not see the screen. That includes `onboarded: true`, an older row with both languages and no flag, and a legacy `pairId` read by `coerceSettings`. IndexedDB stays at schema versions 1–3. Export format stays 4. No new field.
+- Issue #65 stays open: `langOptions`, i18n per file, RTL, J9.
+- Security review in `docs/SECURITY.md` (section 1.2.0). No new runtime dependency. `pnpm audit` on the lockfile from main reported one low dev advisory, GHSA-3924-r96c-gp9w in eslint's minimatch. The override pins 11.0.10 (published 2026-11-30). Audit is clean after that. No on-demand compute.
+- Tools: `rg`, Vitest, Playwright. Graphify listed the repository; the call paths were read from the files the first screen touches (`shell`, `LanguageChoice`, `onboard.ts`). No paid service.
 
 ## Addendum 4 Dec 2026: R1 safety net (#59)
 

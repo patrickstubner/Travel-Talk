@@ -1,15 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
+import { onboard } from './journeys/onboard'
 
 const MODEL = '/Travel-Talk/models/vosk-model-small-de-0.15.tar.gz'
 
 async function openSettings(page: Page): Promise<void> {
-  await page.goto('#/')
-  await page.getByRole('textbox', { name: 'Wie sollen wir dich nennen?' }).fill('A')
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click()
-  const board = page.getByTestId('onboarding')
-  await board.getByRole('group', { name: 'Sprache der App' }).getByRole('button', { name: 'Deutsch', exact: true }).click()
-  await board.getByRole('group', { name: 'Sprache, die du lernen willst' }).getByRole('button', { name: 'Englisch', exact: true }).click()
-  await page.getByRole('button', { name: 'Weiter zu Heute lernen' }).click()
+  await onboard(page, 'A', 'de', 'Englisch')
   await page.evaluate(async (archive) => {
     const url = new URL(archive, window.location.href).href
     const response = await fetch(url)

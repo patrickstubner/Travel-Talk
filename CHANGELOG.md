@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 — 2026-12-05
+
+- The first screen asks only for the app language. It is preselected from the browser: `de-*` is German, `en-*` is English, `pt-*` (including `pt-PT`) is Brazilian Portuguese, `vi-*` is Vietnamese. Anything else, and an empty or missing language list, preselects English. Continue stores that choice. The learning language is not guessed.
+- After Continue, onboarding asks for the name (when it is still empty), then the learning language and the voice, in the chosen app language. The app-language group is not repeated there. Settings can still change the app language.
+- Someone who already finished onboarding does not see the screen. IndexedDB stays on schema versions 1–3. Export format stays 4.
+
 ## 1.1.0 — 2026-11-29
 
 - Scheduling now uses ts-fsrs 6.0.1 on the FSRS-6 model (`defineScheduler` with `FSRS6Model` and the same default 21 weights as 5.4.2). FSRS-7 is not used: it would need a replay of review history and must not reuse these weights.

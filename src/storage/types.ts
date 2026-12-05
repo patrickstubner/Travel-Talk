@@ -51,8 +51,9 @@ export type Settings = {
   wordSpeed?: SpeedStep
   /**
    * Local only. Not exported.
-   * `true` is written only when this person leaves the first language screen.
-   * `false` means that screen is still open. Missing, with both languages, is an older person and counts as done.
+   * `true` is written only when this person leaves the learning-language screen.
+   * The app-language screen before that stores `appLang` and leaves this flag unset.
+   * `false` means the learning-language screen is still open. Missing, with both languages, is an older person and counts as done.
    */
   onboarded?: boolean
 }
@@ -226,7 +227,7 @@ export function coerceSettings(raw: Partial<Settings> & { slow?: boolean; pairId
   }
 }
 
-/** `true` only after Continue. An older row with both languages and no flag is already done. */
+/** `true` only after Continue on the learning-language screen. An older row with both languages and no flag is already done. */
 export function isOnboarded(settings: Settings): boolean {
   if (settings.onboarded === true) return true
   if (settings.onboarded === false) return false

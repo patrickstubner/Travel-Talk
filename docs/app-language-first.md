@@ -45,7 +45,7 @@ A reload after Continue does not show the screen. The rest of onboarding continu
 
 Someone who is already onboarded does not see the screen. That includes a row with `onboarded: true`, and an older row that has both languages and no flag (`isOnboarded`). A legacy `pairId` still becomes `appLang` and `targetLang` in `coerceSettings`, so that person is already onboarded and skips the screen. IndexedDB stays on schema versions 1–3. Export format stays 4. No new settings field.
 
-A new person on the same device has no `appLang`, so they see the screen. The preselection comes from the browser again, not from the previous person.
+A new person on the same device has no `appLang`, so they see the screen. The preselection comes from the browser again, not from the previous person. Deleting this person's progress writes the default settings, which have no `appLang`, so the screen is shown again. The preselection is read from the browser, not from the deleted choice.
 
 ## Learning language
 

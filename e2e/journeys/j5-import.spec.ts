@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { serveClipWav } from './audio'
-import { onboardGerman } from './onboard'
+import { confirmAppLanguage, onboardGerman } from './onboard'
 
 test('J5 restores an export and rejects a file that is not one', async ({ page }) => {
   test.setTimeout(120_000)
@@ -23,8 +23,9 @@ test('J5 restores an export and rejects a file that is not one', async ({ page }
 
   await page.getByRole('button', { name: 'Lernstand dieser Person löschen' }).click()
   await page.getByRole('dialog', { name: 'Wirklich löschen' }).getByRole('button', { name: 'Wirklich löschen' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Der lokale Lernstand ist gelöscht.' })).toBeVisible()
+  await expect(page.getByTestId('app-language')).toBeVisible()
   await expect(page.getByRole('button', { name: /Sprache, die du lernen willst/ })).toHaveCount(0)
+  await confirmAppLanguage(page, 'de')
 
   await page.getByLabel('Fortschritt importieren').setInputFiles({
     name: 'bad.json',

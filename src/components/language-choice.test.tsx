@@ -71,6 +71,30 @@ describe('language choice voices', () => {
     expect(playClip).toHaveBeenCalledWith('de/mls-4576/voice.sample__any__base.m4a', 'Frau', 'de', 1)
   })
 
+  it('asks for the learning language during onboarding and keeps the app language in settings', () => {
+    const { rerender } = render(
+      <LanguageChoice
+        settings={{ ...defaultSettings, appLang: 'de', targetLang: null }}
+        copy={copy}
+        ui="de"
+        mode="onboarding"
+        onChange={() => undefined}
+      />,
+    )
+    expect(screen.queryByRole('group', { name: 'Sprache der App' })).toBeNull()
+    expect(screen.getByRole('group', { name: 'Sprache, die du lernen willst' })).toBeTruthy()
+    rerender(
+      <LanguageChoice
+        settings={{ ...defaultSettings, appLang: 'de', targetLang: 'vi' }}
+        copy={copy}
+        ui="de"
+        mode="settings"
+        onChange={() => undefined}
+      />,
+    )
+    expect(screen.getByRole('group', { name: 'Sprache der App' })).toBeTruthy()
+  })
+
   it('keeps the previous voice selected for someone who already has settings', () => {
     render(
       <LanguageChoice

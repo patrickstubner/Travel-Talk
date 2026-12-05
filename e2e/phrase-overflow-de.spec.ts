@@ -7,9 +7,8 @@ test.use({ launchOptions: { args: micArgs(deMicWav) } })
 
 test('German ten-word sentence stays compact at 375 px', async ({ page }) => {
   await serveSentence(page, deMicWav)
-  await openPhrase(page)
+  await openPhrase(page, 'en')
   const germanBoard = page.getByTestId('onboarding')
-  await germanBoard.getByRole('group', { name: 'Sprache der App' }).getByRole('button', { name: 'Englisch', exact: true }).click()
   await germanBoard.getByRole('group', { name: 'Language you want to learn' }).getByRole('button', { name: 'German', exact: true }).click()
   await page.getByRole('button', { name: 'Continue to Learn today' }).click()
   await page.goto(PHRASE)

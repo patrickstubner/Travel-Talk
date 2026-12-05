@@ -150,6 +150,9 @@ describe('top bar', () => {
   })
 
   it('blocks the pages until the only name field in the top bar is filled', async () => {
+    const repo = new DexieProgressRepository('travel-talk')
+    const id = (await repo.load()).activePersonId ?? ''
+    await repo.saveSettings(id, { ...defaultSettings, appLang: 'de' })
     render(
       <AppProvider>
         <MemoryRouter>

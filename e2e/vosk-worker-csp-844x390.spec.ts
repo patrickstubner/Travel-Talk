@@ -1,15 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
+import { onboard } from './journeys/onboard'
 
 test.use({ serviceWorkers: 'allow' })
 
 async function openGermanPhrase(page: Page): Promise<void> {
-  await page.goto('#/')
-  await page.getByRole('textbox', { name: 'Wie sollen wir dich nennen?' }).fill('A')
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click()
-  const board = page.getByTestId('onboarding')
-  await board.getByRole('group', { name: 'Sprache der App' }).getByRole('button', { name: 'Englisch', exact: true }).click()
-  await board.getByRole('group', { name: 'Language you want to learn' }).getByRole('button', { name: 'German', exact: true }).click()
-  await page.getByRole('button', { name: 'Continue to Learn today' }).click()
+  await onboard(page, 'A', 'en', 'German')
   await page.goto('#/phrase/day.numbers')
   await expect(page.getByRole('button', { name: 'Record' })).toBeVisible()
 }

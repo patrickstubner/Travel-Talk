@@ -123,17 +123,19 @@ export function LanguageChoice({
       <p className="eyebrow">{mode === 'onboarding' ? copy.onboardingKicker : copy.nav.settings}</p>
       <h1>{mode === 'onboarding' ? copy.onboardingTitle : copy.sameChoice}</h1>
       {mode === 'settings' ? <p>{copy.sameChoiceLead}</p> : null}
-      <section className="card pad">
-        <h2>{copy.appLangTitle}</h2>
-        <p className="hint">{copy.appLangHint}</p>
-        <div className="choice-grid" role="group" aria-label={copy.appLangTitle}>
-          {APP_LANGS.map((lang) => (
-            <button key={lang} type="button" aria-pressed={settings.appLang === lang} onClick={() => pickApp(lang)}>
-              {LANG_LABEL[lang][ui]}
-            </button>
-          ))}
-        </div>
-      </section>
+      {mode === 'settings' ? (
+        <section className="card pad">
+          <h2>{copy.appLangTitle}</h2>
+          <p className="hint">{copy.appLangHint}</p>
+          <div className="choice-grid" role="group" aria-label={copy.appLangTitle}>
+            {APP_LANGS.map((lang) => (
+              <button key={lang} type="button" aria-pressed={settings.appLang === lang} onClick={() => pickApp(lang)}>
+                {LANG_LABEL[lang][ui]}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
       {mode === 'onboarding' ? (
         <section className="card pad">
           <h2>{copy.targetLangTitle}</h2>

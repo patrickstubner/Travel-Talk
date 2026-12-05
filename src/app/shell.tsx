@@ -1,23 +1,57 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import type { Lang } from '../../content/phrase'
+import { AppLanguageScreen } from '../components/AppLanguageScreen'
 import { TopBar } from '../components/TopBar'
-import { htmlLang, interfaceLang } from './labels'
 import { isOnboarded } from '../storage/types'
+import { readNavigatorUiLang } from './initial-ui-lang'
+import { htmlLang } from './labels'
 import { useApp } from './state'
-import { useCopy, useSettings } from './use-copy'
+import { UiLangOverride, useCopy, useInterfaceLang, useSettings } from './use-copy'
 
 export function Shell() {
-  const { catalogOk, snapshot, storageError } = useApp()
+  const { snapshot } = useApp()
+  const settings = useSettings()
+  const personId = snapshot?.activePersonId
+  const [picked, setPicked] = useState<{ personId: string; lang: Lang } | null>(null)
+  const needsAppLanguage = Boolean(snapshot && personId) && !isOnboarded(settings) && settings.appLang == null
+  const browserLang = readNavigatorUiLang(typeof navigator === 'undefined' ? undefined : navigator)
+  const draftLang = picked && personId && picked.personId === personId ? picked.lang : browserLang
+  return (
+    <UiLangOverride.Provider value={needsAppLanguage ? draftLang : null}>
+      <ShellFrame
+        needsAppLanguage={needsAppLanguage}
+        draftLang={draftLang}
+        onDraftLang={(lang) => {
+          if (!personId) return
+          setPicked({ personId, lang })
+        }}
+      />
+    </UiLangOverride.Provider>
+  )
+}
+
+function ShellFrame({
+  needsAppLanguage,
+  draftLang,
+  onDraftLang,
+}: {
+  needsAppLanguage: boolean
+  draftLang: Lang
+  onDraftLang: (lang: Lang) => void
+}) {
+  const { catalogOk, snapshot, storageError, saveSettings } = useApp()
   const settings = useSettings()
   const copy = useCopy()
+  const ui = useInterfaceLang()
   const location = useLocation()
   const showMode = location.pathname.startsWith('/show')
   const active = snapshot?.people?.find((person) => person.id === snapshot.activePersonId)
-  const needsName = Boolean(active && active.name === '')
+  const needsName = Boolean(active && active.name === '') && !needsAppLanguage
 
   useEffect(() => {
-    document.documentElement.lang = htmlLang(interfaceLang(settings))
-  }, [settings])
+    document.documentElement.lang = htmlLang(ui)
+  }, [ui])
 
   if (!catalogOk) {
     return (
@@ -55,7 +89,15 @@ export function Shell() {
           <NavLink to="/settings">{copy.nav.settings}</NavLink>
         </nav>
         <main id="inhalt">
-          {needsName ? (
+          {needsAppLanguage ? (
+            <AppLanguageScreen
+              lang={draftLang}
+              onSelect={onDraftLang}
+              onContinue={() => {
+                void saveSettings({ ...settings, appLang: draftLang })
+              }}
+            />
+          ) : needsName ? (
             <p className="hint" data-testid="name-ask">
               {copy.personNameHint}
             </p>

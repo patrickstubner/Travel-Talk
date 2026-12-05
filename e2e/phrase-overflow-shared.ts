@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { mkdirSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
+import { confirmAppLanguage, fillPersonName, type AppLang } from './journeys/onboard'
 
 export function shotDir(): string {
   const preferred = '/opt/cursor/artifacts/screenshots'
@@ -16,10 +17,10 @@ export function shotDir(): string {
 
 export const PHRASE = '#/phrase/day.numbers'
 
-export async function openPhrase(page: Page): Promise<void> {
+export async function openPhrase(page: Page, app: AppLang = 'de'): Promise<void> {
   await page.goto('#/')
-  await page.getByRole('textbox', { name: 'Wie sollen wir dich nennen?' }).fill('A')
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click()
+  await confirmAppLanguage(page, app)
+  await fillPersonName(page, 'A', app)
 }
 
 /**
