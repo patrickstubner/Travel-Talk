@@ -1,6 +1,8 @@
 # ARCHITECTURE.md – Travel Talk
 
-Stand 29.11.2026, current app version 1.1.0. The body below was derived from `main` = `8ae1686` (then 0.10.2) with codebase-memory-mcp, ast-grep and rg. IndexedDB schema stays at versions 1–3. The ts-fsrs 6 card is built in memory; stored rows keep the 1.0.1 field names (base `318ec3fc90a83744aea073aba8965fc0c4a43f57`).
+Stand 5.12.2026, current app version 1.2.0, base `main` `5b7eebf550edf83a9c4959ec83e336db11dcfc20`. The body below was derived from `main` = `8ae1686` (then 0.10.2) with codebase-memory-mcp, ast-grep and rg, and checked again on 5 Dec 2026. IndexedDB schema stays at versions 1–3. The ts-fsrs 6 card is built in memory; stored rows keep the 1.0.1 field names (base `318ec3fc90a83744aea073aba8965fc0c4a43f57`). R1 (journeys, `renderWithApp`) is on main as `5b7eebf`.
+
+The shell shows an app-language screen before the name and before onboarding when the active person has no `appLang` and is not onboarded (`src/app/shell.tsx`, `src/components/AppLanguageScreen.tsx`). The pressed language comes from `resolveInitialUiLang` (`src/app/initial-ui-lang.ts`): `navigator.languages` in order, then `navigator.language`, otherwise English. Continue writes `settings.appLang` through `saveSettings`. It does not set `targetLang` or `onboarded`. An onboarded person, including an older row with both languages and no flag and a legacy `pairId`, never sees that screen. The learning-language screen no longer repeats the app-language group. Settings still does. Spec: `docs/app-language-first.md`. The rest of R7 (#65) is open.
 
 ## Überblick
 ```

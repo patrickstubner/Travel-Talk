@@ -1,5 +1,30 @@
 # Sicherheitsprüfung Travel Talk 0.4.0
 
+## Travel Talk 1.2.0: first-screen app language (5 Dec 2026)
+
+Reviewed on branch `cursor/app-language-first-42b8`, base `main` `5b7eebf550edf83a9c4959ec83e336db11dcfc20`. Part of issue #65. No new server, account, upload, or network target. No new runtime dependency. The screen reads the browser language list and stores one of `de`, `en`, `pt-BR`, `vi` through the existing `saveSettings` path.
+
+| Area | What was checked | Result | Severity |
+|---|---|---|---|
+| Input validation | `resolveInitialUiLang` accepts only a list (array or a short array-like, at most 32 entries) and one fallback tag. A value is a tag only when it is a string of at most 35 characters matching `[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*`. Anything else is junk and is skipped. The function returns only `de`, `en`, `pt-BR`, or `vi`. A missing `navigator`, a missing list, or a getter that throws is a missing list. `readNavigatorUiLang` catches throws. `coerceSettings` still drops an `appLang` that is not one of those four, so a bad write cannot stick. | Fail closed. The raw navigator string is not kept. | No finding. |
+| Injection | The screen renders `LANG_LABEL` and dictionary strings as React text. It does not render the navigator value. No `innerHTML`, `dangerouslySetInnerHTML`, `eval`, or `new Function`. A junk tag such as `<img onerror>` is not shown. `document.documentElement.lang` is set from `htmlLang` of the four languages (`de-CH`, `en-US`, `pt-BR`, `vi`), never from the raw tag. | No new injection path. | No finding. |
+| Storage | Continue writes `settings.appLang` only. `targetLang` and `onboarded` stay unset. IndexedDB stays on schema versions 1–3. Export format stays 4. No new field. An onboarded row, an older row with both languages and no flag, and a legacy `pairId` still load through `coerceSettings` and skip the screen. Deleting progress writes `defaultSettings`, which has no `appLang`, so the screen is shown again. | Same store, same whitelist. | No finding. |
+| Secrets | No keys, tokens, or `.env`. The diff adds no credential. gitleaks is not installed on this machine, so it was not run. The changed files were read for secrets; none were added. | Nothing added to the repo. | No finding. Info: gitleaks was not available. |
+| Permissions | No new permission. The microphone is unchanged and still starts only after a tap. The language list is already exposed to every page by the browser. Nothing is uploaded. | No new permission. | No finding. |
+| Dependencies | No new direct dependency. `pnpm audit` on the lockfile from `main` reported one low advisory (below). It is transitive, dev-only, and not in the browser bundle. The override pins the patched release. A second audit reports no known vulnerabilities. `minimumReleaseAge` stays 5760 minutes. minimatch 11.0.10 was published 2026-11-30, more than four days before this change. No `minimumReleaseAgeExclude`. GitHub Actions in `.github/workflows/ci.yml` are unchanged and still pinned to the same commits as `main`. A GitHub advisory search on 5 Dec 2026 for `actions/checkout`, `actions/setup-node`, `actions/cache`, `actions/configure-pages`, `actions/upload-pages-artifact`, `actions/deploy-pages`, and `pnpm/action-setup` returned no advisory. | See the table. | Fixed. No finding left above low. |
+| Error messages | The resolver does not log the tag and does not throw it into the UI. Storage and import errors stay the existing generic strings. | No new detail in the UI. | No finding. |
+| Attack surface | No new endpoint, redirect, CDN, or header. No new hash route: the shell shows the screen until `appLang` is stored. CSP is unchanged (`script-src 'self'`, no `unsafe-eval`). The service worker is unchanged. | Same origin only. | No finding. |
+
+Advisory reported against the lockfile from `main` (audit database of 5 Dec 2026):
+
+| Package | Severity | Advisory | Where | Patched pin | Fix |
+|---|---|---|---|---|---|
+| minimatch | low | GHSA-3924-r96c-gp9w (CVE-2026-141514) | `eslint` (dev) | 11.0.10 | pnpm override. Not a major. A `__proto__` key in minimatch options can poison the shared matcher cache. ESLint only, not the app bundle. |
+
+`pnpm audit` and `pnpm audit --audit-level=moderate` after the lockfile update: no known vulnerabilities.
+
+Findings after this change: no critical, high, or moderate findings. Residual lows from 1.0.0 and 1.0.1 are unchanged (first-visit worker CSP, unmaintained `vosk-browser`).
+
 ## R1 safety net, issue #59 (4 Dec 2026)
 
 Reviewed on branch `cursor/r1-safety-net-d2db`, base `main` `95fc9651995466a2aeeb32aff738a409c48d331d`. No new server, account, upload, or network target. The app code is unchanged. The diff is tests, the Playwright project split, the preview command in `playwright.config.ts`, and pnpm overrides for transitive advisories that the current audit database reports against packages already on `main`.

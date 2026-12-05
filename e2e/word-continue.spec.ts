@@ -1,14 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
+import { onboardGerman } from './journeys/onboard'
 
 async function openWordRound(page: Page): Promise<void> {
-  await page.goto('#/')
-  await page.getByRole('textbox', { name: 'Wie sollen wir dich nennen?' }).fill('A')
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click()
-  const board = page.getByTestId('onboarding')
-  await board.getByRole('group', { name: 'Sprache der App' }).getByRole('button', { name: 'Deutsch' }).click()
-  await board.getByRole('group', { name: 'Sprache, die du lernen willst' }).getByRole('button', { name: 'Vietnamesisch' }).click()
-  await page.getByRole('button', { name: 'Weiter zu Heute lernen' }).click()
-  await page.getByRole('heading', { name: 'Heute lernen' }).waitFor()
+  await onboardGerman(page, 'A')
   await page.getByRole('link', { name: 'Heute lernen' }).click()
   await page.getByTestId('practice-word').waitFor()
 }

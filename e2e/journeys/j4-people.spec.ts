@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { armAudioPlayback, expectAudioPlayed, serveClipWav } from './audio'
-import { finishGermanOnboarding, openOnboarding } from './onboard'
+import { confirmAppLanguage, finishGermanOnboarding, openOnboarding } from './onboard'
 
 async function answerOneWord(page: import('@playwright/test').Page): Promise<void> {
   await page.getByRole('link', { name: 'Heute lernen' }).click()
@@ -15,7 +15,6 @@ test('J4 keeps two people apart and stops audio on the switch', async ({ page })
   await serveClipWav(page)
   await openOnboarding(page, 'A')
   const board = page.getByTestId('onboarding')
-  await board.getByRole('group', { name: 'Sprache der App' }).getByRole('button', { name: 'Deutsch', exact: true }).click()
   await board.getByRole('group', { name: 'Sprache, die du lernen willst' }).getByRole('button', { name: 'Vietnamesisch', exact: true }).click()
   await finishGermanOnboarding(page)
 
@@ -32,9 +31,10 @@ test('J4 keeps two people apart and stops audio on the switch', async ({ page })
   const add = page.getByTestId('add-person')
   await add.getByRole('textbox', { name: 'Person hinzufügen' }).fill('B')
   await add.getByRole('button', { name: 'Person hinzufügen' }).click()
-  await expect(page.getByTestId('onboarding')).toBeVisible()
+  await expect(page.getByTestId('app-language')).toBeVisible()
+  await confirmAppLanguage(page, 'en')
   const second = page.getByTestId('onboarding')
-  await second.getByRole('group', { name: 'Sprache der App' }).getByRole('button', { name: 'Englisch', exact: true }).click()
+  await expect(second).toBeVisible()
   await second.getByRole('group', { name: 'Language you want to learn' }).getByRole('button', { name: 'Portuguese (Brazil)', exact: true }).click()
   await page.getByRole('button', { name: 'Continue to Learn today' }).click()
   await expect(page.getByRole('heading', { name: 'Learn today' })).toBeVisible()
