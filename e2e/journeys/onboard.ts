@@ -2,14 +2,6 @@ import { expect, type Page } from '@playwright/test'
 
 export type AppLang = 'de' | 'en' | 'pt-BR' | 'vi'
 
-/** Button text in whichever language the first screen is currently showing. */
-const APP_BUTTON: Record<AppLang, RegExp> = {
-  de: /^(Deutsch|German|alemão|tiếng Đức)$/,
-  en: /^(Englisch|English|inglês|tiếng Anh)$/,
-  'pt-BR': /^(Portugiesisch \(Brasilien\)|Portuguese \(Brazil\)|português \(Brasil\)|tiếng Bồ Đào Nha \(Brasil\))$/,
-  vi: /^(Vietnamesisch|Vietnamese|vietnamita|tiếng Việt)$/,
-}
-
 const APP_CONTINUE: Record<AppLang, string> = {
   de: 'Weiter',
   en: 'Continue',
@@ -45,11 +37,11 @@ const FINISH: Record<AppLang, string> = {
   vi: 'Tiếp tục tới Học hôm nay',
 }
 
-/** Presses one app language and Continue. The screen is already open. */
+/** Chooses one app language in the dropdown and presses Continue. The screen is already open. */
 export async function confirmAppLanguage(page: Page, lang: AppLang): Promise<void> {
   const screen = page.getByTestId('app-language')
   await expect(screen).toBeVisible()
-  await screen.getByRole('button', { name: APP_BUTTON[lang] }).click()
+  await screen.getByRole('combobox').selectOption(lang)
   await screen.getByRole('button', { name: APP_CONTINUE[lang], exact: true }).click()
   await expect(screen).toBeHidden()
 }

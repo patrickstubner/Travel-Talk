@@ -1,5 +1,21 @@
 # Sicherheitsprüfung Travel Talk 0.4.0
 
+## Travel Talk 1.2.1: name step and app-language dropdown (6 Dec 2026)
+
+Reviewed on branch `cursor/onboarding-name-and-language-f390`, base `main` `323f49ea343e07cba00c129bcd59a025279f114c`. No new server, account, upload, or network target. No new runtime dependency. The name is still stored only through `cleanPersonName` and `renamePerson`. The first screen still stores one of `de`, `en`, `pt-BR`, `vi` through `saveSettings`.
+
+| Area | What was checked | Result | Severity |
+|---|---|---|---|
+| Input validation | The name field still has `maxLength={40}`. `saveName` rejects a value unless `cleanPersonName` returns it: a string, NFC, control characters removed (a ZWJ only when it joins emoji), trimmed, 1 to 40 characters, and at least one visible character. The repository runs `cleanPersonName` again before the write. The dropdown `onChange` calls `onSelect` only when `isLang` accepts the value (`de`, `en`, `pt-BR`, `vi`). A string such as `<img onerror>` does not change the selection. `resolveInitialUiLang` is unchanged and still never returns the raw navigator tag. `coerceSettings` still drops an `appLang` outside those four. | Fail closed. | No finding. |
+| Injection | The question, the endonyms, and the stored name are React text (`<label>`, `<option>`, `<bdi>`). No `innerHTML`, `dangerouslySetInnerHTML`, `eval`, or `new Function`. Endonyms are constants in `UI_LANG_ENDONYM`, not the navigator string. Option `lang` attributes are those same constants. `document.documentElement.lang` is still `htmlLang` of the four languages. A junk navigator tag is not shown. | No new injection path. | No finding. |
+| Secrets | No keys, tokens, or `.env`. The diff adds no credential. The changed files were read for secrets; none were added. | Nothing added to the repo. | No finding. |
+| Permissions | No new permission. The microphone is unchanged and still starts only after a tap. The language list is already exposed to the page by the browser. Nothing is uploaded. The name stays in IndexedDB on the device. | No new permission. | No finding. |
+| Dependencies | No new direct or indirect dependency. The lockfile is unchanged. `pnpm audit` and `pnpm audit --audit-level=moderate` on 6 Dec 2026: no known vulnerabilities. `minimumReleaseAge` stays 5760 minutes. No `minimumReleaseAgeExclude`. GitHub Actions in `.github/workflows/ci.yml` are unchanged. | No advisory. | No finding. |
+| Error messages | An empty name still shows the existing generic alert. The rejected string is not copied into the message. The dropdown does not log the value. Storage errors stay the existing generic strings. | No new detail in the UI. | No finding. |
+| Attack surface | No new endpoint, redirect, CDN, header, or hash route. CSP is unchanged (`script-src 'self'`, no `unsafe-eval`). The service worker is unchanged. The dropdown is a native `<select>` with fixed options. | Same origin only. | No finding. |
+
+Findings after this change: no critical, high, moderate, or low findings. Residual lows from 1.0.0 and 1.0.1 are unchanged (first-visit worker CSP, unmaintained `vosk-browser`).
+
 ## Travel Talk 1.2.0: first-screen app language (5 Dec 2026)
 
 Reviewed on branch `cursor/app-language-first-42b8`, base `main` `5b7eebf550edf83a9c4959ec83e336db11dcfc20`. Part of issue #65. No new server, account, upload, or network target. No new runtime dependency. The screen reads the browser language list and stores one of `de`, `en`, `pt-BR`, `vi` through the existing `saveSettings` path.

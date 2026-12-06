@@ -5,8 +5,10 @@ import { freshIndexedDb } from '../test-idb'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { UI_LANG_ENDONYM } from '../app/labels'
 import { Shell } from '../app/shell'
 import { AppProvider } from '../app/state'
+import { APP_LANGS } from '../domain/direction'
 import { DexieProgressRepository } from '../storage/dexie-repository'
 import { defaultSettings } from '../storage/types'
 import { HomePage } from './Home'
@@ -42,6 +44,17 @@ function pickIn(board: HTMLElement, group: string, language: string): void {
   fireEvent.click(within(within(board).getByRole('group', { name: group })).getByRole('button', { name: language }))
 }
 
+function languageSelect(root: HTMLElement): HTMLSelectElement {
+  const select = within(root).getByRole('combobox')
+  if (!(select instanceof HTMLSelectElement)) throw new Error('expected a select')
+  return select
+}
+
+/** The option for the controlled value. happy-dom does not always refresh selectedOptions. */
+function selectedLabel(select: HTMLSelectElement): string {
+  return [...select.options].find((option) => option.value === select.value)?.textContent ?? ''
+}
+
 async function continueAppLanguage(name: string): Promise<void> {
   fireEvent.click(await screen.findByRole('button', { name }))
 }
@@ -52,8 +65,14 @@ describe('home onboarding', () => {
     renderHome()
     const first = await screen.findByTestId('app-language')
     expect(within(first).queryByRole('group', { name: 'Sprache, die du lernen willst' })).toBeNull()
-    expect(within(first).getByRole('button', { name: 'Deutsch' }).getAttribute('aria-pressed')).toBe('true')
-    expect(within(first).getByRole('button', { name: 'Englisch' }).getAttribute('aria-pressed')).toBe('false')
+    expect(within(first).queryByRole('button', { name: 'Deutsch' })).toBeNull()
+    const select = languageSelect(first)
+    expect(select.value).toBe('de')
+    expect(selectedLabel(select)).toBe('Deutsch')
+    expect([...select.options].map((option) => option.value)).toEqual([...APP_LANGS])
+    expect([...select.options].map((option) => option.textContent)).toEqual(APP_LANGS.map((lang) => UI_LANG_ENDONYM[lang].name))
+    expect([...select.options].map((option) => option.getAttribute('lang'))).toEqual(APP_LANGS.map((lang) => UI_LANG_ENDONYM[lang].lang))
+    expect(within(first).getByRole('button', { name: 'Weiter' }).className).toContain('primary')
     const savedBefore = await new DexieProgressRepository('travel-talk').load()
     expect(savedBefore.settings.appLang).toBeNull()
     expect(savedBefore.settings.targetLang).toBeNull()
@@ -203,10 +222,15 @@ describe('home onboarding', () => {
     renderHome()
     const first = await screen.findByTestId('app-language')
     expect(within(first).getByRole('heading', { name: 'App language' })).toBeTruthy()
-    expect(within(first).getByRole('button', { name: 'English' }).getAttribute('aria-pressed')).toBe('true')
-    fireEvent.click(within(first).getByRole('button', { name: 'German' }))
+    expect(languageSelect(first).value).toBe('en')
+    expect(selectedLabel(languageSelect(first))).toBe('English')
+    fireEvent.change(languageSelect(first), { target: { value: '<img src=x onerror=alert(1)>' } })
+    expect(languageSelect(first).value).toBe('en')
+    expect(first.textContent ?? '').not.toContain('onerror')
+    fireEvent.change(languageSelect(first), { target: { value: 'de' } })
     expect(within(first).getByRole('heading', { name: 'Sprache der App' })).toBeTruthy()
-    expect(within(first).getByRole('button', { name: 'Deutsch' }).getAttribute('aria-pressed')).toBe('true')
+    expect(languageSelect(first).value).toBe('de')
+    expect(selectedLabel(languageSelect(first))).toBe('Deutsch')
     const untouched = await new DexieProgressRepository('travel-talk').load()
     expect(untouched.settings.appLang).toBeNull()
     fireEvent.click(within(first).getByRole('button', { name: 'Weiter' }))
@@ -223,13 +247,33 @@ describe('home onboarding', () => {
     stubNavigator([], '')
     renderHome()
     const empty = await screen.findByTestId('app-language')
-    expect(within(empty).getByRole('button', { name: 'English' }).getAttribute('aria-pressed')).toBe('true')
+    expect(languageSelect(empty).value).toBe('en')
+    expect(selectedLabel(languageSelect(empty))).toBe('English')
   })
 
   it('preselects English when navigator.languages is missing', async () => {
     stubNavigator(undefined, undefined)
     renderHome()
     const missing = await screen.findByTestId('app-language')
-    expect(within(missing).getByRole('button', { name: 'English' }).getAttribute('aria-pressed')).toBe('true')
+    expect(languageSelect(missing).value).toBe('en')
+    expect(selectedLabel(languageSelect(missing))).toBe('English')
+  })
+
+  it('preselects Brazilian Portuguese for pt-PT', async () => {
+    stubNavigator(['pt-PT'], 'pt-PT')
+    renderHome()
+    const first = await screen.findByTestId('app-language')
+    expect(within(first).getByRole('heading', { name: 'Língua do aplicativo' })).toBeTruthy()
+    expect(languageSelect(first).value).toBe('pt-BR')
+    expect(selectedLabel(languageSelect(first))).toBe('Português (Brasil)')
+  })
+
+  it('preselects Vietnamese for vi-VN', async () => {
+    stubNavigator(['vi-VN'], 'vi-VN')
+    renderHome()
+    const first = await screen.findByTestId('app-language')
+    expect(within(first).getByRole('heading', { name: 'Ngôn ngữ ứng dụng' })).toBeTruthy()
+    expect(languageSelect(first).value).toBe('vi')
+    expect(selectedLabel(languageSelect(first))).toBe('Tiếng Việt')
   })
 })

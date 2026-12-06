@@ -1,4 +1,15 @@
-# STATUS.md – Stand 5.12.2026, app version 1.2.0. Older notes below keep their original dates.
+# STATUS.md – Stand 6.12.2026, app version 1.2.1. Older notes below keep their original dates.
+
+## Addendum 6 Dec 2026: name step and app-language dropdown (1.2.1)
+
+Based on main `323f49ea343e07cba00c129bcd59a025279f114c`. Not merged from this note.
+
+- Version 1.2.1. The name step showed "Wie sollen wir dich nennen?" three times. The person row was a pressed button, so the question looked like a green pill. The chip above the card repeated it, truncated. The field label was the third copy. Continue was a plain outline button, and the form gap was 0.3rem because `.top-menu form` beat `.stack`.
+- The unnamed person is no longer a switch button. The chip shows "Wer lernt?" (and the same string in the other UI languages) until a name is stored. The question is only the field label. Continue on that step is `button primary`. The form uses `.stack`, and `.top-menu form.stack` keeps the 0.8rem gap. The learning-language step and the settings language buttons already use real choices with a pressed state and a primary Continue. They were left as they are. Rename and add stay outline actions in the same menu.
+- The first screen (`AppLanguageScreen`) is one native `<select>`, driven by `APP_LANGS` and `UI_LANG_ENDONYM` (Deutsch, English, Português (Brasil), Tiếng Việt, each with a `lang` attribute). Preselection is still `resolveInitialUiLang`. A value that is not one of the four languages is ignored. Continue stays the primary button, under the field with the stack gap. Spec: `docs/app-language-first.md`.
+- IndexedDB stays at schema versions 1–3. Export format stays 4. No new field and no new dependency.
+- Security review in `docs/SECURITY.md` (section 1.2.1). `pnpm audit` result is recorded there.
+- Tools: `rg`, Vitest, Playwright. Graphify listed the repository; the name step and the first screen were read from `TopBar`, `AppLanguageScreen`, and `shell`. No paid service.
 
 ## Addendum 5 Dec 2026: app language, first screen (part of #65)
 

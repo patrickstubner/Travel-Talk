@@ -72,6 +72,23 @@ button[aria-pressed="true"], .pair-button[aria-pressed="true"] {
 .top-trigger { flex: 1 1 0; width: 0; min-width: 0; max-width: 11.2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; line-height: 1.25; }
 .top-menu { position: absolute; z-index: 2; top: calc(100% - 0.2rem); left: 0.75rem; right: 0.75rem; display: grid; gap: 0.45rem; background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 0.75rem; box-shadow: 0 8px 24px rgba(27, 36, 48, 0.08); }
 .top-menu form, .top-menu label { display: grid; gap: 0.3rem; }
+/* .top-menu form sets 0.3rem and would win over .stack. The name step uses the same 0.8rem gap as .stack. */
+.top-menu form.stack { gap: 0.8rem; }
+.app-lang-field { display: grid; gap: 0.45rem; }
+.app-lang-field h1 { margin: 0; color: var(--ink); }
+.app-lang-field .hint { margin: 0; }
+.app-lang-select {
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 0.6rem;
+}
 .person-shared { background: #d7efe9; border-radius: 1rem; padding: 0.8rem 0.95rem; margin: 0; }
 .version { margin: 0; color: var(--muted); font-size: 0.85rem; }
 .layout { display: block; }

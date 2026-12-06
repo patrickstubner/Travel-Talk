@@ -14,10 +14,13 @@ test.describe('J1 first start', () => {
     await serveClipWav(page)
     await page.goto('#/')
     const first = page.getByTestId('app-language')
-    const german = first.getByRole('button', { name: 'Deutsch', exact: true })
-    await expect(german).toHaveAttribute('aria-pressed', 'true')
-    await expect(first.getByRole('button', { name: 'Englisch', exact: true })).toHaveAttribute('aria-pressed', 'false')
+    const select = first.getByRole('combobox', { name: 'Sprache der App' })
+    await expect(select).toHaveValue('de')
+    await expect(select.locator('option:checked')).toHaveText('Deutsch')
+    await expect(select.locator('option')).toHaveText(['Deutsch', 'English', 'Português (Brasil)', 'Tiếng Việt'])
+    await expect(first.getByRole('button', { name: 'Deutsch', exact: true })).toHaveCount(0)
     await expect(first.getByRole('group', { name: 'Sprache, die du lernen willst' })).toHaveCount(0)
+    await expect(first.getByRole('button', { name: 'Weiter', exact: true })).toHaveClass(/primary/)
     await first.getByRole('button', { name: 'Weiter', exact: true }).click()
     await expect(first).toBeHidden()
     await fillPersonName(page, 'A', 'de')
@@ -57,11 +60,12 @@ test.describe('J1 first start from an unsupported locale', () => {
   test('a French locale preselects English and the choice can be switched', async ({ page }) => {
     await page.goto('#/')
     const first = page.getByTestId('app-language')
-    await expect(first.getByRole('button', { name: 'English', exact: true })).toHaveAttribute('aria-pressed', 'true')
-    await expect(first.getByRole('button', { name: 'German', exact: true })).toHaveAttribute('aria-pressed', 'false')
-    await first.getByRole('button', { name: 'German', exact: true }).click()
+    const select = first.getByRole('combobox', { name: 'App language' })
+    await expect(select).toHaveValue('en')
+    await expect(select.locator('option:checked')).toHaveText('English')
+    await select.selectOption('de')
     await expect(first.getByRole('heading', { name: 'Sprache der App' })).toBeVisible()
-    await expect(first.getByRole('button', { name: 'Deutsch', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(first.getByRole('combobox', { name: 'Sprache der App' })).toHaveValue('de')
     await first.getByRole('button', { name: 'Weiter', exact: true }).click()
     await waitForStoredPerson(page, { appLang: 'de' })
     await fillPersonName(page, 'A', 'de')
@@ -83,10 +87,12 @@ test.describe('J1 first start from an unsupported locale', () => {
 test.describe('J1 pt-PT preselects Brazilian Portuguese', () => {
   test.use({ locale: 'pt-PT' })
 
-  test('pt-PT presses português (Brasil)', async ({ page }) => {
+  test('pt-PT selects Português (Brasil)', async ({ page }) => {
     await page.goto('#/')
     const first = page.getByTestId('app-language')
-    await expect(first.getByRole('button', { name: 'português (Brasil)', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    const select = first.getByRole('combobox', { name: 'Língua do aplicativo' })
+    await expect(select).toHaveValue('pt-BR')
+    await expect(select.locator('option:checked')).toHaveText('Português (Brasil)')
     await first.getByRole('button', { name: 'Continuar', exact: true }).click()
     await expect(page.getByRole('textbox', { name: 'Como devemos chamar você?' })).toBeVisible()
     await waitForStoredPerson(page, { appLang: 'pt-BR' })
@@ -96,10 +102,13 @@ test.describe('J1 pt-PT preselects Brazilian Portuguese', () => {
 test.describe('J1 vi-VN preselects Vietnamese', () => {
   test.use({ locale: 'vi-VN' })
 
-  test('vi-VN presses tiếng Việt', async ({ page }) => {
+  test('vi-VN selects Tiếng Việt', async ({ page }) => {
     await page.goto('#/')
     const first = page.getByTestId('app-language')
-    await expect(first.getByRole('button', { name: 'tiếng Việt', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    const select = first.getByRole('combobox', { name: 'Ngôn ngữ ứng dụng' })
+    await expect(select).toHaveValue('vi')
+    await expect(select.locator('option:checked')).toHaveText('Tiếng Việt')
+    await expect(select.locator('option[value="vi"]')).toHaveAttribute('lang', 'vi')
     await first.getByRole('button', { name: 'Tiếp tục', exact: true }).click()
     await expect(page.getByRole('textbox', { name: 'Chúng tôi nên gọi bạn là gì?' })).toBeVisible()
     await waitForStoredPerson(page, { appLang: 'vi' })
@@ -114,7 +123,9 @@ test.describe('J1 empty or missing navigator.languages', () => {
     })
     await page.goto('#/')
     const first = page.getByTestId('app-language')
-    await expect(first.getByRole('button', { name: 'English', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    const select = first.getByRole('combobox', { name: 'App language' })
+    await expect(select).toHaveValue('en')
+    await expect(select.locator('option:checked')).toHaveText('English')
     await expect(page.locator('body')).not.toContainText('fr-FR')
   })
 
@@ -124,7 +135,9 @@ test.describe('J1 empty or missing navigator.languages', () => {
       Object.defineProperty(Navigator.prototype, 'language', { configurable: true, get: () => '' })
     })
     await page.goto('#/')
-    await expect(page.getByTestId('app-language').getByRole('button', { name: 'English', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    const select = page.getByTestId('app-language').getByRole('combobox', { name: 'App language' })
+    await expect(select).toHaveValue('en')
+    await expect(select.locator('option:checked')).toHaveText('English')
   })
 
   test('junk in the list is not shown and the next real tag wins', async ({ page }) => {
@@ -137,7 +150,9 @@ test.describe('J1 empty or missing navigator.languages', () => {
     })
     await page.goto('#/')
     const first = page.getByTestId('app-language')
-    await expect(first.getByRole('button', { name: 'português (Brasil)', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    const select = first.getByRole('combobox', { name: 'Língua do aplicativo' })
+    await expect(select).toHaveValue('pt-BR')
+    await expect(select.locator('option:checked')).toHaveText('Português (Brasil)')
     await expect(page.locator('body')).not.toContainText('onerror')
     await expect(page.locator('body')).not.toContainText('<img')
   })

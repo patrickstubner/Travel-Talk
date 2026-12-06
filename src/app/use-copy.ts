@@ -6,7 +6,7 @@ import { interfaceLang } from './labels'
 import { useApp } from './state'
 
 /**
- * Set while the app-language screen is open, so the shell speaks the pressed language.
+ * Set while the app-language screen is open, so the shell speaks the selected language.
  * Null keeps the stored app language, or German when nothing is stored yet.
  */
 export const UiLangOverride = createContext<Lang | null>(null)

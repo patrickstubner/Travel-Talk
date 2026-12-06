@@ -1,6 +1,17 @@
 import type { Lang } from '../../content/phrase'
 import type { Settings } from '../storage/types'
 
+/**
+ * Name of each supported UI language, written in that language.
+ * The first screen lists these. A new entry in `Lang` has to add one here.
+ */
+export const UI_LANG_ENDONYM: Record<Lang, { name: string; lang: string }> = {
+  de: { name: 'Deutsch', lang: 'de' },
+  en: { name: 'English', lang: 'en' },
+  'pt-BR': { name: 'Português (Brasil)', lang: 'pt-BR' },
+  vi: { name: 'Tiếng Việt', lang: 'vi' },
+}
+
 export const LANG_LABEL: Record<Lang, Record<Lang, string>> = {
   de: {
     de: 'Deutsch',
