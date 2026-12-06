@@ -149,6 +149,32 @@ describe('top bar', () => {
     expect(screen.queryByTestId('add-person')).toBeNull()
   })
 
+  it('asks for the name as a label and continues with the primary button', async () => {
+    const repo = new DexieProgressRepository('travel-talk')
+    const id = (await repo.load()).activePersonId ?? ''
+    await repo.saveSettings(id, { ...defaultSettings, appLang: 'de' })
+    render(
+      <AppProvider>
+        <MemoryRouter>
+          <Routes>
+            <Route path="/" element={<Shell />}>
+              <Route index element={<p>heute</p>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </AppProvider>,
+    )
+    expect(await screen.findByTestId('name-ask')).toBeTruthy()
+    expect(screen.getAllByText('Wie sollen wir dich nennen?', { exact: true })).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /Wie sollen wir dich/ })).toBeNull()
+    const next = screen.getByRole('button', { name: 'Weiter' })
+    expect(next.classList.contains('button')).toBe(true)
+    expect(next.classList.contains('primary')).toBe(true)
+    const field = screen.getByLabelText('Wie sollen wir dich nennen?')
+    expect(field.closest('form')?.classList.contains('stack')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Wer lernt?' }).textContent).toBe('Wer lernt?')
+  })
+
   it('blocks the pages until the only name field in the top bar is filled', async () => {
     const repo = new DexieProgressRepository('travel-talk')
     const id = (await repo.load()).activePersonId ?? ''

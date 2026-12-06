@@ -6,11 +6,13 @@ Owner decision 5 December 2026. This is the first slice of issue #65. The rest o
 
 The first view of the app, before the name and before the learning language, is a screen that asks only for the app language.
 
-It shows the app-language heading, the short hint, the four language buttons, and a Continue button. One button is pressed. The person can press another. Continue is always available, because a language is always selected.
+It shows the app-language heading, the short hint, one dropdown, and a Continue button. The heading is the label of the dropdown. One language is always selected. The person can choose another. Continue is always available, because a language is always selected. Continue is the green primary button, with the same space under the control as the other onboarding steps.
 
-The labels on that screen use the language that is currently pressed, including the shell around it. Continue stores the choice and leaves the screen.
+Each option is that language's own name: Deutsch, English, Português (Brasil), Tiếng Việt. The `lang` attribute on the option is the language of that name. The options come from `APP_LANGS` and `UI_LANG_ENDONYM`. A language added to that list shows up here once it has an endonym. The closed control does not turn the heading into a button.
 
-After Continue, today's onboarding follows in that language: the name (when it is still empty), then the learning language and the voice. The learning-language buttons start unpressed.
+The labels on that screen use the language that is currently selected, including the shell around it. Continue stores the choice and leaves the screen.
+
+After Continue, today's onboarding follows in that language: the name (when it is still empty), then the learning language and the voice. The name question is the label of that field. It is not a button, and the chip above the card does not repeat it. Continue on the name step is the green primary button, with space between the field and the button. The learning-language buttons start unpressed.
 
 The app-language group is not repeated on that onboarding screen. Settings still has it, and a person can change the app language there later.
 
@@ -39,7 +41,7 @@ The screen calls this with `navigator.languages` and `navigator.language`. A mis
 
 Continue writes `settings.appLang` through the existing `saveSettings` path. The value is one of `de`, `en`, `pt-BR`, `vi`. The raw navigator string is not stored, not put into the document language, and not rendered.
 
-`targetLang` stays unset. `onboarded` stays unset. A reload before Continue shows the screen again and preselects from the browser again; an unconfirmed press is not stored.
+`targetLang` stays unset. `onboarded` stays unset. A reload before Continue shows the screen again and preselects from the browser again; an unconfirmed choice is not stored.
 
 A reload after Continue does not show the screen. The rest of onboarding continues in the stored language.
 

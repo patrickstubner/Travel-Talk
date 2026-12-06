@@ -91,7 +91,9 @@ export function TopBar({
   const target = settings.targetLang
   const variant = target === 'vi' ? (settings.viRegion === 'north' ? copy.regionNorth : copy.regionSouth) : ''
   const targetText = target ? LANG_LABEL[target][ui] : copy.notSelected
-  const personText = active?.name || copy.personNameAsk
+  const personName = active?.name ?? ''
+  const personText = personName || copy.whoTitle
+  const personButtonLabel = personName ? `${copy.whoTitle}: ${personName}` : copy.whoTitle
   const showRegion = settings.appLang === 'vi' || target === 'vi'
 
   function close(): void {
@@ -154,7 +156,7 @@ export function TopBar({
           className="top-trigger"
           aria-expanded={open === 'person'}
           aria-controls={personMenu}
-          aria-label={`${copy.whoTitle}: ${personText}`}
+          aria-label={personButtonLabel}
           onClick={() => {
             if (open === 'person') close()
             else setOpen('person')
@@ -178,21 +180,24 @@ export function TopBar({
       )}
       {!hidePerson && open === 'person' ? (
         <div ref={menuRef} id={personMenu} className="top-menu" role="group" aria-label={copy.whoTitle}>
-          {people.map((person) => (
-            <button
-              key={person.id}
-              type="button"
-              aria-pressed={person.id === active?.id}
-              onClick={() => {
-                void switchPerson(person.id)
-                close()
-              }}
-            >
-              <bdi>{person.name || copy.personNameAsk}</bdi>
-            </button>
-          ))}
+          {people.map((person) =>
+            person.name ? (
+              <button
+                key={person.id}
+                type="button"
+                aria-pressed={person.id === active?.id}
+                onClick={() => {
+                  void switchPerson(person.id)
+                  close()
+                }}
+              >
+                <bdi>{person.name}</bdi>
+              </button>
+            ) : null,
+          )}
           {active && active.name === '' ? (
             <form
+              className="stack"
               onSubmit={(event) => {
                 event.preventDefault()
                 void saveName(renameDraft, active.id, 'rename')
@@ -202,7 +207,9 @@ export function TopBar({
                 {copy.personNameAsk}
                 <input value={renameDraft} maxLength={40} onChange={(event) => editRename(event.target.value)} />
               </label>
-              <button type="submit">{copy.personSave}</button>
+              <button type="submit" className="button primary">
+                {copy.personSave}
+              </button>
             </form>
           ) : active ? (
             <form

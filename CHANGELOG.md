@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 — 2026-12-06
+
+- The first screen asks for the app language with one dropdown instead of a button per language. Each option is the language's own name: Deutsch, English, Português (Brasil), Tiếng Việt. The list follows the supported UI languages, so a later language shows up once it has an endonym. Preselection from the browser is unchanged. Continue stays the green primary button.
+- On the name step, the question is only the field label. It is no longer a green button, and the chip above the card does not repeat it. Continue on that step is the green primary button, with space between the field and the button.
+
 ## 1.2.0 — 2026-12-05
 
 - The first screen asks only for the app language. It is preselected from the browser: `de-*` is German, `en-*` is English, `pt-*` (including `pt-PT`) is Brazilian Portuguese, `vi-*` is Vietnamese. Anything else, and an empty or missing language list, preselects English. Continue stores that choice. The learning language is not guessed.
