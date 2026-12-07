@@ -13,6 +13,7 @@
 | Installieren | `corepack enable`, dann `pnpm install --frozen-lockfile` (CI: mit `--ignore-scripts`, `.npmrc` setzt es ohnehin) |
 | Entwickeln | `pnpm run dev` (http://127.0.0.1:5173/Travel-Talk/) |
 | Lint | `pnpm run lint` |
+| Layer rules | `pnpm run depcheck` (dependency-cruiser; CI runs it in the lint job) |
 | Typen | `pnpm run typecheck` |
 | Unit-Tests | `pnpm test` |
 | Audio-Clips | `pnpm run test:clips` (braucht ffmpeg, in CI je Sprache de/en/pt-BR/vi) |
@@ -38,6 +39,7 @@ To replace a speech model: repack the upstream zip as a tar.gz with the same fil
 - **Mindestalter neuer Paketversionen: 4 Tage.** `pnpm-workspace.yaml` setzt `minimumReleaseAge: 5760` (Minuten): pnpm installiert keine Version, die jünger ist (Schutz vor kompromittierten Releases). Die Zeile nie senken oder entfernen. Ausnahme nur, wenn eine Sicherheitslücke sich anders nicht beheben lässt: das Paket gezielt unter `minimumReleaseAgeExclude` eintragen, mit Kommentar (CVE/GHSA, Datum), im PR melden und nach 4 Tagen wieder entfernen. Dependabot hat `cooldown` von mindestens 4 Tagen. Das gilt für alle Agents (Cursor, Antigravity, weitere).
 - **Nur Frontend, ausdrücklich auch für Agents:** kein Backend, kein Server, kein Konto, kein Tracking, keine Uploads. Keine neue Infrastruktur ohne Ja des Projektinhabers.
 - The first screen asks only for the app language. It is preselected from the browser (`de-*` → de, `en-*` → en, `pt-*` including pt-PT → pt-BR, `vi-*` → vi, otherwise English) and stays changeable in settings. The learning language comes next, during onboarding, and is not guessed from the browser. Spec: `docs/app-language-first.md`. Several profiles per device with a quick flag-chip switch; progress per language; role-play comes after the GUI rebuild. Spanish is the next planned language (after Vosk 1.0). The rest of R7 (#65: `langOptions`, i18n per file, RTL, J9) stays open.
+- The language registry is `src/domain/languages.ts` and one file per language in `src/domain/languages/`. `Lang`, `APP_LANGS`, `isLang`, `shortLang`, the zod enum, and `textAll` come from that list. A new language is still content, audio, and one registry file. IndexedDB settings fields stay as they are until R7.
 - GUI-Ziel (Entscheid 16.11.2026): 4 Tabs (Heute, Situationen, Zeigen, Ich), «Nachschlagen» in Situationen, kein Fokus-Modus, Tab-Leiste immer sichtbar. Die Sterne-Bedingungen in `docs/architektur/gui-konzept.md` sind die Basis der 5-Sterne-Kalibrierung. Reihenfolge und Pakete (R1–R8, G1–G4): `docs/architektur/ablaufplan.md`, Stand in `STATUS.md`.
 - Neue Sprachen mit minimalem Aufwand (nur Inhalt, Audio, Registry-Eintrag); LTR/RTL aus der zentralen Sprachliste.
 - Generierte Audio-Clips liegen in `public/audio/` (im Repo). Die TTS-Stimmen und Rohdaten zum Neu-Erzeugen (`tools/voices/`, `tools/lines.json`, `*.wav`, `*.onnx`) sind nur lokal und nicht im Repo; für normale Entwicklung nicht nötig.

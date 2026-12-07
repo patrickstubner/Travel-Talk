@@ -1,5 +1,8 @@
 import { transportGloss } from './gloss-transport'
+import type { GlossSide, WordLink } from './gloss-side'
 import type { Lang } from './phrase'
+
+export type { GlossSide, WordLink }
 
 /**
  * Word links between the existing sentences.
@@ -7,10 +10,6 @@ import type { Lang } from './phrase'
  * A group is omitted at runtime when the tokens are not in that wording, so a variant is not given a wrong link.
  */
 export const GLOSS_CHECKED = false
-
-export type GlossSide = Partial<Record<'de' | 'en' | 'pt' | 'vi' | 'viN', readonly string[]>>
-
-export type WordLink = { target: number[]; gloss: number[] }
 
 export const GLOSS: Record<string, readonly GlossSide[]> = {
   'emergency.help': [{ de: ['Hilfe!'], en: ['Help!'], pt: ['Socorro!'], vi: ['Cứu', 'với!'] }],

@@ -1,7 +1,7 @@
 # Ablaufplan ab 27.11.2026
 
 - **Stand:** 16.11.2026. Alle Zeiten in Zürcher Zeit.
-- **Progress on main `5b7eebf` (5 Dec 2026):** V1 (1.0.0), S1 (audit #77), S2 (Dependabot through 1.1.0) and R1 (#59, merged as #90) are on main. R2 (#60) is next. The first-screen app language (part of #65) is specified in `docs/app-language-first.md`; the rest of #65 stays open. The table below stays the original schedule.
+- **Progress (7 Dec 2026):** V1 (1.0.0), S1 (audit #77), S2 (Dependabot through 1.1.0), R1 (#59, merged as #90), and the 1.2.0/1.2.1 language screens are on main `359f754`. R2 (#60) is implemented on this branch and is not merged. R3 (#61) is next after that merge. The rest of #65 (`langOptions`, i18n per file, RTL, J9) stays open. The table below stays the original schedule.
 - **Wer:** Alle Coding-Schritte macht der **Entwickler-Bot mit Cloud Agents**, die ab dem Reset am 27.11.2026 wieder verfügbar sind. On-Demand bleibt aus. Ist das Kontingent aufgebraucht, wird pausiert und nicht nachgekauft.
 - **Pro PR (Daueregel des Projektinhabers):**
   - Sicherheits- und Schwachstellenprüfung nach jeder Code-Änderung, mit Schweregrad und Fix-Vorschlag. Sie steht im PR und in der Meldung an den Projektinhaber.

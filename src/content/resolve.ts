@@ -1,6 +1,7 @@
 import { addressForms, applyAddress, hasAddressToken } from '../../content/address'
 import type { Concept, Lang, Realization } from '../../content/phrase'
-import { reviseClip } from '../audio/clip-revision'
+import { LANG_CODES } from '../domain/languages'
+import { reviseClip } from '../domain/clip-revision'
 import type { Catalog } from '../domain/schema'
 
 export type Playback = {
@@ -10,12 +11,18 @@ export type Playback = {
   variantId: string
 }
 
+/** Closed set of registry codes. A hyphen inside a code stays a literal in the alternation. */
+const LANG_ALT = LANG_CODES.map((code) => code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+
 /** Optional voice folder, then the concept file. The voice id matches `^[a-z0-9_-]{1,40}$`. A respoken clip may insert `.v2` before the tempo suffix. */
-export const AUDIO_FILE = /^(de|en|pt-BR|vi)\/(?:[a-z0-9_-]{1,40}\/)?[a-z0-9.-]+__(south|north|any)__[a-z0-9-]+(\.v[0-9]+)?(\.r70|\.r85)?\.m4a$/
+export const AUDIO_FILE = new RegExp(
+  `^(${LANG_ALT})/(?:[a-z0-9_-]{1,40}/)?[a-z0-9.-]+__(south|north|any)__[a-z0-9-]+(\\.v[0-9]+)?(\\.r70|\\.r85)?\\.m4a$`,
+)
 
 /** Timings for the base clip. Slow and normal files share this name. */
-export const ALIGN_FILE =
-  /^(de|en|pt-BR|vi)\/(?:[a-z0-9_-]{1,40}\/)?[a-z0-9.-]+__(south|north|any)__[a-z0-9-]+(\.v[0-9]+)?\.align\.json$/
+export const ALIGN_FILE = new RegExp(
+  `^(${LANG_ALT})/(?:[a-z0-9_-]{1,40}/)?[a-z0-9.-]+__(south|north|any)__[a-z0-9-]+(\\.v[0-9]+)?\\.align\\.json$`,
+)
 
 const VOICE_FOLDER = /^[a-z0-9_-]{1,40}$/
 

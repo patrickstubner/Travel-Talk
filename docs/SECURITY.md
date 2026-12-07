@@ -1,5 +1,21 @@
 # Sicherheitsprüfung Travel Talk 0.4.0
 
+## R2 language registry, issue #60 (7 Dec 2026)
+
+Reviewed on branch `cursor/r2-language-registry-ee66`, base `main` `359f7544c320aa2929ba0e0df12b8019f8f2683f`. No new server, account, upload, or network target. The browser still stores one of `de`, `en`, `pt-BR`, `vi`. IndexedDB stays on schema versions 1–3. Export format stays 4. The settings object does not gain a field.
+
+| Area | What was checked | Result | Severity |
+|---|---|---|---|
+| Input validation | `isLang` is true only for a registry code. `matchAppLang` returns one of those codes or null. `resolveInitialUiLang` still skips junk (tag shape, 35 characters, 32 entries) and never returns the raw navigator string. `coerceSettings` still drops an `appLang` outside the four codes, and `cleanVoices` still keeps an id only when it matches `^[a-z0-9_-]{1,40}$` and `isBundledVoiceId`. `completeSettings` writes a voice id from the bundled list only. `textAll` requires one string of 1–5000 characters per registered language and rejects an extra key. `AUDIO_FILE` and `ALIGN_FILE` are built from the registry codes after escaping regex metacharacters. The set is still `de`, `en`, `pt-BR`, `vi`. | Fail closed. The allowlists moved with the registry and did not grow. | No finding. |
+| Injection | Language names, endonyms, and `htmlLang` (`de-CH`, `en-US`, `pt-BR`, `vi`) are constants. React still renders them as text. No `innerHTML`, `dangerouslySetInnerHTML`, `eval`, or `new Function`. `document.documentElement.lang` is still `htmlLang`, not the navigator tag. `z.config({ jitless: true })` still runs when the catalog schema loads, so zod does not need `eval`. dependency-cruiser is a CLI in CI. The app does not import it. | No new injection path. | No finding. |
+| Secrets | No keys, tokens, or `.env`. The voice-list comment keeps the public dataset URL that was already in `audio/voices.ts`. | Nothing added to the repo. | No finding. |
+| Permissions | No new permission. The microphone still starts only after a tap. Nothing is uploaded. | No new permission. | No finding. |
+| Dependencies | One new devDependency: `dependency-cruiser` 18.9.0, license MIT (field `license` in its package.json). Published 2026-11-22, more than four days before this change. `minimumReleaseAge` stays 5760 minutes. No `minimumReleaseAgeExclude`. `.npmrc` keeps `ignore-scripts=true`, so the package install script did not run. The package is not imported by the app. `pnpm audit` and `pnpm audit --audit-level=moderate` on 7 Dec 2026: no known vulnerabilities. GitHub Actions pins are unchanged. The lint job gains `pnpm run depcheck` and no new permission. | No advisory. | No finding. |
+| Error messages | Rejected language tags are not logged and not copied into the UI. `languageDef` throws `LANG` without the value. A missing default voice throws `VOICE_DEFAULT` or `VOICE_LEGACY`. A missing label throws `LANG_LABEL`. Import and storage errors stay the existing generic strings. | No new detail in the UI. | No finding. |
+| Attack surface | No new endpoint, redirect, CDN, header, or hash route. CSP is unchanged (`script-src 'self'`, no `unsafe-eval`). The service worker is unchanged. The layer check runs in CI on the source tree. It does not run in the browser. | Same origin only. | No finding. |
+
+Findings after this change: no critical, high, moderate, or low findings. Residual lows from 1.0.0 and 1.0.1 are unchanged (first-visit worker CSP, unmaintained `vosk-browser`).
+
 ## Travel Talk 1.2.1: name step and app-language dropdown (6 Dec 2026)
 
 Reviewed on branch `cursor/onboarding-name-and-language-f390`, base `main` `323f49ea343e07cba00c129bcd59a025279f114c`. No new server, account, upload, or network target. No new runtime dependency. The name is still stored only through `cleanPersonName` and `renamePerson`. The first screen still stores one of `de`, `en`, `pt-BR`, `vi` through `saveSettings`.

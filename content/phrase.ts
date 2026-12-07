@@ -1,5 +1,7 @@
-export const LANGS = ['de', 'en', 'pt-BR', 'vi'] as const
-export type Lang = (typeof LANGS)[number]
+import type { Lang } from '../src/domain/languages'
+
+export type { Lang }
+export { LANGS } from '../src/domain/languages'
 export type Region = 'south' | 'north'
 export type Register = 'formal' | 'neutral' | 'informal'
 export type Depth = 'core' | 'sample' | 'starter'

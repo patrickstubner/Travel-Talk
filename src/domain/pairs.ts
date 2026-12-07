@@ -1,4 +1,4 @@
-import type { Lang } from '../../content/phrase'
+import type { Lang } from './languages'
 
 export const PAIRS = [
   { id: 'de-vi', source: 'de', target: 'vi' },
