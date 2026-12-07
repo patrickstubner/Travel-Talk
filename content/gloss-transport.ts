@@ -1,4 +1,4 @@
-import type { GlossSide } from './gloss'
+import type { GlossSide } from './gloss-side'
 
 /** Unchecked word links for the transport lines. Tokens must occur in the spoken wording. */
 export const transportGloss: Record<string, readonly GlossSide[]> = {

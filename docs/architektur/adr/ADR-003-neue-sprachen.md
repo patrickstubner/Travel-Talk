@@ -1,6 +1,6 @@
 # ADR-003: Neue Sprachen mit minimalem Aufwand
 
-- **Status:** vorgeschlagen (13.11.2026). Zentrales Architekturprinzip, Vorgabe des Projektinhabers.
+- **Status:** proposed (13 Nov 2026). Part 1, the registry in `src/domain/languages.ts`, is in the tree with #60. `langOptions`, one dictionary file per language, RTL, and J9 stay in R7 (#65). IndexedDB settings fields are unchanged.
 - **Repo-Stand:** Commit `8ae1686`
 - **Bezug:** ADR-001 (Schichten), ADR-004 (Inhalte und Übungen)
 

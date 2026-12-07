@@ -1,20 +1,16 @@
-import type { Lang } from '../../content/phrase'
+import { APP_LANGS, LANGUAGES, shortLang, type Lang } from './languages'
+import type { LanguageDef } from './languages/type'
 
-export const APP_LANGS = ['de', 'en', 'pt-BR', 'vi'] as const
-
-const LONG: Record<string, Lang> = {
-  de: 'de',
-  en: 'en',
-  pt: 'pt-BR',
-  vi: 'vi',
+function isListed(language: LanguageDef): boolean {
+  return language.status !== 'hidden'
 }
 
-export function shortLang(lang: Lang): string {
-  return lang === 'pt-BR' ? 'pt' : lang
-}
+export { APP_LANGS, isLang, shortLang } from './languages'
 
-export function isLang(value: unknown): value is Lang {
-  return value === 'de' || value === 'en' || value === 'pt-BR' || value === 'vi'
+const LONG: Record<string, Lang> = {}
+for (const language of LANGUAGES) {
+  if (!isListed(language)) continue
+  LONG[language.short] = language.code
 }
 
 /** Twelve directions. The same language twice is not a direction. */

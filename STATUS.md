@@ -1,4 +1,18 @@
-# STATUS.md – Stand 6.12.2026, app version 1.2.1. Older notes below keep their original dates.
+# STATUS.md – Stand 7.12.2026, app version 1.2.1. Older notes below keep their original dates.
+
+## Addendum 7 Dec 2026: R2 language registry (#60)
+
+Based on main `359f7544c320aa2929ba0e0df12b8019f8f2683f`. Not merged from this note.
+
+- `src/domain/languages.ts` and `src/domain/languages/{de,en,pt-BR,vi}.ts` are the language list. `Lang`, `APP_LANGS`, `TARGET_LANGS`, `isLang`, `shortLang`, `matchAppLang`, the zod enum, and `textAll` come from it. Melody bands and `SPECTRAL_DISTANCE_MAX` live on each language. `content/phrase.ts` re-exports `Lang` and `LANGS`.
+- `domain/settings.ts` holds `Settings`, `defaultSettings`, `isOnboarded`, and `completeSettings` (the old `withDefaultVoices`). `domain/speed.ts` holds the speed steps. `domain/voices.ts` holds the voice list and `isBundledVoiceId`. `domain/clip-revision.ts` holds `reviseClip`. The old modules re-export those names.
+- `storage` no longer imports `audio`. `src/domain` imports nothing from `src/` outside itself, and nothing from `content/`. IndexedDB stays at schema versions 1–3. Export format stays 4. The settings fields are unchanged (`addressVi`, `addressPt`, `addressDe`, `ptSpeaker`, `viContact`, `viRegion`). `langOptions`, per-file i18n, RTL, and J9 stay in #65.
+- A type-only cycle between `content/gloss.ts` and `content/gloss-transport.ts` is broken by `content/gloss-side.ts`. `pnpm run depcheck` reports 0 cycles and 0 errors. 70 warnings remain for pages and components that still import services. Those rules become errors in R3–R6.
+- `dependency-cruiser` 18.9.0 is a devDependency (MIT, published 2026-11-22). CI runs `pnpm run depcheck` in the lint job. It is not in the app bundle.
+- Security review in `docs/SECURITY.md` (section R2). `pnpm audit` reports no known vulnerabilities.
+- Tools: `rg`, Vitest, `tsc`, dependency-cruiser, `pnpm audit`. No paid service.
+
+
 
 ## Addendum 6 Dec 2026: name step and app-language dropdown (1.2.1)
 

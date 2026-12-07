@@ -1,5 +1,4 @@
-import { htmlLang } from '../app/labels'
-import type { Lang } from '../../content/phrase'
+import { htmlLang, type Lang } from '../domain/languages'
 import { playClip, stopClip } from './player'
 
 /** One paragraph in the info sheet. `clip` is a bundled Piper file, or null when only the device voice can say it. */

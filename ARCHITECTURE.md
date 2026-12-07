@@ -1,6 +1,6 @@
 # ARCHITECTURE.md – Travel Talk
 
-Stand 6.12.2026, current app version 1.2.1, base `main` `323f49ea343e07cba00c129bcd59a025279f114c`. The body below was derived from `main` = `8ae1686` (then 0.10.2) with codebase-memory-mcp, ast-grep and rg, and checked again on 6 Dec 2026. IndexedDB schema stays at versions 1–3. The ts-fsrs 6 card is built in memory; stored rows keep the 1.0.1 field names (base `318ec3fc90a83744aea073aba8965fc0c4a43f57`). R1 (journeys, `renderWithApp`) is on main as `5b7eebf`.
+Stand 7.12.2026, current app version 1.2.1, base `main` `359f7544c320aa2929ba0e0df12b8019f8f2683f`. The body below was derived from `main` = `8ae1686` (then 0.10.2) with codebase-memory-mcp, ast-grep and rg, and checked again on 7 Dec 2026. IndexedDB schema stays at versions 1–3. The ts-fsrs 6 card is built in memory; stored rows keep the 1.0.1 field names (base `318ec3fc90a83744aea073aba8965fc0c4a43f57`). R1 (journeys, `renderWithApp`) is on main as `5b7eebf`. R2 (#60) puts the language registry in `src/domain` and makes that folder a leaf. `dependency-cruiser` reports 0 cycles and 0 errors. The other layer rules stay warnings until R3–R6.
 
 The shell shows an app-language screen before the name and before onboarding when the active person has no `appLang` and is not onboarded (`src/app/shell.tsx`, `src/components/AppLanguageScreen.tsx`). The selected language comes from `resolveInitialUiLang` (`src/app/initial-ui-lang.ts`): `navigator.languages` in order, then `navigator.language`, otherwise English. The screen is one native dropdown. Options are the endonyms in `UI_LANG_ENDONYM`, listed from `APP_LANGS`. Continue writes `settings.appLang` through `saveSettings`. It does not set `targetLang` or `onboarded`. An onboarded person, including an older row with both languages and no flag and a legacy `pairId`, never sees that screen. The learning-language screen no longer repeats the app-language group. Settings still does, as buttons. The name step is the person menu in `TopBar`: the question is the field label, and Continue is the primary button. Spec: `docs/app-language-first.md`. The rest of R7 (#65) is open.
 
@@ -10,7 +10,7 @@ content/ (Daten: Situationen, Sätze, Wörter, Kultur, Glossar)      public/audi
         │                                                                  │
         ▼                                                                  ▼
 src/content (load, resolve, word-links) ──► src/app/state.tsx  AppProvider ◄── src/audio (player, offline, voices, recorder)
-src/domain (schema, pairs, direction)         │  useApp / useSettings / useCopy                    │
+src/domain (registry, settings, voices, speed)    │  useApp / useSettings / useCopy                    │
 src/storage (Dexie-Repository, Import)  ◄─────┤                                              src/pitch (Analyse im Worker)
 src/srs (FSRS-Planung, Sitzung, Wortschritte)  ▼
                          src/pages (Routen) + src/components (Darstellung)
@@ -24,7 +24,7 @@ src/srs (FSRS-Planung, Sitzung, Wortschritte)  ▼
 | `pages/` | Home, Lookup, Situation, Phrase, Practice, Show, Culture, Settings |
 | `components/` | TopBar, LearnCard, RepeatFeedback, KaraokeLine, TempoSwitch, WordTempo, LanguageChoice, VoiceOffline, AddToHomeScreen u. a. |
 | `content/` | Katalog laden und auflösen (`load.ts`, `resolve.ts`, `word-links.ts`) |
-| `domain/` | Schema, Sprachpaare, Schreibrichtung (`direction.ts`) |
+| `domain/` | Language registry (`languages.ts`, `languages/<code>.ts`), schema, settings, speed steps, voice list, clip revision, pairs, direction. Imports nothing outside `src/domain` except zod. |
 | `storage/` | `ProgressRepository` mit `DexieProgressRepository` (Dexie-DB `TravelDB`, Schema-Versionen 1–3) und `MemoryProgressRepository`, Import/Migration (`import.ts`), Typen und `coerceSettings` (`types.ts`) |
 | `srs/` | Planung mit ts-fsrs, Tagesgrenzen, Sitzung, Wortschritte |
 | `audio/` | Wiedergabe, Tempo, Offline-Laden der Stimmen, Aufnahme, Ausrichtung |
@@ -48,8 +48,9 @@ Ausserhalb von `src/`: `content/` (Inhalte als TS-Daten), `public/audio/` (Clips
 
 ## Bekannte Strukturprobleme (Grundlage der Issues #59–#70)
 - `AppProvider` ist ein Gott-Kontext: 12 direkte Aufrufer von `useApp` (cbm), weitere indirekt über `useSettings`/`useCopy`. Aufteilen in R4 (#62).
-- Zyklen zwischen Ordnern: `storage` ↔ `audio`, `audio` → `app` → `audio`. Lösen in R2 (#60).
-- Der Grundtyp `Lang` liegt in `content/phrase.ts` und wird von `src/domain` importiert. Registry in R2 (#60), generische Sprachen in R7 (#65).
+- The `storage` ↔ `audio` cycle is gone. Settings, speed steps, the voice list, and `isBundledVoiceId` live in `src/domain`. `storage` imports those instead of `audio`. `audio/explain.ts` reads `htmlLang` from the registry, not from `app/labels`. `dependency-cruiser` (`pnpm run depcheck`) reports 0 cycles and 0 errors. A type-only cycle between `content/gloss.ts` and `content/gloss-transport.ts` was broken by `content/gloss-side.ts`.
+- `Lang` comes from the registry. `content/phrase.ts` re-exports it for this release. `langOptions`, one i18n file per language, RTL, and J9 stay in R7 (#65).
+- Pages and components still import `audio`, `storage`, and `content` directly. Those rules are warnings until R3–R6.
 - `Practice` trägt Sitzungslogik und Übungsarten in einer Seite. Zerlegen in R5 (#63).
 
 ## Weitere Doku

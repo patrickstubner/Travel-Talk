@@ -1,7 +1,9 @@
-import type { Lang } from '../../content/phrase'
+import { MELODY_LIMITS, SPECTRAL_DISTANCE_MAX, type Lang, type MelodyLimits } from '../domain/languages'
 import { centerSlackFrames, describeShape, voicedValues, type Contour, type ShapeName } from './contour'
 import { bandDistance } from './spectrum'
 import { CONTENT_WER_CORRECT, CONTENT_WER_GIBBERISH } from '../speech/text-match'
+
+export { MELODY_LIMITS, SPECTRAL_DISTANCE_MAX, type MelodyLimits }
 
 /**
  * Bands for the first version. They are a starting point set by the author,
@@ -55,15 +57,6 @@ import { CONTENT_WER_CORRECT, CONTENT_WER_GIBBERISH } from '../speech/text-match
  * second voice was red on about two words in five. vi stays tight because
  * a tone is a small movement. de and en stay on the first-version band.
  */
-export type MelodyLimits = { readonly green: number; readonly yellow: number }
-
-export const MELODY_LIMITS: Record<Lang, MelodyLimits> = {
-  de: { green: 1.5, yellow: 3 },
-  en: { green: 1.5, yellow: 3 },
-  'pt-BR': { green: 2.5, yellow: 5 },
-  vi: { green: 1.5, yellow: 3 },
-}
-
 /** First-version band. de, en and vi still use it. pt-BR does not. */
 export const MELODY_GREEN = MELODY_LIMITS.de.green
 export const MELODY_YELLOW = MELODY_LIMITS.de.yellow
@@ -126,12 +119,6 @@ export const MOVING_RANGE = 1
  * not, so there the limit only keeps hum, a tone, reversed audio and
  * background speech from filling the bars. It does not decide the sentence.
  */
-export const SPECTRAL_DISTANCE_MAX: Record<Lang, number> = {
-  de: 0.5,
-  en: 0.5,
-  'pt-BR': 0.5,
-  vi: 0.44,
-}
 const MAX_FRAMES = 800
 
 export type Band = 'green' | 'yellow' | 'red'

@@ -2,7 +2,7 @@ import '../zod-setup'
 import { z } from 'zod'
 import { PAIRS } from '../domain/pairs'
 import { directionLangs, legacyDirection } from '../domain/direction'
-import { isSpeedStep } from '../audio/speed'
+import { isSpeedStep } from '../domain/speed'
 import { capDueIso } from '../srs/scheduler'
 import { LEVEL_PLACEHOLDER, VOICE_ID, cleanPersonName, cleanVoices, defaultSettings, normalizeSpeed, type ImportedPerson, type ProgressSnapshot, type Settings, type StoredCard } from './types'
 

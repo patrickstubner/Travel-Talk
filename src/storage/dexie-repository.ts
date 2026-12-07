@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import { isSpeedStep } from '../audio/speed'
+import { isSpeedStep } from '../domain/speed'
 import { capDueIso, emptyCard, toStored } from '../srs/scheduler'
 import { storedCardSchema } from './import'
 import {

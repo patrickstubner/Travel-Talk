@@ -1,4 +1,5 @@
 import { rawCatalog } from '../../content/index'
+import { TARGET_LANGS } from '../domain/languages'
 import { catalogSchema, type Catalog } from '../domain/schema'
 
 export type LoadResult = { ok: true; catalog: Catalog } | { ok: false }
@@ -12,7 +13,7 @@ export function tryLoadCatalog(): LoadResult {
   for (const concept of parsed.data.concepts) {
     if (concept.situationIds.some((id) => !situationIds.has(id))) return { ok: false }
     const langs = new Set(concept.realizations.map((row) => row.lang))
-    if (langs.size < 4) return { ok: false }
+    if (TARGET_LANGS.some((lang) => !langs.has(lang))) return { ok: false }
   }
   return { ok: true, catalog: parsed.data }
 }

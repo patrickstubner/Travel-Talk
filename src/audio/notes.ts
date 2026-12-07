@@ -1,13 +1,11 @@
 import { rawCatalog } from '../../content/index'
-import type { Lang } from '../../content/phrase'
+import { APP_LANGS, type Lang } from '../domain/languages'
 import type { Dictionary } from '../i18n/dictionary'
 import { dictionaries } from '../i18n/dictionary'
 import type { Settings } from '../storage/types'
 import { selectedVoice } from './voices'
 import type { SpeedChoice } from './speed'
 import { helpFile, type ExplainPart } from './explain'
-
-const LANGS = ['de', 'en', 'pt-BR', 'vi'] as const satisfies readonly Lang[]
 
 export function fixedPart(lang: Lang, id: string, text: string): ExplainPart {
   return { text, clip: helpFile(lang, id) }
@@ -71,7 +69,7 @@ function add(rows: Map<string, string>, part: ExplainPart): void {
 /** Every pre-rendered explanation, one clip per app language. Info-card essays are not in this list. */
 export function collectHelpLines(): { file: string; text: string }[] {
   const rows = new Map<string, string>()
-  for (const lang of LANGS) {
+  for (const lang of APP_LANGS) {
     const copy = dictionaries[lang]
     add(rows, fixedPart(lang, 'ui.example', copy.exampleAudio))
     add(rows, fixedPart(lang, 'ui.mic', copy.micHint))

@@ -1,4 +1,4 @@
-import type { Lang } from '../../content/phrase'
+import { matchAppLang, type Lang } from '../domain/languages'
 
 /** Browsers send a handful of tags. A longer list is ignored past this point. */
 const MAX_LIST = 32
@@ -82,10 +82,5 @@ function classify(value: unknown): Classified {
   const trimmed = value.trim()
   if (trimmed.length < 2 || trimmed.length > MAX_TAG) return 'junk'
   if (!TAG.test(trimmed)) return 'junk'
-  const primary = trimmed.split('-')[0]?.toLowerCase()
-  if (primary === 'de') return 'de'
-  if (primary === 'en') return 'en'
-  if (primary === 'pt') return 'pt-BR'
-  if (primary === 'vi') return 'vi'
-  return 'unsupported'
+  return matchAppLang(trimmed) ?? 'unsupported'
 }

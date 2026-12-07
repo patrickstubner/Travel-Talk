@@ -1,14 +1,20 @@
-import '../zod-setup'
 import { z } from 'zod'
+import { LANG_CODES, TARGET_LANGS } from './languages'
 
-const lang = z.enum(['de', 'en', 'pt-BR', 'vi'])
+z.config({ jitless: true })
 
-const text4 = z.strictObject({
-  de: z.string().min(1).max(5000),
-  en: z.string().min(1).max(5000),
-  'pt-BR': z.string().min(1).max(5000),
-  vi: z.string().min(1).max(5000),
-})
+export const langSchema = z.enum(LANG_CODES)
+
+const lang = langSchema
+
+const textValue = z.string().min(1).max(5000)
+
+/** One non-empty string per registered language. Unknown keys are rejected. */
+export const textAll = z.strictObject(
+  Object.fromEntries(LANG_CODES.map((code) => [code, textValue])) as Record<(typeof LANG_CODES)[number], typeof textValue>,
+)
+
+const text4 = textAll
 
 const source = z.strictObject({
   title: z.string().min(1).max(240),
@@ -40,7 +46,7 @@ export const conceptSchema = z.strictObject({
   register: z.enum(['formal', 'neutral', 'informal']),
   tags: z.array(z.string().regex(/^[a-z0-9-]+$/)),
   context: text4,
-  realizations: z.array(realization).min(4),
+  realizations: z.array(realization).min(TARGET_LANGS.length),
 })
 
 export const situationSchema = z.strictObject({
