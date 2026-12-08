@@ -1,6 +1,6 @@
 # ARCHITECTURE.md – Travel Talk
 
-Stand 7.12.2026, current app version 1.2.1, base `main` `359f7544c320aa2929ba0e0df12b8019f8f2683f`. The body below was derived from `main` = `8ae1686` (then 0.10.2) with codebase-memory-mcp, ast-grep and rg, and checked again on 7 Dec 2026. IndexedDB schema stays at versions 1–3. The ts-fsrs 6 card is built in memory; stored rows keep the 1.0.1 field names (base `318ec3fc90a83744aea073aba8965fc0c4a43f57`). R1 (journeys, `renderWithApp`) is on main as `5b7eebf`. R2 (#60) puts the language registry in `src/domain` and makes that folder a leaf. `dependency-cruiser` reports 0 cycles and 0 errors. The other layer rules stay warnings until R3–R6.
+Stand 8.12.2026, current app version 1.2.1, base `main` `072204dc916df8498ce932e66de054ba7c5cb1eb`. The body below was derived from `main` = `8ae1686` (then 0.10.2) with codebase-memory-mcp, ast-grep and rg, and checked again on 8 Dec 2026. IndexedDB schema stays at versions 1–3. The ts-fsrs 6 card is built in memory; stored rows keep the 1.0.1 field names (base `318ec3fc90a83744aea073aba8965fc0c4a43f57`). R1 (journeys, `renderWithApp`) is on main as `5b7eebf`. R2 (#60, merged as #93) puts the language registry in `src/domain` and makes that folder a leaf. R3 (#61) adds `usePlaybackPrefs`, `usePhrasePlayback` and `useRepeatTake`. `dependency-cruiser` reports 0 cycles and 0 errors. `pages-use-hooks` is an error except `Practice.tsx`, which stays a warning until R5. The other layer rules stay warnings until R4–R6.
 
 The shell shows an app-language screen before the name and before onboarding when the active person has no `appLang` and is not onboarded (`src/app/shell.tsx`, `src/components/AppLanguageScreen.tsx`). The selected language comes from `resolveInitialUiLang` (`src/app/initial-ui-lang.ts`): `navigator.languages` in order, then `navigator.language`, otherwise English. The screen is one native dropdown. Options are the endonyms in `UI_LANG_ENDONYM`, listed from `APP_LANGS`. Continue writes `settings.appLang` through `saveSettings`. It does not set `targetLang` or `onboarded`. An onboarded person, including an older row with both languages and no flag and a legacy `pairId`, never sees that screen. The learning-language screen no longer repeats the app-language group. Settings still does, as buttons. The name step is the person menu in `TopBar`: the question is the field label, and Continue is the primary button. Spec: `docs/app-language-first.md`. The rest of R7 (#65) is open.
 
@@ -30,7 +30,7 @@ src/srs (FSRS-Planung, Sitzung, Wortschritte)  ▼
 | `audio/` | Wiedergabe, Tempo, Offline-Laden der Stimmen, Aufnahme, Ausrichtung |
 | `pitch/` | Tonhöhe und Satzbewertung (Web Worker `analyze.worker.ts`) |
 | `speech/` | (1.0.0) On-device speech recognition: Vosk worker client, model download with SHA-256 check and cache, word matching (`text-match.ts`), model status |
-| `hooks/` | (1.0.0) `useRepeatScore`: pitch analysis plus speech recognition to bars and five stars |
+| `hooks/` | `usePlaybackPrefs`, `usePhrasePlayback`, `useRepeatTake`, `useModelClip` (R3). `useRepeatScore` (1.0.0): pitch analysis plus speech recognition to bars and five stars |
 | `pwa/` | Cache-Regeln, Home-Bildschirm |
 | `i18n/` | UI-Wörterbuch |
 
@@ -42,15 +42,15 @@ Ausserhalb von `src/`: `content/` (Inhalte als TS-Daten), `public/audio/` (Clips
 ## Datenfluss
 - **Inhalte:** `content/*` → `src/content/load.ts` (`tryLoadCatalog`) → `AppProvider` → Seiten.
 - **Lernstand und Einstellungen:** Seiten → `useApp`/`useSettings` → `AppProvider` → `DexieProgressRepository` (IndexedDB). Beim Lesen läuft alles durch `coerceSettings` (Whitelist).
-- **Audio:** Seite → `src/audio/player.ts` → `public/audio/<lang>/…` (Tempo 70/85/100 % als eigene Dateien). Stimmen werden mit «Für offline laden» in den Cache geholt, nicht beim Installieren.
-- **Nachsprechen:** Mikrofon (nur nach Tippen) → `src/audio/recorder.ts` → `src/pitch` (Worker) → `RepeatFeedback`. Nichts verlässt das Gerät.
+- **Audio:** Phrase, Show and Practice call `usePhrasePlayback`, which calls `src/audio/player.ts` → `public/audio/<lang>/…` (Tempo 70/85/100 % als eigene Dateien). A new person still starts on `auto`, so a new line is heard at 70 %. Stimmen werden mit «Für offline laden» in den Cache geholt, nicht beim Installieren.
+- **Nachsprechen:** The record button calls `useRepeatTake`. The microphone starts only then → `src/audio/recorder.ts` → `src/pitch` (Worker) → `RepeatFeedback`. The object URL is revoked when the take is dropped. Nichts verlässt das Gerät.
 - **Offline:** `workbox-build` erzeugt den Service Worker nach dem Build. Er cacht die Oberfläche, Audio nur auf Anforderung.
 
 ## Bekannte Strukturprobleme (Grundlage der Issues #59–#70)
 - `AppProvider` ist ein Gott-Kontext: 12 direkte Aufrufer von `useApp` (cbm), weitere indirekt über `useSettings`/`useCopy`. Aufteilen in R4 (#62).
 - The `storage` ↔ `audio` cycle is gone. Settings, speed steps, the voice list, and `isBundledVoiceId` live in `src/domain`. `storage` imports those instead of `audio`. `audio/explain.ts` reads `htmlLang` from the registry, not from `app/labels`. `dependency-cruiser` (`pnpm run depcheck`) reports 0 cycles and 0 errors. A type-only cycle between `content/gloss.ts` and `content/gloss-transport.ts` was broken by `content/gloss-side.ts`.
 - `Lang` comes from the registry. `content/phrase.ts` re-exports it for this release. `langOptions`, one i18n file per language, RTL, and J9 stay in R7 (#65).
-- Pages and components still import `audio`, `storage`, and `content` directly. Those rules are warnings until R3–R6.
+- `pages-use-hooks` is an error. Phrase, Show, Situation, Lookup, Home, Culture and Settings do not import `audio`, `storage`, `pitch` or `content/` data. Practice still imports voices, word tempo, explanations and content for the session flow, so `Practice.tsx` stays a warning until R5. Components may still import those layers (`components-are-dumb` stays a warning).
 - `Practice` trägt Sitzungslogik und Übungsarten in einer Seite. Zerlegen in R5 (#63).
 
 ## Weitere Doku

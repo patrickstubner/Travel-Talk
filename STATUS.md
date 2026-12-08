@@ -1,4 +1,15 @@
-# STATUS.md – Stand 7.12.2026, app version 1.2.1. Older notes below keep their original dates.
+# STATUS.md – Stand 8.12.2026, app version 1.2.1. Older notes below keep their original dates.
+
+## Addendum 8 Dec 2026: R3 playback hooks (#61)
+
+Based on main `072204dc916df8498ce932e66de054ba7c5cb1eb` (R2, merged as #93). Not merged from this note.
+
+- `usePlaybackPrefs`, `usePhrasePlayback` and `useRepeatTake` live in `src/hooks/`. Phrase, Show and Practice play and record through them. Lookup and Situation use `usePlaybackPrefs` for the line tags. The stored speed choice stays `auto` (a new line at 70 %). A fixed 100 % is still G1.
+- Phrase, Show, Situation and Lookup import no `src/audio`. No page imports `audio/align`, `audio/player`, `audio/recorder` or `audio/speed`. Practice still imports voices, word tempo, explanations and content for the session flow.
+- `pages-use-hooks` is an error except `Practice.tsx`, which stays a warning until R5. `pnpm run depcheck` reports 0 errors. The other layer rules stay warnings.
+- Recordings stay in memory. `reset` revokes the object URL. The microphone still starts only from the record button.
+- Security review in `docs/SECURITY.md` (section R3). `pnpm audit` reports no known vulnerabilities. No new dependency.
+- Tools: `rg`, Vitest, `tsc`, ESLint, dependency-cruiser, `pnpm audit`. Graphify listed the repository; the call sites were read from the pages and `src/audio`. No paid service.
 
 ## Addendum 7 Dec 2026: R2 language registry (#60)
 

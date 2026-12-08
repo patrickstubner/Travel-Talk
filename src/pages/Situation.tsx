@@ -4,8 +4,8 @@ import { conceptsForSituation, isStale, resolvePlayback } from '../content/resol
 import { interfaceLang } from '../app/labels'
 import { useApp } from '../app/state'
 import { useCopy, useSettings } from '../app/use-copy'
-import { prefsFromSettings } from '../storage/types'
-import { infoCardParts } from '../audio/notes'
+import { infoCardParts } from '../hooks/explain-parts'
+import { usePlaybackPrefs } from '../hooks/use-playback-prefs'
 import { InfoButton } from '../components/InfoButton'
 import { RichText } from '../components/RichText'
 
@@ -13,6 +13,7 @@ export function SituationPage() {
   const { situationId = '' } = useParams()
   const { catalog } = useApp()
   const settings = useSettings()
+  const prefs = usePlaybackPrefs()
   const copy = useCopy()
   const [query, setQuery] = useState('')
   const ui = interfaceLang(settings)
@@ -26,8 +27,8 @@ export function SituationPage() {
   const needle = query.trim().toLocaleLowerCase()
   const visible = concepts.filter((concept) => {
     if (!needle) return true
-    const source = resolvePlayback(concept, app, settings.viRegion, prefsFromSettings(app, settings))
-    const target = resolvePlayback(concept, targetLang, settings.viRegion, prefsFromSettings(targetLang, settings))
+    const source = resolvePlayback(concept, app, settings.viRegion, prefs.tags(app))
+    const target = resolvePlayback(concept, targetLang, settings.viRegion, prefs.tags(targetLang))
     const blob = `${source?.text ?? ''} ${target?.text ?? ''} ${concept.context[ui]}`.toLocaleLowerCase()
     return blob.includes(needle)
   })
@@ -48,8 +49,8 @@ export function SituationPage() {
       {visible.length === 0 ? <p>{copy.noResults}</p> : null}
       <ul className="phrase-list">
         {visible.map((concept) => {
-          const target = resolvePlayback(concept, targetLang, settings.viRegion, prefsFromSettings(targetLang, settings))
-          const source = resolvePlayback(concept, app, settings.viRegion, prefsFromSettings(app, settings))
+          const target = resolvePlayback(concept, targetLang, settings.viRegion, prefs.tags(targetLang))
+          const source = resolvePlayback(concept, app, settings.viRegion, prefs.tags(app))
           return (
             <li key={concept.id}>
               <Link to={`/phrase/${concept.id}`}>
