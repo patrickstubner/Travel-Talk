@@ -1,6 +1,6 @@
 # ADR-001: Schichtregeln und keine Zyklen
 
-- **Status:** proposed (13 Nov 2026). The R2 slice is in the tree with #60: `no-circular`, `domain-is-leaf`, and `storage-no-audio` are errors. The other rules in this ADR are warnings until R3–R6.
+- **Status:** proposed (13 Nov 2026). The R2 slice is in the tree with #60: `no-circular`, `domain-is-leaf`, and `storage-no-audio` are errors. R3 (#61) makes `pages-use-hooks` an error, except `src/pages/Practice.tsx`, which stays a warning until R5. The other rules in this ADR stay warnings until R4–R6.
 - **Repo-Stand:** Commit `8ae1686`
 - **Bezug:** Review vom 13.11.2026, Befund 4
 

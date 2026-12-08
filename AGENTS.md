@@ -13,7 +13,7 @@
 | Installieren | `corepack enable`, dann `pnpm install --frozen-lockfile` (CI: mit `--ignore-scripts`, `.npmrc` setzt es ohnehin) |
 | Entwickeln | `pnpm run dev` (http://127.0.0.1:5173/Travel-Talk/) |
 | Lint | `pnpm run lint` |
-| Layer rules | `pnpm run depcheck` (dependency-cruiser; CI runs it in the lint job) |
+| Layer rules | `pnpm run depcheck` (dependency-cruiser; CI runs it in the lint job). `pages-use-hooks` is an error except `Practice.tsx`, which stays a warning until R5. |
 | Typen | `pnpm run typecheck` |
 | Unit-Tests | `pnpm test` |
 | Audio-Clips | `pnpm run test:clips` (braucht ffmpeg, in CI je Sprache de/en/pt-BR/vi) |

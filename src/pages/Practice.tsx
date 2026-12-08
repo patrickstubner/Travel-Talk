@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Concept } from '../../content/phrase'
-import { melodyReferenceVoices, selectedVoice, spokenFile, spokenWordFile } from '../audio/voices'
+import { selectedVoice, spokenFile, spokenWordFile } from '../audio/voices'
 import { resolvePlayback, voiceFile } from '../content/resolve'
-import { alignmentFitsDuration, alignmentScale, loadAlignment, type WordTime } from '../audio/align'
-import { decodeContourFile, playClip, stopClip } from '../audio/player'
 import { linksFor } from '../content/word-links'
-import { storedLearnTempo, tempoFile, type SpeedStep } from '../audio/speed'
+import { melodyReferenceVoices } from '../domain/voices'
+import { storedLearnTempo, tempoFile, type SpeedStep } from '../domain/speed'
 import { wordTempo } from '../audio/word-tempo'
-import { startMicrophone, type CaptureSession } from '../audio/recorder'
-import { stopSlices } from '../audio/slice'
 import { useApp } from '../app/state'
 import { useCopy, useSettings } from '../app/use-copy'
 import type { ExplainPart } from '../audio/explain'
-import { fixedPart, lineContext } from '../audio/notes'
+import { fixedPart, lineContext } from '../hooks/explain-parts'
+import { useModelClip } from '../hooks/use-model-clip'
+import { usePhrasePlayback } from '../hooks/use-phrase-playback'
+import { usePlaybackPrefs } from '../hooks/use-playback-prefs'
+import { useRepeatTake } from '../hooks/use-repeat-take'
 import { KaraokeLine } from '../components/KaraokeLine'
 import { InfoButton } from '../components/InfoButton'
 import { LearnCard } from '../components/LearnCard'
@@ -41,7 +42,6 @@ import {
   type SessionKind,
 } from '../srs/session'
 import { wordSteps } from '../srs/word-steps'
-import { prefsFromSettings } from '../storage/types'
 
 function practiceRate(step: LearnStep | undefined, tempo: SpeedStep): SpeedStep {
   return step === 'slow' || step === 'repeat' ? tempo : 1
@@ -70,63 +70,10 @@ export function PracticePage() {
   const [answered, setAnswered] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
   const [choices, setChoices] = useState<Concept[]>([])
-  const [playing, setPlaying] = useState(false)
-  const [seconds, setSeconds] = useState<number | null>(null)
-  const [times, setTimes] = useState<WordTime[] | null>(null)
-  const [clipDuration, setClipDuration] = useState<number | null>(null)
-  const [offlineAudio, setOfflineAudio] = useState(false)
-  const [recording, setRecording] = useState(false)
-  const [micNote, setMicNote] = useState(false)
   const [finished, setFinished] = useState(false)
   const [readyFor, setReadyFor] = useState('')
-  const [micStarting, setMicStarting] = useState(false)
-  const [take, setTake] = useState<{ url: string; samples: Float32Array | null; sampleRate: number } | null>(null)
-  const [modelTake, setModelTake] = useState<{ samples: Float32Array; sampleRate: number } | null>(null)
-  const [referenceTakes, setReferenceTakes] = useState<Array<{ samples: Float32Array; sampleRate: number; words: WordTime[] | null }>>([])
-  const [modelMissing, setModelMissing] = useState(false)
-  const [feedbackTimes, setFeedbackTimes] = useState<WordTime[] | null>(null)
-  const [timingsPending, setTimingsPending] = useState(false)
-  const sessionRef = useRef<CaptureSession | null>(null)
-  const takeRef = useRef<{ url: string; samples: Float32Array | null; sampleRate: number } | null>(null)
-  const lockedFile = useRef('')
-  const urlRef = useRef<string | null>(null)
-  const aliveRef = useRef(true)
-  const micToken = useRef(0)
-  const releaseRef = useRef<() => void>(() => undefined)
-
-  function releaseMic(): void {
-    micToken.current += 1
-    sessionRef.current?.release(null)
-    sessionRef.current = null
-    urlRef.current = null
-    const previous = takeRef.current
-    takeRef.current = null
-    if (previous?.url) URL.revokeObjectURL(previous.url)
-    if (!aliveRef.current) return
-    setTake(null)
-    setRecording(false)
-    setMicStarting(false)
-  }
-
-  releaseRef.current = releaseMic
-
-  useEffect(() => {
-    aliveRef.current = true
-    function onHidden(): void {
-      if (document.visibilityState === 'hidden') releaseRef.current()
-    }
-    function onPageHide(): void {
-      releaseRef.current()
-    }
-    document.addEventListener('visibilitychange', onHidden)
-    window.addEventListener('pagehide', onPageHide)
-    return () => {
-      aliveRef.current = false
-      document.removeEventListener('visibilitychange', onHidden)
-      window.removeEventListener('pagehide', onPageHide)
-      releaseRef.current()
-    }
-  }, [])
+  const prefs = usePlaybackPrefs()
+  const mic = useRepeatTake({ clearOnHide: true })
 
   useEffect(() => {
     if (!catalog || !snapshot || !direction || !settings.appLang || !settings.targetLang) return
@@ -142,174 +89,74 @@ export function PracticePage() {
     setAnswered(false)
     setPicked(null)
     setFinished(false)
-    setMicNote(false)
+    mic.reset()
     setReadyFor(key)
+    // `mic` is a fresh object each render. `reset` only drops a take when the plan is rebuilt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalog, direction, kind, readyFor, run, settings.appLang, settings.skipWords, settings.targetLang, settings.viRegion, snapshot])
 
   const item = queue[index]
   const steps: LearnStep[] = item ? (item.kind === 'word' ? wordSteps(item.isNew) : stepsFor(item.isNew)) : []
   const step = steps[stepIndex]
   const concept = catalog?.concepts.find((entry) => entry.id === item?.id)
+  const practiceLine =
+    concept && settings.targetLang
+      ? resolvePlayback(concept, settings.targetLang, settings.viRegion, prefs.tags(settings.targetLang))
+      : undefined
+  const practiceTempo = storedLearnTempo(settings.learnTempo)
+  const practiceFile =
+    practiceLine && settings.targetLang ? tempoFile(spokenFile(settings, settings.targetLang, practiceLine.file), practiceRate(step, practiceTempo)) : ''
+  const playback = usePhrasePlayback(concept, {
+    clip: practiceLine && settings.targetLang && practiceFile ? { file: practiceFile, speech: practiceLine.speech, lang: settings.targetLang } : null,
+  })
+  const modelFile =
+    practiceLine && settings.targetLang ? tempoFile(spokenFile(settings, settings.targetLang, practiceLine.file), practiceTempo) : ''
+  const referenceFiles =
+    practiceLine && settings.targetLang
+      ? melodyReferenceVoices(settings.targetLang, selectedVoice(settings, settings.targetLang).id).map((voice) =>
+          tempoFile(voiceFile(practiceLine.file, voice.id, voice.legacy), practiceTempo),
+        )
+      : []
+  const model = useModelClip({
+    enabled: step === 'repeat' && Boolean(mic.take?.samples) && Boolean(practiceLine),
+    file: modelFile,
+    speech: practiceLine?.speech ?? '',
+    referenceFiles,
+  })
+  const playing = playback.playing
+  const recording = mic.state === 'recording'
+  const micStarting = mic.state === 'starting'
+  const micNote = mic.state === 'denied' || mic.state === 'unsupported'
+  const take = mic.take
 
   useEffect(() => {
-    if (!concept || !settings.targetLang) return
+    if (!concept || !settings.targetLang || !practiceLine) return
     if (step !== 'slow' && step !== 'normal' && step !== 'understand') return
-    const line = resolvePlayback(concept, settings.targetLang, settings.viRegion, prefsFromSettings(settings.targetLang, settings))
-    if (!line) return
-    let live = true
-    const rate = practiceRate(step, storedLearnTempo(settings.learnTempo))
-    lockedFile.current = tempoFile(spokenFile(settings, settings.targetLang, line.file), rate)
-    setPlaying(true)
-    setSeconds(0)
-    setClipDuration(null)
-    setOfflineAudio(false)
-    const release = (): void => {
-      if (live && aliveRef.current) {
-        lockedFile.current = ''
-        setPlaying(false)
-        setSeconds(null)
-      }
-    }
-    void playClip(
-      tempoFile(spokenFile(settings, settings.targetLang, line.file), rate),
-      line.speech,
-      settings.targetLang,
-      rate,
-      release,
-      (time) => {
-        if (live && aliveRef.current) setSeconds(time)
-      },
-      (duration) => {
-        if (live && aliveRef.current) setClipDuration(duration)
-      },
-      release,
-    ).then((result) => {
-      if (!live || !aliveRef.current) return
-      if (result === 'offline') {
-        lockedFile.current = ''
-        setPlaying(false)
-        setSeconds(null)
-        setOfflineAudio(true)
-      }
-    })
+    const rate = practiceRate(step, practiceTempo)
+    const file = tempoFile(spokenFile(settings, settings.targetLang, practiceLine.file), rate)
+    void playback.play({ file, speech: practiceLine.speech, lang: settings.targetLang, rate })
     return () => {
-      live = false
+      playback.forget()
     }
-  }, [concept, settings, step])
-
-  useEffect(() => {
-    if (settings.highlightWords === false || !concept || !settings.targetLang) {
-      setTimes(null)
-      return
-    }
-    const line = resolvePlayback(concept, settings.targetLang, settings.viRegion, prefsFromSettings(settings.targetLang, settings))
-    if (!line) return
-    const rate = practiceRate(step, storedLearnTempo(settings.learnTempo))
-    const file = tempoFile(spokenFile(settings, settings.targetLang, line.file), rate)
-    const timing = playing && lockedFile.current ? lockedFile.current : file
-    let live = true
-    void loadAlignment(timing, line.speech).then((value) => {
-      if (live) setTimes(value)
-    })
-    return () => {
-      live = false
-    }
-  }, [concept, playing, settings, step])
-
-  useEffect(() => {
-    if (step !== 'repeat' || !take?.samples || !concept || !settings.targetLang) {
-      setModelTake(null)
-      setReferenceTakes([])
-      setFeedbackTimes(null)
-      setModelMissing(false)
-      setTimingsPending(false)
-      return
-    }
-    const line = resolvePlayback(concept, settings.targetLang, settings.viRegion, prefsFromSettings(settings.targetLang, settings))
-    if (!line) return
-    const tempo = storedLearnTempo(settings.learnTempo)
-    const file = tempoFile(spokenFile(settings, settings.targetLang, line.file), tempo)
-    const selected = selectedVoice(settings, settings.targetLang)
-    const referenceFiles = melodyReferenceVoices(settings.targetLang, selected.id).map((voice) =>
-      tempoFile(voiceFile(line.file, voice.id, voice.legacy), tempo),
-    )
-    let live = true
-    setTimingsPending(true)
-    void decodeContourFile(file).then(async (decoded) => {
-      if (!live) return
-      const aligned = await loadAlignment(file, line.speech)
-      if (!live) return
-      const duration = decoded ? decoded.samples.length / decoded.sampleRate : 0
-      setModelTake(decoded)
-      setModelMissing(!decoded)
-      if (decoded && aligned && alignmentFitsDuration(aligned, duration, alignmentScale(file))) setFeedbackTimes(aligned)
-      else setFeedbackTimes(null)
-      const loaded = await Promise.all(
-        referenceFiles.map(async (name) => {
-          const clip = await decodeContourFile(name)
-          if (!clip) return null
-          const aligned = await loadAlignment(name, line.speech)
-          const clipDuration = clip.samples.length / clip.sampleRate
-          const words = aligned && alignmentFitsDuration(aligned, clipDuration, alignmentScale(name)) ? aligned : null
-          return { samples: clip.samples, sampleRate: clip.sampleRate, words }
-        }),
-      )
-      if (!live) return
-      setReferenceTakes(loaded.filter((clip): clip is { samples: Float32Array; sampleRate: number; words: WordTime[] | null } => clip != null))
-      setTimingsPending(false)
-    })
-    return () => {
-      live = false
-    }
-  }, [concept, settings, step, take])
+    // `play` and `forget` are stable. The line object is a fresh value each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [concept, practiceLine?.file, practiceLine?.speech, practiceTempo, settings, step])
 
   useEffect(() => {
     if (item?.kind !== 'word' || !settings.targetLang) return
     const word = wordById(item.id)
     if (!word) return
-    let live = true
     const file = tempoFile(
       spokenWordFile(settings, settings.targetLang, wordAudioFile(word, settings.targetLang, settings.viRegion)),
       wordTempo(settings),
     )
     const speech = spokenCitation(word, settings.targetLang, settings.viRegion)
-    lockedFile.current = file
-    setPlaying(true)
-    setSeconds(0)
-    setOfflineAudio(false)
-    const release = (): void => {
-      if (live && aliveRef.current) {
-        lockedFile.current = ''
-        setPlaying(false)
-        setSeconds(null)
-      }
-    }
-    void playClip(
-      file,
-      speech,
-      settings.targetLang,
-      1,
-      release,
-      (time) => {
-        if (live && aliveRef.current) setSeconds(time)
-      },
-      (duration) => {
-        if (live && aliveRef.current) setClipDuration(duration)
-      },
-      release,
-    ).then((result) => {
-      if (!live || !aliveRef.current) return
-      if (result === 'offline') {
-        lockedFile.current = ''
-        setPlaying(false)
-        setSeconds(null)
-        setOfflineAudio(true)
-      }
-    })
+    void playback.play({ file, speech, lang: settings.targetLang, rate: 1 })
     return () => {
-      live = false
-      stopClip()
+      playback.halt()
     }
+    // `play` and `halt` are stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id, item?.kind, settings, step, stepIndex])
 
   useEffect(() => {
@@ -347,12 +194,10 @@ export function PracticePage() {
   const study = <StudyProgress cards={snapshot.cards} copy={copy} variant="compact" lang={app} />
 
   function goNext(): void {
-    releaseMic()
+    mic.reset()
+    playback.yield()
     setAnswered(false)
     setPicked(null)
-    setMicNote(false)
-    setPlaying(false)
-    setOfflineAudio(false)
     if (stepIndex + 1 < steps.length) {
       setStepIndex((value) => value + 1)
       return
@@ -367,9 +212,8 @@ export function PracticePage() {
 
   function skipWordBlock(): void {
     if (!catalog || !snapshot) return
-    stopClip()
-    setPlaying(false)
-    setOfflineAudio(false)
+    playback.stop()
+    mic.reset()
     const usable = usableConcepts(orderedConcepts(catalog), app, targetLang, settings.viRegion)
     const plan = buildDay(usable, snapshot.cards, activeDirection, new Date(), kind, true)
     sentenceSlots.current = plan.sentenceSlots
@@ -381,7 +225,6 @@ export function PracticePage() {
     setStepIndex(0)
     setAnswered(false)
     setPicked(null)
-    setMicNote(false)
     if (index >= next.length) setFinished(true)
     else setIndex(index)
   }
@@ -398,37 +241,7 @@ export function PracticePage() {
     const resolved = wordClip ? spokenWordFile(settings, targetLang, file) : spokenFile(settings, targetLang, file)
     const played = tempoFile(resolved, wordClip ? wordTempo(settings) : rate)
     const clipRate = wordClip ? 1 : rate
-    lockedFile.current = played
-    setPlaying(true)
-    setOfflineAudio(false)
-    setSeconds(0)
-    setClipDuration(null)
-    const release = (): void => {
-      if (!aliveRef.current) return
-      lockedFile.current = ''
-      setPlaying(false)
-      setSeconds(null)
-    }
-    const result = await playClip(
-      played,
-      speech,
-      targetLang,
-      clipRate,
-      release,
-      (time) => {
-        if (aliveRef.current) setSeconds(time)
-      },
-      (duration) => {
-        if (aliveRef.current) setClipDuration(duration)
-      },
-      release,
-    )
-    if (aliveRef.current && result === 'offline') {
-      lockedFile.current = ''
-      setPlaying(false)
-      setSeconds(null)
-      setOfflineAudio(true)
-    }
+    await playback.play({ file: played, speech, lang: targetLang, rate: clipRate })
   }
 
   async function rate(grade: Grade): Promise<void> {
@@ -540,7 +353,7 @@ export function PracticePage() {
           />
           {copy.skipWordsRemember}
         </label>
-        {offlineAudio ? (
+        {playback.offline ? (
           <p className="warn" role="status">
             {copy.audioOffline}
           </p>
@@ -635,8 +448,8 @@ export function PracticePage() {
     )
   }
 
-  const source = resolvePlayback(concept, app, settings.viRegion, prefsFromSettings(app, settings))
-  const target = resolvePlayback(concept, targetLang, settings.viRegion, prefsFromSettings(targetLang, settings))
+  const source = resolvePlayback(concept, app, settings.viRegion, prefs.tags(app))
+  const target = resolvePlayback(concept, targetLang, settings.viRegion, prefs.tags(targetLang))
   if (!source || !target) {
     return (
       <section className="stack">
@@ -654,22 +467,14 @@ export function PracticePage() {
   const revealGloss = step !== 'understand' || answered
   const links = followWords && revealGloss ? linksFor(concept.id, targetLang, app, target.speech, source.speech, settings) : []
   const chosen = storedLearnTempo(settings.learnTempo)
-  const playRate = practiceRate(step, chosen)
-  const heardFile = tempoFile(spokenFile(settings, targetLang, target.file), playRate)
-  const timingFile = playing && lockedFile.current ? lockedFile.current : heardFile
-  const markTimes =
-    times &&
-    (clipDuration == null || alignmentFitsDuration(times, clipDuration, alignmentScale(timingFile)))
-      ? times
-      : null
   const spoken = followWords ? (
     <KaraokeLine
       lang={targetLang}
       speech={target.speech}
       gloss={revealGloss ? source.speech : null}
       links={links}
-      times={markTimes}
-      seconds={playing ? seconds : null}
+      times={playback.times}
+      seconds={playing ? playback.seconds : null}
       template={target.text}
     />
   ) : null
@@ -730,7 +535,7 @@ export function PracticePage() {
     <section className="stack learn practice" data-testid="practice">
       {study}
       <h2 className="eyebrow">{heading[step]}</h2>
-      {offlineAudio ? (
+      {playback.offline ? (
         <p className="warn" role="status">
           {copy.audioOffline}
         </p>
@@ -771,15 +576,15 @@ export function PracticePage() {
                 uiLang={app}
                 region={settings.viRegion}
                 speech={target.speech}
-                words={feedbackTimes}
-                modelSamples={modelTake?.samples ?? null}
-                modelRate={modelTake?.sampleRate ?? 0}
+                words={model.times}
+                modelSamples={model.model?.samples ?? null}
+                modelRate={model.model?.sampleRate ?? 0}
                 userSamples={take.samples}
                 userRate={take.sampleRate}
-                modelMissing={modelMissing}
-                timingsPending={timingsPending}
+                modelMissing={model.missing}
+                timingsPending={model.pending}
                 voiceId={selectedVoice(settings, targetLang).id}
-                referenceClips={referenceTakes}
+                referenceClips={model.references}
               />
             ) : null}
             {take && !take.samples && !recording ? <p role="status">{copy.pitchEmpty}</p> : null}
@@ -800,7 +605,7 @@ export function PracticePage() {
             </div>
             <div className="action-row">
             {recording ? (
-              <button type="button" className="button accent learn-stop" onClick={() => sessionRef.current?.recorder.stop()}>
+              <button type="button" className="button accent learn-stop" onClick={() => mic.stop()}>
                 {copy.stop}
               </button>
             ) : (
@@ -809,45 +614,8 @@ export function PracticePage() {
                 className="button accent"
                 disabled={micStarting}
                 onClick={() => {
-                  stopClip()
-                  stopSlices()
-                  setPlaying(false)
-                  const token = micToken.current + 1
-                  micToken.current = token
-                  setMicNote(false)
-                  setMicStarting(true)
-                  void startMicrophone((taken) => {
-                    if (!aliveRef.current) {
-                      if (taken.url) URL.revokeObjectURL(taken.url)
-                      return
-                    }
-                    const previous = takeRef.current
-                    if (previous?.url && previous.url !== taken.url) URL.revokeObjectURL(previous.url)
-                    const next = { url: taken.url, samples: taken.samples, sampleRate: taken.sampleRate }
-                    takeRef.current = next
-                    setTake(next)
-                    setRecording(false)
-                  })
-                    .then((next) => {
-                      if (!next || !aliveRef.current || token !== micToken.current) {
-                        next?.release(null)
-                        if (aliveRef.current && token === micToken.current) {
-                          setMicNote(true)
-                          setMicStarting(false)
-                        }
-                        return
-                      }
-                      sessionRef.current?.release(null)
-                      sessionRef.current = next
-                      setRecording(true)
-                      setMicStarting(false)
-                    })
-                    .catch(() => {
-                      if (aliveRef.current && token === micToken.current) {
-                        setMicNote(true)
-                        setMicStarting(false)
-                      }
-                    })
+                  playback.stop()
+                  void mic.start()
                 }}
               >
                 {take ? copy.repeatFeedback.again : copy.record}
@@ -883,7 +651,7 @@ export function PracticePage() {
           )}
           <ul className="choices">
             {choices.map((choice) => {
-              const line = resolvePlayback(choice, app, settings.viRegion, prefsFromSettings(app, settings))
+              const line = resolvePlayback(choice, app, settings.viRegion, prefs.tags(app))
               return (
                 <li key={choice.id}>
                   <button

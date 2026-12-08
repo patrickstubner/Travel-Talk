@@ -4,13 +4,14 @@ import { resolvePlayback } from '../content/resolve'
 import { interfaceLang } from '../app/labels'
 import { useApp } from '../app/state'
 import { useCopy, useSettings } from '../app/use-copy'
+import { usePlaybackPrefs } from '../hooks/use-playback-prefs'
 import { currentDirection } from '../srs/session'
-import { prefsFromSettings } from '../storage/types'
 import { RichText } from '../components/RichText'
 
 export function LookupPage() {
   const { catalog } = useApp()
   const settings = useSettings()
+  const prefs = usePlaybackPrefs()
   const copy = useCopy()
   const ui = interfaceLang(settings)
   const [query, setQuery] = useState('')
@@ -19,11 +20,13 @@ export function LookupPage() {
     if (!catalog || !settings.appLang || !settings.targetLang || !query.trim()) return []
     const needle = query.trim().toLocaleLowerCase()
     return catalog.concepts.filter((concept) => {
-      const source = resolvePlayback(concept, settings.appLang ?? 'de', settings.viRegion, prefsFromSettings(settings.appLang ?? 'de', settings))
-      const target = resolvePlayback(concept, settings.targetLang ?? 'vi', settings.viRegion, prefsFromSettings(settings.targetLang ?? 'vi', settings))
+      const source = resolvePlayback(concept, settings.appLang ?? 'de', settings.viRegion, prefs.tags(settings.appLang ?? 'de'))
+      const target = resolvePlayback(concept, settings.targetLang ?? 'vi', settings.viRegion, prefs.tags(settings.targetLang ?? 'vi'))
       const blob = `${source?.text ?? ''} ${target?.text ?? ''} ${concept.context[ui]}`.toLocaleLowerCase()
       return blob.includes(needle)
     })
+    // `prefs.tags` reads the same settings object this memo already depends on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalog, query, settings, ui])
   if (!catalog) return null
   if (!direction || !settings.appLang || !settings.targetLang) return <p>{copy.needPair}</p>
@@ -42,8 +45,8 @@ export function LookupPage() {
       {hits.length > 0 ? (
         <ul className="phrase-list">
           {hits.map((concept) => {
-            const target = resolvePlayback(concept, targetLang, settings.viRegion, prefsFromSettings(targetLang, settings))
-            const source = resolvePlayback(concept, app, settings.viRegion, prefsFromSettings(app, settings))
+            const target = resolvePlayback(concept, targetLang, settings.viRegion, prefs.tags(targetLang))
+            const source = resolvePlayback(concept, app, settings.viRegion, prefs.tags(app))
             return (
               <li key={concept.id}>
                 <Link to={`/phrase/${concept.id}`}>

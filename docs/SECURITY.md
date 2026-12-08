@@ -1,5 +1,22 @@
 # Sicherheitsprüfung Travel Talk 0.4.0
 
+## R3 playback hooks, issue #61 (8 Dec 2026)
+
+Reviewed on branch `cursor/r3-playback-hooks-8c0f`, base `main` `072204dc916df8498ce932e66de054ba7c5cb1eb`. No new server, account, upload, or network target. No new runtime or dev dependency. IndexedDB stays on schema versions 1–3. Export format stays 4. The stored speed choice is unchanged: a new person stays on `auto`.
+
+| Area | What was checked | Result | Severity |
+|---|---|---|---|
+| Input validation | The hooks do not parse a new external payload. `play` receives a clip path built by `spokenFile`, `tempoFile` and `resolvePlayback`, the same functions the pages called before. `usePlaybackPrefs.tags` is `prefsFromSettings`. `setSpeed` writes a `SpeedChoice` (`auto`, `0.7`, `0.85` or `1`) through the existing `saveSettings`. A search string on Lookup and Situation is still only a local `includes` check. `useRepeatTake` does not read a file path from the page. | Same allowlists. | No finding. |
+| Injection | No `innerHTML`, `dangerouslySetInnerHTML`, `eval`, or `new Function`. Clip URLs still go through `publicUrl` inside `playClip`. The recording object URL is created by `URL.createObjectURL` on the local blob and is not interpolated into HTML. | No new injection path. | No finding. |
+| Secrets | No keys, tokens, or `.env`. The diff adds no credential. | Nothing added to the repo. | No finding. |
+| Permissions | The microphone still starts only from the record button (`useRepeatTake.start`). Hiding the tab or leaving the sentence releases the capture. `getUserMedia` constraints are unchanged (echo cancellation on, noise suppression and automatic gain off). A denied or missing microphone sets `denied` or `unsupported` and shows the existing copy. | No new permission. | No finding. |
+| Recordings | The take stays in memory (`Float32Array` plus one object URL). `reset` calls `URL.revokeObjectURL`. A take that arrives after the sentence changed, or after the hook has unmounted, is revoked and not kept. Nothing is uploaded, stored in IndexedDB, or written into the export. | Stays on the device. | No finding. |
+| Dependencies | No package added or removed. The lockfile is unchanged. `pnpm audit` and `pnpm audit --audit-level=moderate` on 8 Dec 2026: no known vulnerabilities. `minimumReleaseAge` stays 5760 minutes. No `minimumReleaseAgeExclude`. GitHub Actions are unchanged. | No advisory. | No finding. |
+| Error messages | A failed `playClip` still surfaces as the existing offline line. A microphone failure still uses the existing denied or skipped copy. The error value is not copied into the UI. | No new detail in the UI. | No finding. |
+| Attack surface | No new endpoint, redirect, CDN, header, or hash route. CSP is unchanged (`script-src 'self'`, no `unsafe-eval`). The service worker is unchanged. Playback and the microphone stay in the page. | Same origin only. | No finding. |
+
+Findings after this change: no critical, high, moderate, or low findings. Residual lows from 1.0.0 and 1.0.1 are unchanged (first-visit worker CSP, unmaintained `vosk-browser`).
+
 ## R2 language registry, issue #60 (7 Dec 2026)
 
 Reviewed on branch `cursor/r2-language-registry-ee66`, base `main` `359f7544c320aa2929ba0e0df12b8019f8f2683f`. No new server, account, upload, or network target. The browser still stores one of `de`, `en`, `pt-BR`, `vi`. IndexedDB stays on schema versions 1–3. Export format stays 4. The settings object does not gain a field.

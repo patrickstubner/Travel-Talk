@@ -32,6 +32,15 @@ function cardFor(cards: readonly StoredCard[], direction: string, id: string): S
   return cards.find((card) => card.cardId === cardId)
 }
 
+/** Due word cards for today. Home uses this so it does not import the word list. */
+export function dueWordCount(cards: readonly StoredCard[], direction: string, now: Date): number {
+  let count = 0
+  for (const word of WORDS) {
+    if (isDueCard(cardFor(cards, direction, word.id), now)) count += 1
+  }
+  return count
+}
+
 /** No checked keyword means the sentence is already open. A keyword still has to be passed. */
 export function sentenceOpen(conceptId: string, cards: readonly StoredCard[], direction: string): boolean {
   return keywordsOfPassed(conceptId, cards, direction)

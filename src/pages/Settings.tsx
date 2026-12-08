@@ -1,18 +1,33 @@
 import { useEffect, useMemo, useState } from 'react'
-import { DE_ADDRESS, PT_ADDRESS, PT_SPEAKER, VI_ADDRESS } from '../../content/address'
-import { wordIds } from '../../content/words'
-import { voicesKeptByOthers } from '../audio/voices'
+import { DE_ADDRESS, PT_ADDRESS, PT_SPEAKER, VI_ADDRESS, wordIds } from '../content/settings-lists'
 import { AddToHomeScreen } from '../components/AddToHomeScreen'
 import { LanguageChoice } from '../components/LanguageChoice'
 import { interfaceLang } from '../app/labels'
-import type { Lang } from '../../content/phrase'
+import type { Lang } from '../domain/languages'
 import { useApp } from '../app/state'
 import { useCopy, useSettings } from '../app/use-copy'
 import { publicUrl } from '../public-url'
 import { SpeechModelStore } from '../speech/SpeechModelStore'
 import { cachedSpeechModels, deleteSpeechModel, speechModelsInThisRun } from '../speech/vosk'
-import { IMPORT_FUTURE, IMPORT_LIMIT, IMPORT_NEWER, emptySnapshot, importKeepsLocalNote, parseImport, previewImport, retainLocalNote, toExport, type ImportPreview } from '../storage/import'
-import { cleanPersonName, cleanPersonalNote, usesLang, type ImportedPerson, type ProgressSnapshot, type Settings } from '../storage/types'
+import {
+  IMPORT_FUTURE,
+  IMPORT_LIMIT,
+  IMPORT_NEWER,
+  cleanPersonName,
+  cleanPersonalNote,
+  emptySnapshot,
+  importKeepsLocalNote,
+  parseImport,
+  previewImport,
+  retainLocalNote,
+  toExport,
+  usesLang,
+  type ImportPreview,
+  type ImportedPerson,
+  type ProgressSnapshot,
+  type Settings,
+} from '../hooks/progress-transfer'
+import { useVoicesKeptByOthers } from '../hooks/use-voices-kept'
 
 function cleanNote(value: string): string {
   return cleanPersonalNote(value)
@@ -30,6 +45,7 @@ type PendingImport = {
 export function SettingsPage() {
   const { catalog, snapshot, saveSettings, replaceAll, importPerson, importAll, everyone } = useApp()
   const settings = useSettings()
+  const keptVoices = useVoicesKeptByOthers(settings.targetLang)
   const copy = useCopy()
   const ui = interfaceLang(settings)
   const conceptIds = useMemo(() => new Set([...(catalog?.concepts.map((concept) => concept.id) ?? []), ...wordIds()]), [catalog])
@@ -112,7 +128,7 @@ export function SettingsPage() {
         copy={copy}
         ui={ui}
         mode="settings"
-        retainIds={settings.targetLang ? voicesKeptByOthers(current.people ?? [], current.activePersonId, settings.targetLang) : []}
+        retainIds={keptVoices}
         onChange={(patch) => update(patch)}
       />
       <label className="choice">

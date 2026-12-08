@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import type { Lang } from '../../content/phrase'
+import type { Lang } from '../domain/languages'
 import { interfaceLang } from '../app/labels'
 import { useApp } from '../app/state'
 import { useCopy, useSettings } from '../app/use-copy'
