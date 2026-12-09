@@ -4,7 +4,7 @@ import { freshIndexedDb } from '../test-idb'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AppProvider } from '../app/state'
+import { AppProviders } from '../app/providers'
 import { DexieProgressRepository } from '../storage/dexie-repository'
 import { defaultSettings } from '../storage/types'
 import { PracticePage } from './Practice'
@@ -43,13 +43,13 @@ describe('rating buttons', () => {
       last_review: far,
     })
     render(
-      <AppProvider>
+      <AppProviders>
         <MemoryRouter initialEntries={['/practice?kind=review']}>
           <Routes>
             <Route path="/practice" element={<PracticePage />} />
           </Routes>
         </MemoryRouter>
-      </AppProvider>,
+      </AppProviders>,
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Hilfe!' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Weiter' }))
@@ -61,7 +61,7 @@ describe('rating buttons', () => {
     expect(screen.getByRole('button', { name: /Viel später/ }).textContent ?? '').not.toMatch(/\b\d{3,}\b/)
     fireEvent.click(again)
     await waitFor(async () => {
-      const saved = (await repo.load()).cards.find((card) => card.cardId === 'de-vi:emergency.help')
+      const saved = (await repo.load()).cards.find((card) => card.cardId === 'vi:emergency.help')
       expect(saved?.last_review).not.toBe(far)
       expect(Math.abs(Date.parse(saved?.last_review ?? '') - Date.now())).toBeLessThan(15_000)
     })

@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { Lang } from '../../content/phrase'
 import { LANG_LABEL, interfaceLang } from '../app/labels'
-import { useApp } from '../app/state'
+import { useActiveTarget, useProfiles, useSaveSettings } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
 import { APP_LANGS } from '../domain/direction'
+import { shortLang } from '../domain/languages'
 import { PERSON_LIMIT, cleanPersonName, type Settings } from '../storage/types'
 
 export function withTarget(settings: Settings, lang: Lang): Settings {
@@ -32,12 +33,13 @@ export function TopBar({
   hidePerson?: boolean
   hideLang?: boolean
 }) {
-  const { snapshot, saveSettings, switchPerson, addPerson, renamePerson, deletePerson } = useApp()
+  const { people, activePersonId, add, rename, remove, switchTo } = useProfiles()
+  const { addTarget } = useActiveTarget()
+  const saveSettings = useSaveSettings()
   const settings = useSettings()
   const copy = useCopy()
   const ui = interfaceLang(settings)
-  const people = snapshot?.people ?? []
-  const active = people.find((person) => person.id === snapshot?.activePersonId)
+  const active = people.find((person) => person.id === activePersonId)
   const [open, setOpen] = useState<'person' | 'lang' | null>(askName ? 'person' : null)
   const [draft, setDraft] = useState('')
   const [renameDraft, setRenameDraft] = useState(active?.name ?? '')
@@ -45,6 +47,7 @@ export function TopBar({
   const [nameFailure, setNameFailure] = useState<'gone' | 'full' | null>(null)
   const [nameInvalid, setNameInvalid] = useState(false)
   const [adding, setAdding] = useState(false)
+  const [addingLang, setAddingLang] = useState(false)
   const addingRef = useRef(false)
   const renameTouched = useRef(false)
   const seenPersonId = useRef(active?.id)
@@ -99,6 +102,7 @@ export function TopBar({
   function close(): void {
     setOpen(null)
     setConfirmDelete(false)
+    setAddingLang(false)
     setNameFailure(null)
     setNameInvalid(false)
     renameTouched.current = false
@@ -124,7 +128,7 @@ export function TopBar({
       addingRef.current = true
       setAdding(true)
       try {
-        const added = await addPerson(value)
+        const added = await add(value)
         if (!added) setNameFailure('full')
         else {
           setDraft('')
@@ -137,7 +141,7 @@ export function TopBar({
       return
     }
     if (!id) return
-    const ok = await renamePerson(id, value)
+    const ok = await rename(id, value)
     if (!ok) setNameFailure('gone')
     else {
       const cleaned = cleanPersonName(value) ?? ''
@@ -165,6 +169,17 @@ export function TopBar({
           <bdi>{personText}</bdi>
         </button>
       )}
+      {hideLang || !target ? null : (
+        <button
+          type="button"
+          className="lang-chip"
+          data-testid="lang-chip"
+          aria-label={shortLang(target).toUpperCase()}
+          onClick={() => setOpen((value) => (value === 'lang' ? null : 'lang'))}
+        >
+          {shortLang(target).toUpperCase()}
+        </button>
+      )}
       {hideLang ? null : (
         <button
           ref={langButton}
@@ -187,7 +202,7 @@ export function TopBar({
                 type="button"
                 aria-pressed={person.id === active?.id}
                 onClick={() => {
-                  void switchPerson(person.id)
+                  void switchTo(person.id)
                   close()
                 }}
               >
@@ -256,7 +271,7 @@ export function TopBar({
                   onClick={() => {
                     const id = active.id
                     close()
-                    void deletePerson(id)
+                    void remove(id)
                   }}
                 >
                   {copy.personDelete}
@@ -289,6 +304,27 @@ export function TopBar({
               </button>
             ))}
           </div>
+          <button type="button" onClick={() => setAddingLang((value) => !value)}>
+            {copy.addLanguage}
+          </button>
+          {addingLang ? (
+            <div className="choice-grid" role="group" aria-label={copy.addLanguage}>
+              {APP_LANGS.filter((lang) => lang !== settings.appLang && lang !== target && !(settings.moreTargets ?? []).includes(lang)).map(
+                (lang) => (
+                  <button
+                    key={lang}
+                    type="button"
+                    onClick={() => {
+                      void addTarget(lang)
+                      close()
+                    }}
+                  >
+                    {LANG_LABEL[lang][ui]}
+                  </button>
+                ),
+              )}
+            </div>
+          ) : null}
           {showRegion ? (
             <div className="choice-grid" role="group" aria-label={copy.viRegion}>
               <button

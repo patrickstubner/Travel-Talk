@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AppProvider } from '../app/state'
+import { AppProviders } from '../app/providers'
 import { dictionaries } from '../i18n/dictionary'
 import { promptHomeScreen, resetHomeScreenCapture, startHomeScreenCapture } from '../pwa/home-screen-capture'
 import { freshIndexedDb } from '../test-idb'
@@ -130,9 +130,9 @@ describe('add to home screen', () => {
 
   it('places the button in settings', async () => {
     render(
-      <AppProvider>
+      <AppProviders>
         <SettingsPage />
-      </AppProvider>,
+      </AppProviders>,
     )
     await screen.findByTestId('settings')
     startHomeScreenCapture()

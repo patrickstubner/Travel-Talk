@@ -7,7 +7,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { WORDS } from '../../content/words'
 import { tryLoadCatalog } from '../content/load'
-import { AppProvider } from '../app/state'
+import { AppProviders } from '../app/providers'
 import { dictionaries } from '../i18n/dictionary'
 import { DexieProgressRepository } from '../storage/dexie-repository'
 import { defaultSettings, type StoredCard } from '../storage/types'
@@ -46,11 +46,11 @@ describe('home hints', () => {
 
     function page() {
       return render(
-        <AppProvider>
+        <AppProviders>
           <MemoryRouter>
             <HomePage />
           </MemoryRouter>
-        </AppProvider>,
+        </AppProviders>,
       )
     }
 
@@ -75,11 +75,11 @@ describe('home hints', () => {
     const personId = (await repo.load()).activePersonId ?? ''
     await repo.saveSettings(personId, { ...defaultSettings, appLang: 'de', targetLang: 'vi', voiceHintSeen: true })
     render(
-      <AppProvider>
+      <AppProviders>
         <MemoryRouter>
           <HomePage />
         </MemoryRouter>
-      </AppProvider>,
+      </AppProviders>,
     )
     expect(await screen.findByText('Bis zu 4 neue Sätze nach den Wörtern. Keine Wiederholung.')).toBeTruthy()
     expect(screen.getAllByText(/Bis zu 4 neue Sätze nach den Wörtern/)).toHaveLength(2)
@@ -113,11 +113,11 @@ describe('home hints', () => {
       await repo.saveCard(personId, settled(`de-vi:${concept.id}`, yesterday))
     }
     render(
-      <AppProvider>
+      <AppProviders>
         <MemoryRouter>
           <HomePage />
         </MemoryRouter>
-      </AppProvider>,
+      </AppProviders>,
     )
     expect(await screen.findByText('4 neue Sätze. Keine Wiederholung.')).toBeTruthy()
     expect(screen.queryByText(/3 neue Sätze/)).toBeNull()
@@ -136,11 +136,11 @@ describe('home hints', () => {
     for (const word of WORDS) await repo.saveCard(personId, settled(`de-vi:${word.id}`, yesterday))
     for (const concept of list) await repo.saveCard(personId, settled(`de-vi:${concept.id}`, yesterday))
     render(
-      <AppProvider>
+      <AppProviders>
         <MemoryRouter>
           <HomePage />
         </MemoryRouter>
-      </AppProvider>,
+      </AppProviders>,
     )
     expect(await screen.findByText('0 neue Sätze. Keine Wiederholung.')).toBeTruthy()
     expect(screen.getByText('Heute keine neuen Sätze mehr. Die Wiederholungen liegen unter Wiederholen.')).toBeTruthy()

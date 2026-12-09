@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
-import { useEffect, type ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AppProvider, useApp } from '../app/state'
+import { AppProviders } from '../app/providers'
+import { seedActiveSettings } from '../test/seed-learner'
 import { PhrasePage } from './Phrase'
 
 class FakeRecorder extends EventTarget {
@@ -28,19 +28,9 @@ class FakeRecorder extends EventTarget {
   }
 }
 
-function ReadyPhrase({ children }: { children: ReactNode }) {
-  const { snapshot, saveSettings } = useApp()
-  useEffect(() => {
-    if (snapshot && (snapshot.settings.appLang !== 'de' || snapshot.settings.targetLang !== 'vi')) {
-      void saveSettings({ ...snapshot.settings, appLang: 'de', targetLang: 'vi' })
-    }
-  }, [snapshot, saveSettings])
-  if (snapshot?.settings.appLang !== 'de' || snapshot?.settings.targetLang !== 'vi') return null
-  return children
-}
-
-beforeEach(() => {
+beforeEach(async () => {
   freshIndexedDb()
+  await seedActiveSettings()
 })
 
 afterEach(() => {
@@ -58,15 +48,13 @@ describe('phrase microphone', () => {
       value: { getUserMedia: vi.fn(async () => stream) },
     })
     render(
-      <AppProvider>
-        <ReadyPhrase>
+      <AppProviders>
           <MemoryRouter initialEntries={['/phrase/emergency.help']}>
             <Routes>
               <Route path="/phrase/:conceptId" element={<PhrasePage />} />
             </Routes>
           </MemoryRouter>
-        </ReadyPhrase>
-      </AppProvider>,
+      </AppProviders>,
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Aufnehmen' }))
     await screen.findByRole('button', { name: 'Stopp' })
@@ -83,15 +71,13 @@ describe('phrase microphone', () => {
       value: { getUserMedia: vi.fn(async () => stream) },
     })
     render(
-      <AppProvider>
-        <ReadyPhrase>
+      <AppProviders>
           <MemoryRouter initialEntries={['/phrase/emergency.help']}>
             <Routes>
               <Route path="/phrase/:conceptId" element={<PhrasePage />} />
             </Routes>
           </MemoryRouter>
-        </ReadyPhrase>
-      </AppProvider>,
+      </AppProviders>,
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Aufnehmen' }))
     await screen.findByRole('button', { name: 'Stopp' })
@@ -121,15 +107,13 @@ describe('phrase microphone', () => {
     })
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
     render(
-      <AppProvider>
-        <ReadyPhrase>
+      <AppProviders>
           <MemoryRouter initialEntries={['/phrase/emergency.help']}>
             <Routes>
               <Route path="/phrase/:conceptId" element={<PhrasePage />} />
             </Routes>
           </MemoryRouter>
-        </ReadyPhrase>
-      </AppProvider>,
+      </AppProviders>,
     )
     expect((await screen.findByRole('button', { name: 'Anhören' }) as HTMLButtonElement).disabled).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: 'Aufnehmen' }))
@@ -163,16 +147,14 @@ describe('phrase microphone', () => {
       value: { getUserMedia: vi.fn(() => pending) },
     })
     render(
-      <AppProvider>
-        <ReadyPhrase>
+      <AppProviders>
           <MemoryRouter initialEntries={['/phrase/emergency.help']}>
             <NextPhrase />
             <Routes>
               <Route path="/phrase/:conceptId" element={<PhrasePage />} />
             </Routes>
           </MemoryRouter>
-        </ReadyPhrase>
-      </AppProvider>,
+      </AppProviders>,
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Aufnehmen' }))
     expect(track.stop).not.toHaveBeenCalled()
@@ -214,16 +196,14 @@ describe('phrase microphone', () => {
       value: { getUserMedia: vi.fn(async () => stream) },
     })
     render(
-      <AppProvider>
-        <ReadyPhrase>
+      <AppProviders>
           <MemoryRouter initialEntries={['/phrase/emergency.help']}>
             <NextPhrase />
             <Routes>
               <Route path="/phrase/:conceptId" element={<PhrasePage />} />
             </Routes>
           </MemoryRouter>
-        </ReadyPhrase>
-      </AppProvider>,
+      </AppProviders>,
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Aufnehmen' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Stopp' }))

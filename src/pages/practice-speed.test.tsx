@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
-import { useEffect, type ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { playClip } from '../audio/player'
-import { AppProvider, useApp } from '../app/state'
+import { AppProviders } from '../app/providers'
+import { seedActiveSettings } from '../test/seed-learner'
 import { DexieProgressRepository } from '../storage/dexie-repository'
 import { seedPassedWords } from '../test-words'
 import { PracticePage } from './Practice'
@@ -16,19 +16,9 @@ vi.mock('../audio/player', () => ({
   stopClip: vi.fn(),
 }))
 
-function ReadyPractice({ children }: { children: ReactNode }) {
-  const { snapshot, saveSettings } = useApp()
-  useEffect(() => {
-    if (snapshot && (snapshot.settings.appLang !== 'de' || snapshot.settings.targetLang !== 'vi')) {
-      void saveSettings({ ...snapshot.settings, appLang: 'de', targetLang: 'vi', speed: 'auto' })
-    }
-  }, [snapshot, saveSettings])
-  if (snapshot?.settings.appLang !== 'de' || snapshot?.settings.targetLang !== 'vi' || snapshot.settings.speed !== 'auto') return null
-  return children
-}
-
 beforeEach(async () => {
   freshIndexedDb()
+  await seedActiveSettings()
   await seedPassedWords()
 })
 
@@ -39,15 +29,13 @@ afterEach(() => {
 
 function renderPractice(): void {
   render(
-    <AppProvider>
-      <ReadyPractice>
+    <AppProviders>
         <MemoryRouter initialEntries={['/practice']}>
           <Routes>
             <Route path="/practice" element={<PracticePage />} />
           </Routes>
         </MemoryRouter>
-      </ReadyPractice>
-    </AppProvider>,
+    </AppProviders>,
   )
 }
 
@@ -101,15 +89,13 @@ describe('listening practice speed', () => {
 
   it('remembers the tempo for this person and still shows Weiter', async () => {
     const view = render(
-      <AppProvider>
-        <ReadyPractice>
+      <AppProviders>
           <MemoryRouter initialEntries={['/practice']}>
             <Routes>
               <Route path="/practice" element={<PracticePage />} />
             </Routes>
           </MemoryRouter>
-        </ReadyPractice>
-      </AppProvider>,
+      </AppProviders>,
     )
     fireEvent.click(await screen.findByRole('radio', { name: 'Normal' }))
     await waitFor(async () => {

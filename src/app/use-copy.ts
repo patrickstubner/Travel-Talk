@@ -1,9 +1,9 @@
 import { createContext, useContext } from 'react'
 import type { Lang } from '../../content/phrase'
 import { dictionaries } from '../i18n/dictionary'
-import { defaultSettings } from '../storage/types'
+import { readNavigatorUiLang } from './initial-ui-lang'
 import { interfaceLang } from './labels'
-import { useApp } from './state'
+import { useSettings } from './providers'
 
 /**
  * Set while the app-language screen is open, so the shell speaks the selected language.
@@ -12,17 +12,17 @@ import { useApp } from './state'
 export const UiLangOverride = createContext<Lang | null>(null)
 
 export function useInterfaceLang(): Lang {
-  const { snapshot } = useApp()
+  const settings = useSettings()
   const override = useContext(UiLangOverride)
-  const settings = snapshot?.settings ?? defaultSettings
-  return override ?? interfaceLang(settings)
+  if (override) return override
+  if (settings.appLang && settings.appLangSource === 'detected') {
+    return readNavigatorUiLang(typeof navigator === 'undefined' ? undefined : navigator)
+  }
+  return interfaceLang(settings)
 }
 
 export function useCopy() {
   return dictionaries[useInterfaceLang()]
 }
 
-export function useSettings() {
-  const { snapshot } = useApp()
-  return snapshot?.settings ?? defaultSettings
-}
+export { useSettings }

@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
-import { useEffect, type ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AppProvider, useApp } from '../app/state'
+import { AppProviders } from '../app/providers'
+import { seedActiveSettings } from '../test/seed-learner'
 import { startMicrophone, type CaptureSession } from '../audio/recorder'
 import { seedPassedWords } from '../test-words'
 import { PracticePage } from './Practice'
@@ -19,17 +19,6 @@ vi.mock('../audio/recorder', () => ({
   startMicrophone: vi.fn(),
 }))
 
-function ReadyPractice({ children }: { children: ReactNode }) {
-  const { snapshot, saveSettings } = useApp()
-  useEffect(() => {
-    if (snapshot && (snapshot.settings.appLang !== 'de' || snapshot.settings.targetLang !== 'vi')) {
-      void saveSettings({ ...snapshot.settings, appLang: 'de', targetLang: 'vi', speed: 'auto' })
-    }
-  }, [snapshot, saveSettings])
-  if (snapshot?.settings.appLang !== 'de' || snapshot?.settings.targetLang !== 'vi') return null
-  return children
-}
-
 function deferredMic(): { promise: Promise<CaptureSession | null>; resolve: (session: CaptureSession | null) => void } {
   let resolve: (session: CaptureSession | null) => void = () => undefined
   const promise = new Promise<CaptureSession | null>((done) => {
@@ -40,15 +29,13 @@ function deferredMic(): { promise: Promise<CaptureSession | null>; resolve: (ses
 
 function renderPractice(): void {
   render(
-    <AppProvider>
-      <ReadyPractice>
+    <AppProviders>
         <MemoryRouter initialEntries={['/practice']}>
           <Routes>
             <Route path="/practice" element={<PracticePage />} />
           </Routes>
         </MemoryRouter>
-      </ReadyPractice>
-    </AppProvider>,
+    </AppProviders>,
   )
 }
 
@@ -60,6 +47,7 @@ async function openRepeat(): Promise<void> {
 
 beforeEach(async () => {
   freshIndexedDb()
+  await seedActiveSettings()
   await seedPassedWords()
   vi.mocked(startMicrophone).mockReset()
 })

@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import { migrateCardList } from '../domain/profile'
 import { isSpeedStep } from '../domain/speed'
 import { capDueIso, emptyCard, toStored } from '../srs/scheduler'
 import { storedCardSchema } from './import'
@@ -22,12 +23,23 @@ type DeviceRow = { id: 'device'; activePersonId: string }
 
 type CardRow = StoredCard & { personId: string }
 
+/** A row already in IndexedDB. `cardId` may be corrupt. */
+type LooseCardRow = { personId: string; cardId: unknown } & Record<string, unknown>
+
+/**
+ * Rows as they were when schema 4 opened the database.
+ * One release only: remove this table in the next schema version after the
+ * release that ships version 4 is on main. Do not drop it in a patch of that release.
+ */
+type RollbackCardRow = { id?: number; personId: string; cardId: unknown } & Record<string, unknown>
+
 type LegacySettingsRow = Settings & { id: string; slow?: boolean; pairId?: string | null; uiLang?: string }
 
 class TravelDB extends Dexie {
   people!: Table<PersonRow, string>
   device!: Table<DeviceRow, string>
   personCards!: Table<CardRow, [string, string]>
+  personCardsV3!: Table<RollbackCardRow, number>
 
   constructor(name: string) {
     super(name)
@@ -74,6 +86,30 @@ class TravelDB extends Dexie {
         if (held.length === 0) return
         await tx.table('personCards').bulkAdd(held.map((card) => ({ ...card, personId })))
       })
+    // Same card index, plus a one-release copy of the pre-migration rows.
+    this.version(4)
+      .stores({
+        people: 'id',
+        device: 'id',
+        personCards: '[personId+cardId], personId',
+        personCardsV3: '++id, personId',
+      })
+      .upgrade(async (tx) => {
+        const rows = (await tx.table('personCards').toArray()) as LooseCardRow[]
+        if (rows.length > 0) {
+          await tx.table('personCardsV3').bulkAdd(rows.map((row) => ({ ...row })))
+        }
+        const byPerson = new Map<string, LooseCardRow[]>()
+        for (const row of rows) {
+          if (typeof row.personId !== 'string') continue
+          const list = byPerson.get(row.personId) ?? []
+          list.push(row)
+          byPerson.set(row.personId, list)
+        }
+        for (const [personId, list] of byPerson) {
+          await healPersonCards(tx.table('personCards'), personId, list)
+        }
+      })
   }
 }
 
@@ -114,10 +150,20 @@ export class DexieProgressRepository implements ProgressRepository {
         repaired += 1
       }
     }
+    const migrated = migrateCardList(cards)
+    if (migrated.changed) {
+      await this.db.transaction('rw', this.db.personCards, async () => {
+        await healPersonCards(
+          this.db.personCards,
+          active.id,
+          cards.map((card) => ({ ...card, personId: active.id })),
+        )
+      })
+    }
     const settings = coerceSettings(active.settings)
     return {
       settings,
-      cards,
+      cards: migrated.cards,
       people: people.map((person) => ({ ...person, settings: coerceSettings(person.settings), level: LEVEL_PLACEHOLDER })),
       activePersonId: active.id,
       repaired,
@@ -132,9 +178,11 @@ export class DexieProgressRepository implements ProgressRepository {
   }
 
   async saveCard(personId: string, card: StoredCard): Promise<void> {
+    const stored = migrateCardList([card]).cards[0]
+    if (!stored) return
     await this.db.transaction('rw', this.db.people, this.db.personCards, async () => {
       if (!(await this.db.people.get(personId))) return
-      await this.db.personCards.put({ ...card, personId })
+      await this.db.personCards.put({ ...stored, personId })
     })
   }
 
@@ -199,8 +247,9 @@ export class DexieProgressRepository implements ProgressRepository {
         if (count >= PERSON_LIMIT) return 'full' as const
         const id = crypto.randomUUID()
         await this.db.people.add({ id, name: clean, level: LEVEL_PLACEHOLDER, settings })
-        if (person.cards.length > 0) {
-          await this.db.personCards.bulkPut(person.cards.map((card) => ({ ...card, personId: id })))
+        const cards = migrateCardList(person.cards).cards
+        if (cards.length > 0) {
+          await this.db.personCards.bulkPut(cards.map((card) => ({ ...card, personId: id })))
         }
         await this.db.device.put({ id: 'device', activePersonId: id })
         return 'ok' as const
@@ -217,9 +266,11 @@ export class DexieProgressRepository implements ProgressRepository {
     return people.map((person) => ({
       name: person.name,
       settings: coerceSettings(person.settings),
-      cards: cards
-        .filter((card) => card.personId === person.id)
-        .map(({ personId: _personId, ...card }) => card),
+      cards: migrateCardList(
+        cards
+          .filter((card) => card.personId === person.id)
+          .map(({ personId: _personId, ...card }) => card),
+      ).cards,
     }))
   }
 
@@ -233,8 +284,9 @@ export class DexieProgressRepository implements ProgressRepository {
         const id = crypto.randomUUID()
         if (!first) first = id
         await this.db.people.add({ id, name: person.name, level: LEVEL_PLACEHOLDER, settings: person.settings })
-        if (person.cards.length > 0) {
-          await this.db.personCards.bulkPut(person.cards.map((card) => ({ ...card, personId: id })))
+        const cards = migrateCardList(person.cards).cards
+        if (cards.length > 0) {
+          await this.db.personCards.bulkPut(cards.map((card) => ({ ...card, personId: id })))
         }
       }
       if (!first) {
@@ -268,9 +320,40 @@ export class DexieProgressRepository implements ProgressRepository {
       if (!(await this.db.people.get(personId))) return
       await this.db.people.update(personId, { settings })
       await this.db.personCards.where('personId').equals(personId).delete()
-      if (cards.length > 0) await this.db.personCards.bulkPut(cards.map((card) => ({ ...card, personId })))
+      const stored = migrateCardList(cards).cards
+      if (stored.length > 0) await this.db.personCards.bulkPut(stored.map((card) => ({ ...card, personId })))
     })
   }
+}
+
+/**
+ * Rewrites direction keys for one person.
+ * Rows this migration does not understand stay in the table.
+ * Only the old string keys that were rewritten or merged are deleted.
+ */
+async function healPersonCards(
+  table: { bulkDelete: (keys: [string, string][]) => Promise<unknown>; bulkPut: (rows: CardRow[]) => Promise<unknown> },
+  personId: string,
+  list: readonly LooseCardRow[],
+): Promise<void> {
+  const migrated = migrateCardList(list)
+  if (!migrated.changed) return
+  const nextIds = new Set(migrated.cards.map((card) => card.cardId).filter((id): id is string => typeof id === 'string'))
+  const keptIds = new Set(migrated.kept.map((card) => card.cardId).filter((id): id is string => typeof id === 'string'))
+  const remove: [string, string][] = []
+  for (const row of list) {
+    if (typeof row.cardId !== 'string') continue
+    if (nextIds.has(row.cardId) || keptIds.has(row.cardId)) continue
+    remove.push([personId, row.cardId])
+  }
+  if (remove.length > 0) await table.bulkDelete(remove)
+  const put: CardRow[] = []
+  for (const card of migrated.cards) {
+    if (typeof card.cardId !== 'string') continue
+    const { personId: _personId, ...fields } = card
+    put.push({ ...(fields as StoredCard), cardId: card.cardId, personId })
+  }
+  if (put.length > 0) await table.bulkPut(put)
 }
 
 function acceptedPeople(people: readonly ImportedPerson[]): ImportedPerson[] {

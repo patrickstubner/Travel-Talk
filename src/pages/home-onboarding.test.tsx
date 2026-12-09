@@ -7,7 +7,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { UI_LANG_ENDONYM } from '../app/labels'
 import { Shell } from '../app/shell'
-import { AppProvider } from '../app/state'
+import { AppProviders } from '../app/providers'
 import { APP_LANGS } from '../domain/direction'
 import { DexieProgressRepository } from '../storage/dexie-repository'
 import { defaultSettings } from '../storage/types'
@@ -28,7 +28,7 @@ function stubNavigator(languages: unknown, language: unknown): void {
 
 function renderHome(): void {
   render(
-    <AppProvider>
+    <AppProviders>
       <MemoryRouter>
         <Routes>
           <Route path="/" element={<Shell />}>
@@ -36,7 +36,7 @@ function renderHome(): void {
           </Route>
         </Routes>
       </MemoryRouter>
-    </AppProvider>,
+    </AppProviders>,
   )
 }
 
@@ -125,7 +125,7 @@ describe('home onboarding', () => {
   it('keeps onboarding across a reload until Continue, and stores the default voices', async () => {
     stubNavigator(['de-CH'], 'de-CH')
     const tree = (
-      <AppProvider>
+      <AppProviders>
         <MemoryRouter>
           <Routes>
             <Route path="/" element={<Shell />}>
@@ -133,7 +133,7 @@ describe('home onboarding', () => {
             </Route>
           </Routes>
         </MemoryRouter>
-      </AppProvider>
+      </AppProviders>
     )
     const first = render(tree)
     await continueAppLanguage('Weiter')
@@ -190,10 +190,11 @@ describe('home onboarding', () => {
     const id = (await repo.load()).activePersonId ?? ''
     await repo.renamePerson(id, 'A')
     const raw = new Dexie('travel-talk')
-    raw.version(3).stores({
+    raw.version(4).stores({
       people: 'id',
       device: 'id',
       personCards: '[personId+cardId], personId',
+      personCardsV3: '++id, personId',
     })
     await raw.table('people').update(id, {
       settings: {

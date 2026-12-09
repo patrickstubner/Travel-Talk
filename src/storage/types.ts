@@ -1,6 +1,7 @@
 import { isLang, type Lang } from '../domain/languages'
 import { legacyDirection } from '../domain/direction'
-import { defaultSettings, isOnboarded, type Settings, type VoiceMap } from '../domain/settings'
+import { isSpeedChoice } from '../domain/profile'
+import { defaultSettings, isOnboarded, type Settings, type TargetPrefs, type VoiceMap } from '../domain/settings'
 import { isSpeedStep, type SpeedChoice } from '../domain/speed'
 import { isBundledVoiceId } from '../domain/voices'
 
@@ -136,6 +137,7 @@ export function coerceSettings(raw: Partial<Settings> & { slow?: boolean; pairId
   const appLang = isLang(raw.appLang) ? raw.appLang : (legacy?.app ?? null)
   let targetLang = isLang(raw.targetLang) ? raw.targetLang : (legacy?.target ?? null)
   if (targetLang === appLang) targetLang = null
+  const storedTargets = cleanPerTarget(raw.perTarget)
   return {
     appLang,
     targetLang,
@@ -159,7 +161,32 @@ export function coerceSettings(raw: Partial<Settings> & { slow?: boolean; pairId
     ...(isSpeedStep(raw.wordSpeed) ? { wordSpeed: raw.wordSpeed } : {}),
     ...(raw.onboarded === true ? { onboarded: true } : {}),
     ...(raw.onboarded === false ? { onboarded: false } : {}),
+    ...(raw.appLangSource === 'detected' || raw.appLangSource === 'manual'
+      ? { appLangSource: raw.appLangSource }
+      : appLang
+        ? { appLangSource: 'manual' as const }
+        : {}),
+    ...(storedTargets ? { perTarget: storedTargets } : {}),
   }
+}
+
+function cleanPerTarget(value: unknown): Settings['perTarget'] | undefined {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const perTarget: Partial<Record<Lang, TargetPrefs>> = {}
+  for (const [key, entry] of Object.entries(value)) {
+    if (!isLang(key) || entry == null || typeof entry !== 'object' || Array.isArray(entry)) continue
+    const raw = entry as Partial<TargetPrefs>
+    if (!isSpeedChoice(raw.speed)) continue
+    const voice = typeof raw.voice === 'string' && VOICE_ID.test(raw.voice) && isBundledVoiceId(key, raw.voice) ? raw.voice : undefined
+    perTarget[key] = {
+      speed: raw.speed,
+      ...(isSpeedStep(raw.learnTempo) ? { learnTempo: raw.learnTempo } : {}),
+      ...(isSpeedStep(raw.wordSpeed) ? { wordSpeed: raw.wordSpeed } : {}),
+      ...(voice ? { voice } : {}),
+      ...(key === 'vi' && (raw.region === 'south' || raw.region === 'north') ? { region: raw.region } : {}),
+    }
+  }
+  return Object.keys(perTarget).length > 0 ? perTarget : undefined
 }
 
 function cleanMoreTargets(value: unknown, appLang: Lang | null, targetLang: Lang | null): Lang[] {

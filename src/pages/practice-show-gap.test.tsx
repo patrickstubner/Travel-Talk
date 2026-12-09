@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
-import { useEffect, type ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadAlignment } from '../audio/align'
-import { AppProvider, useApp } from '../app/state'
+import { AppProviders, useSaveSettings, useSettings } from '../app/providers'
+import { seedActiveSettings } from '../test/seed-learner'
 import { seedPassedWords } from '../test-words'
 import { PracticePage } from './Practice'
 import { ShowPage } from './Show'
@@ -24,26 +24,19 @@ vi.mock('../audio/align', async () => {
   return { ...actual, loadAlignment: vi.fn(async () => [{ start: 0.2, end: 0.5 }]) }
 })
 
-function Ready({ children }: { children: ReactNode }) {
-  const { snapshot, saveSettings } = useApp()
-  useEffect(() => {
-    if (snapshot && (snapshot.settings.appLang !== 'de' || snapshot.settings.targetLang !== 'vi')) {
-      void saveSettings({ ...snapshot.settings, appLang: 'de', targetLang: 'vi' })
-    }
-  }, [snapshot, saveSettings])
-  if (snapshot?.settings.appLang !== 'de' || snapshot?.settings.targetLang !== 'vi') return null
+function SetTempo() {
+  const settings = useSettings()
+  const saveSettings = useSaveSettings()
   return (
-    <>
-      <button type="button" onClick={() => void saveSettings({ ...snapshot.settings, speed: 1 })}>
-        Tempo 100
-      </button>
-      {children}
-    </>
+    <button type="button" onClick={() => void saveSettings({ ...settings, speed: 1 })}>
+      Tempo 100
+    </button>
   )
 }
 
 beforeEach(async () => {
   freshIndexedDb()
+  await seedActiveSettings()
   await seedPassedWords()
   vi.mocked(loadAlignment).mockClear()
 })
@@ -55,15 +48,14 @@ afterEach(() => {
 describe('remembered file', () => {
   it('keeps the show timings of the file that already started', async () => {
     render(
-      <AppProvider>
-        <Ready>
+      <AppProviders>
+        <SetTempo />
           <MemoryRouter initialEntries={['/show/emergency.help']}>
             <Routes>
               <Route path="/show/:conceptId" element={<ShowPage />} />
             </Routes>
           </MemoryRouter>
-        </Ready>
-      </AppProvider>,
+      </AppProviders>,
     )
     expect(await screen.findByText('Tempo 70 %')).toBeTruthy()
     await waitFor(() => expect(String(vi.mocked(loadAlignment).mock.calls.at(-1)?.[0])).toMatch(/\.r70\.m4a$/))
@@ -76,15 +68,14 @@ describe('remembered file', () => {
 
   it('keeps the practice timings of the file that already started', async () => {
     render(
-      <AppProvider>
-        <Ready>
+      <AppProviders>
+        <SetTempo />
           <MemoryRouter initialEntries={['/practice']}>
             <Routes>
               <Route path="/practice" element={<PracticePage />} />
             </Routes>
           </MemoryRouter>
-        </Ready>
-      </AppProvider>,
+      </AppProviders>,
     )
     expect(await screen.findByRole('button', { name: 'Läuft' })).toBeTruthy()
     await waitFor(() => expect(String(vi.mocked(loadAlignment).mock.calls.at(-1)?.[0])).toMatch(/\.r70\.m4a$/))
@@ -97,15 +88,14 @@ describe('remembered file', () => {
 describe('N15c-01', () => {
   it('keeps the written slot next to the spoken line in show mode', async () => {
     render(
-      <AppProvider>
-        <Ready>
+      <AppProviders>
+        <SetTempo />
           <MemoryRouter initialEntries={['/show/meet.name']}>
             <Routes>
               <Route path="/show/:conceptId" element={<ShowPage />} />
             </Routes>
           </MemoryRouter>
-        </Ready>
-      </AppProvider>,
+      </AppProviders>,
     )
     expect((await screen.findByTestId('placeholder-line')).textContent).toContain('[tên]')
     expect(screen.getByTestId('karaoke')).toBeTruthy()
@@ -113,15 +103,14 @@ describe('N15c-01', () => {
 
   it('keeps the spoken line next to the words once the keywords are known', async () => {
     render(
-      <AppProvider>
-        <Ready>
+      <AppProviders>
+        <SetTempo />
           <MemoryRouter initialEntries={['/practice?kind=new']}>
             <Routes>
               <Route path="/practice" element={<PracticePage />} />
             </Routes>
           </MemoryRouter>
-        </Ready>
-      </AppProvider>,
+      </AppProviders>,
     )
     expect(await screen.findByTestId('karaoke')).toBeTruthy()
     expect(screen.queryByTestId('practice-word')).toBeNull()

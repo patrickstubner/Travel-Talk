@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
-import { useEffect, type ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadAlignment } from '../audio/align'
-import { AppProvider, useApp } from '../app/state'
+import { AppProviders } from '../app/providers'
+import { seedActiveSettings } from '../test/seed-learner'
 import { PhrasePage } from './Phrase'
 
 vi.mock('../audio/player', () => ({
@@ -23,19 +23,9 @@ vi.mock('../audio/align', async () => {
   }
 })
 
-function ReadyPhrase({ children }: { children: ReactNode }) {
-  const { snapshot, saveSettings } = useApp()
-  useEffect(() => {
-    if (snapshot && (snapshot.settings.appLang !== 'de' || snapshot.settings.targetLang !== 'vi')) {
-      void saveSettings({ ...snapshot.settings, appLang: 'de', targetLang: 'vi' })
-    }
-  }, [snapshot, saveSettings])
-  if (snapshot?.settings.appLang !== 'de' || snapshot?.settings.targetLang !== 'vi') return null
-  return children
-}
-
-beforeEach(() => {
+beforeEach(async () => {
   freshIndexedDb()
+  await seedActiveSettings()
   vi.mocked(loadAlignment).mockClear()
 })
 
@@ -46,15 +36,13 @@ afterEach(() => {
 describe('phrase alignment', () => {
   it('loads the timings of the file that is playing', async () => {
     render(
-      <AppProvider>
-        <ReadyPhrase>
+      <AppProviders>
           <MemoryRouter initialEntries={['/phrase/emergency.help']}>
             <Routes>
               <Route path="/phrase/:conceptId" element={<PhrasePage />} />
             </Routes>
           </MemoryRouter>
-        </ReadyPhrase>
-      </AppProvider>,
+      </AppProviders>,
     )
     expect((await screen.findByTestId('speed-now')).textContent).toBe('Tempo 70 %')
     await waitFor(() => {
@@ -71,15 +59,13 @@ describe('phrase alignment', () => {
 
   it('keeps the timings of the file that already started', async () => {
     render(
-      <AppProvider>
-        <ReadyPhrase>
+      <AppProviders>
           <MemoryRouter initialEntries={['/phrase/emergency.help']}>
             <Routes>
               <Route path="/phrase/:conceptId" element={<PhrasePage />} />
             </Routes>
           </MemoryRouter>
-        </ReadyPhrase>
-      </AppProvider>,
+      </AppProviders>,
     )
     expect((await screen.findByTestId('speed-now')).textContent).toBe('Tempo 70 %')
     await waitFor(() => {

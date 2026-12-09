@@ -7,7 +7,7 @@ import { linksFor } from '../content/word-links'
 import { melodyReferenceVoices } from '../domain/voices'
 import { storedLearnTempo, tempoFile, type SpeedStep } from '../domain/speed'
 import { wordTempo } from '../audio/word-tempo'
-import { useApp } from '../app/state'
+import { useCards, useCatalog, useProfiles, useSaveCard, useSaveSettings } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
 import type { ExplainPart } from '../audio/explain'
 import { fixedPart, lineContext } from '../hooks/explain-parts'
@@ -53,7 +53,11 @@ function kindFrom(value: string | null): SessionKind {
 }
 
 export function PracticePage() {
-  const { catalog, snapshot, saveCard, saveSettings } = useApp()
+  const catalog = useCatalog()
+  const cards = useCards()
+  const saveCard = useSaveCard()
+  const saveSettings = useSaveSettings()
+  const { activePersonId, ready } = useProfiles()
   const settings = useSettings()
   const copy = useCopy()
   const [params] = useSearchParams()
@@ -76,12 +80,12 @@ export function PracticePage() {
   const mic = useRepeatTake({ clearOnHide: true })
 
   useEffect(() => {
-    if (!catalog || !snapshot || !direction || !settings.appLang || !settings.targetLang) return
-    const personId = snapshot.activePersonId ?? ''
+    if (!catalog || !ready || !direction || !settings.appLang || !settings.targetLang) return
+    const personId = activePersonId
     const key = `${personId}:${direction}:${kind}:${run}`
     if (readyFor === key) return
     const usable = usableConcepts(orderedConcepts(catalog), settings.appLang, settings.targetLang, settings.viRegion)
-    const plan = buildDay(usable, snapshot.cards, direction, new Date(), kind, settings.skipWords === true)
+    const plan = buildDay(usable, cards, direction, new Date(), kind, settings.skipWords === true)
     sentenceSlots.current = plan.sentenceSlots
     setQueue(plan.items)
     setIndex(0)
@@ -93,7 +97,7 @@ export function PracticePage() {
     setReadyFor(key)
     // `mic` is a fresh object each render. `reset` only drops a take when the plan is rebuilt.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalog, direction, kind, readyFor, run, settings.appLang, settings.skipWords, settings.targetLang, settings.viRegion, snapshot])
+  }, [activePersonId, cards, catalog, direction, kind, ready, readyFor, run, settings.appLang, settings.skipWords, settings.targetLang, settings.viRegion])
 
   const item = queue[index]
   const steps: LearnStep[] = item ? (item.kind === 'word' ? wordSteps(item.isNew) : stepsFor(item.isNew)) : []
@@ -185,13 +189,13 @@ export function PracticePage() {
     setAnswered(false)
   }, [catalog, concept, step])
 
-  if (!catalog || !snapshot) return null
+  if (!catalog || !ready) return null
   if (!direction || !settings.appLang || !settings.targetLang) return <p>{copy.needPair}</p>
 
   const app = settings.appLang
   const targetLang = settings.targetLang
   const activeDirection = direction
-  const study = <StudyProgress cards={snapshot.cards} copy={copy} variant="compact" lang={app} />
+  const study = <StudyProgress cards={cards} copy={copy} variant="compact" lang={app} />
 
   function goNext(): void {
     mic.reset()
@@ -211,11 +215,11 @@ export function PracticePage() {
   }
 
   function skipWordBlock(): void {
-    if (!catalog || !snapshot) return
+    if (!catalog || !ready) return
     playback.stop()
     mic.reset()
     const usable = usableConcepts(orderedConcepts(catalog), app, targetLang, settings.viRegion)
-    const plan = buildDay(usable, snapshot.cards, activeDirection, new Date(), kind, true)
+    const plan = buildDay(usable, cards, activeDirection, new Date(), kind, true)
     sentenceSlots.current = plan.sentenceSlots
     const done = queue.slice(0, index)
     const seen = new Set(done.map((entry) => `${entry.kind}:${entry.id}`))
@@ -247,10 +251,10 @@ export function PracticePage() {
   async function rate(grade: Grade): Promise<void> {
     if (!concept) return
     const cardId = cardIdFor(activeDirection, concept.id)
-    const stored = snapshot?.cards.find((card) => card.cardId === cardId)
+    const stored = cards.find((card) => card.cardId === cardId)
     const now = new Date()
     const card = stored ? fromStored(stored) : emptyCard(now)
-    const next = reviewCard(card, grade, now, snapshot?.settings.retention ?? 0.9, false)
+    const next = reviewCard(card, grade, now, settings.retention ?? 0.9, false)
     await saveCard(toStored(cardId, next))
     goNext()
   }
@@ -286,8 +290,8 @@ export function PracticePage() {
     const sound = wordSound(word, targetLang, app, settings.viRegion)
     const currentWord = word
     const book = catalog
-    const cardsNow = snapshot.cards
-    const retention = snapshot.settings.retention ?? 0.9
+    const cardsNow = cards
+    const retention = settings.retention ?? 0.9
     async function gradeWord(correct: boolean): Promise<void> {
       if (!item || !book) return
       const review = !item.isNew && correct
@@ -422,9 +426,9 @@ export function PracticePage() {
                 type="button"
                 onClick={() => {
                   const cardId = cardIdFor(activeDirection, item.id)
-                  const stored = snapshot.cards.find((card) => card.cardId === cardId)
+                  const stored = cards.find((card) => card.cardId === cardId)
                   const now = new Date()
-                  const next = toStored(cardId, reviewCard(stored ? fromStored(stored) : emptyCard(now), grade, now, snapshot.settings.retention ?? 0.9, false))
+                  const next = toStored(cardId, reviewCard(stored ? fromStored(stored) : emptyCard(now), grade, now, settings.retention ?? 0.9, false))
                   void saveCard(next).then(() => goNext())
                 }}
               >
@@ -478,7 +482,7 @@ export function PracticePage() {
       template={target.text}
     />
   ) : null
-  const stored = snapshot.cards.find((card) => card.cardId === cardIdFor(activeDirection, concept.id))
+  const stored = cards.find((card) => card.cardId === cardIdFor(activeDirection, concept.id))
   const now = new Date()
   const dues = step === 'recall' && answered ? previewDue(stored ? fromStored(stored) : emptyCard(now), now, settings.retention) : null
 

@@ -3,18 +3,19 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import type { Lang } from '../../content/phrase'
 import { AppLanguageScreen } from '../components/AppLanguageScreen'
 import { TopBar } from '../components/TopBar'
-import { isOnboarded } from '../storage/types'
+import { dirOf } from '../domain/languages'
+import { isOnboarded } from '../domain/settings'
 import { readNavigatorUiLang } from './initial-ui-lang'
 import { htmlLang } from './labels'
-import { useApp } from './state'
+import { useCatalogStatus, useProfiles, useSaveSettings } from './providers'
 import { UiLangOverride, useCopy, useInterfaceLang, useSettings } from './use-copy'
 
 export function Shell() {
-  const { snapshot } = useApp()
+  const { activePersonId, ready } = useProfiles()
   const settings = useSettings()
-  const personId = snapshot?.activePersonId
+  const personId = ready ? activePersonId : undefined
   const [picked, setPicked] = useState<{ personId: string; lang: Lang } | null>(null)
-  const needsAppLanguage = Boolean(snapshot && personId) && !isOnboarded(settings) && settings.appLang == null
+  const needsAppLanguage = Boolean(ready && personId) && !isOnboarded(settings) && settings.appLang == null
   const browserLang = readNavigatorUiLang(typeof navigator === 'undefined' ? undefined : navigator)
   const draftLang = picked && personId && picked.personId === personId ? picked.lang : browserLang
   return (
@@ -22,6 +23,7 @@ export function Shell() {
       <ShellFrame
         needsAppLanguage={needsAppLanguage}
         draftLang={draftLang}
+        browserLang={browserLang}
         onDraftLang={(lang) => {
           if (!personId) return
           setPicked({ personId, lang })
@@ -34,23 +36,28 @@ export function Shell() {
 function ShellFrame({
   needsAppLanguage,
   draftLang,
+  browserLang,
   onDraftLang,
 }: {
   needsAppLanguage: boolean
   draftLang: Lang
+  browserLang: Lang
   onDraftLang: (lang: Lang) => void
 }) {
-  const { catalogOk, snapshot, storageError, saveSettings } = useApp()
+  const { ok: catalogOk } = useCatalogStatus()
+  const { people, activePersonId, storageError, ready } = useProfiles()
+  const saveSettings = useSaveSettings()
   const settings = useSettings()
   const copy = useCopy()
   const ui = useInterfaceLang()
   const location = useLocation()
   const showMode = location.pathname.startsWith('/show')
-  const active = snapshot?.people?.find((person) => person.id === snapshot.activePersonId)
+  const active = people.find((person) => person.id === activePersonId)
   const needsName = Boolean(active && active.name === '') && !needsAppLanguage
 
   useEffect(() => {
     document.documentElement.lang = htmlLang(ui)
+    document.documentElement.dir = dirOf(ui)
   }, [ui])
 
   if (!catalogOk) {
@@ -67,7 +74,7 @@ function ShellFrame({
       </p>
     )
   }
-  if (!snapshot || !active) return <p className="banner">{copy.loading}</p>
+  if (!ready || !active) return <p className="banner">{copy.loading}</p>
 
   return (
     <div className={showMode ? 'app show-mode' : 'app'}>
@@ -94,7 +101,11 @@ function ShellFrame({
               lang={draftLang}
               onSelect={onDraftLang}
               onContinue={() => {
-                void saveSettings({ ...settings, appLang: draftLang })
+                void saveSettings({
+                  ...settings,
+                  appLang: draftLang,
+                  appLangSource: draftLang === browserLang ? 'detected' : 'manual',
+                })
               }}
             />
           ) : needsName ? (
@@ -102,7 +113,7 @@ function ShellFrame({
               {copy.personNameHint}
             </p>
           ) : (
-            <Outlet key={snapshot.activePersonId} />
+            <Outlet key={activePersonId} />
           )}
         </main>
       </div>

@@ -1,6 +1,7 @@
 import type { Concept, Lang } from '../../content/phrase'
 import { pickRealization } from '../content/resolve'
 import { directionId } from '../domain/direction'
+import { canonicalCardId, cardBelongs } from '../domain/profile'
 import type { Catalog } from '../domain/schema'
 import type { StoredCard } from '../storage/types'
 
@@ -12,8 +13,9 @@ export type SessionKind = 'mix' | 'review' | 'new'
 export type SessionItem = { id: string; isNew: boolean }
 export type LearnStep = 'slow' | 'normal' | 'repeat' | 'understand' | 'recall' | 'rate' | 'word'
 
+/** Progress key for one concept. A direction (`de-vi`) is stored under its target (`vi`). */
 export function cardIdFor(direction: string, conceptId: string): string {
-  return `${direction}:${conceptId}`
+  return canonicalCardId(`${direction}:${conceptId}`) ?? `${direction}:${conceptId}`
 }
 
 export function dayKey(date: Date): string {
@@ -84,7 +86,11 @@ export function orderedConcepts(catalog: Catalog): Concept[] {
 function cardsFor(cards: readonly StoredCard[], direction: string): Map<string, StoredCard> {
   const map = new Map<string, StoredCard>()
   for (const card of cards) {
-    if (card.cardId.startsWith(`${direction}:`)) map.set(card.cardId, card)
+    const split = card.cardId.indexOf(':')
+    if (split < 1) continue
+    const conceptId = card.cardId.slice(split + 1)
+    if (!cardBelongs(card.cardId, direction, conceptId)) continue
+    map.set(cardIdFor(direction, conceptId), card)
   }
   return map
 }

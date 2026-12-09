@@ -252,6 +252,7 @@ export type Dictionary = {
   targetLangTitle: string
   targetLangHint: string
   targetLangBody: string
+  addLanguage: string
   sameLangHint: string
   notSelected: string
   scriptTitle: string
@@ -649,6 +650,7 @@ export const de: Dictionary = {
   targetLangTitle: 'Sprache, die du lernen willst',
   targetLangHint: 'Die Sprache, die du lernen willst, steht oben in der Mitte. Das ist nicht deine Sprache. Hier bleibt die Stimme.',
   targetLangBody: 'Die Sprache, die du lernen willst. Das ist nicht die Sprache der Seiten.',
+  addLanguage: '+ Sprache hinzufügen',
   sameLangHint: 'Das ist dieselbe Sprache. Wähl eine andere.',
   notSelected: 'nicht gewählt',
   scriptTitle: 'Schrift und Wörter',
@@ -1042,6 +1044,7 @@ export const en: Dictionary = {
   targetLangTitle: 'Language you want to learn',
   targetLangHint: 'The language you want to learn is at the top. It is not your language. The voice stays here.',
   targetLangBody: 'The language you want to learn. It is not the language of the screens.',
+  addLanguage: '+ Add a language',
   sameLangHint: 'That is the same language. Choose another one.',
   notSelected: 'not selected',
   scriptTitle: 'Script and words',
@@ -1438,6 +1441,7 @@ export const pt: Dictionary = {
   targetLangTitle: 'Língua que você quer aprender',
   targetLangHint: 'A língua que você quer aprender fica em cima. Não é a sua língua. A voz fica aqui.',
   targetLangBody: 'A língua que você quer aprender. Não é a língua das telas.',
+  addLanguage: '+ Adicionar língua',
   sameLangHint: 'É a mesma língua. Escolha outra.',
   notSelected: 'não escolhida',
   scriptTitle: 'Escrita e palavras',
@@ -1828,6 +1832,7 @@ export const vi: Dictionary = {
   targetLangTitle: 'Ngôn ngữ bạn muốn học',
   targetLangHint: 'Ngôn ngữ bạn muốn học ở trên. Đây không phải ngôn ngữ của bạn. Giọng nói ở đây.',
   targetLangBody: 'Ngôn ngữ bạn muốn học. Đây không phải ngôn ngữ của màn hình.',
+  addLanguage: '+ Thêm ngôn ngữ',
   sameLangHint: 'Đây là cùng một ngôn ngữ. Hãy chọn ngôn ngữ khác.',
   notSelected: 'chưa chọn',
   scriptTitle: 'Chữ và từ',

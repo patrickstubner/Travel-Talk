@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { stopClip } from '../audio/player'
 import { Shell } from '../app/shell'
-import { AppProvider } from '../app/state'
+import { AppProviders } from '../app/providers'
 import { DexieProgressRepository } from '../storage/dexie-repository'
 import { defaultSettings, type StoredCard } from '../storage/types'
 import { PracticePage } from './Practice'
@@ -68,7 +68,7 @@ describe('switching person', () => {
   it('drops the review session and stops audio', async () => {
     await twoPeople()
     render(
-      <AppProvider>
+      <AppProviders>
         <MemoryRouter initialEntries={['/practice?kind=review']}>
           <Routes>
             <Route path="/" element={<Shell />}>
@@ -76,7 +76,7 @@ describe('switching person', () => {
             </Route>
           </Routes>
         </MemoryRouter>
-      </AppProvider>,
+      </AppProviders>,
     )
     expect(await screen.findByRole('button', { name: 'Hilfe!' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Wer lernt?: A' }))
@@ -89,7 +89,7 @@ describe('switching person', () => {
   it('closes the import dialog and clears the note checkbox', async () => {
     await twoPeople()
     render(
-      <AppProvider>
+      <AppProviders>
         <MemoryRouter initialEntries={['/settings']}>
           <Routes>
             <Route path="/" element={<Shell />}>
@@ -97,7 +97,7 @@ describe('switching person', () => {
             </Route>
           </Routes>
         </MemoryRouter>
-      </AppProvider>,
+      </AppProviders>,
     )
     const note = await screen.findByRole('checkbox', { name: 'Notiz mitexportieren' })
     fireEvent.click(note)

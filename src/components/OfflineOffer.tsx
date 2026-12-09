@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { voiceProgress } from '../audio/offline'
 import { selectedVoice, voicesFor, voicesKeptByOthers } from '../audio/voices'
 import { LANG_LABEL } from '../app/labels'
-import { useApp } from '../app/state'
+import { useProfiles, useSaveSettings } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
 import { VoiceOfflineButton } from './VoiceOffline'
 
 /** Offers the previous voice when it is already on the device. */
 export function OfflineOffer() {
-  const { snapshot, saveSettings } = useApp()
+  const { people, activePersonId, ready } = useProfiles()
+  const saveSettings = useSaveSettings()
   const settings = useSettings()
   const copy = useCopy()
   const lang = settings.targetLang
@@ -34,9 +35,9 @@ export function OfflineOffer() {
       live = false
     }
   }, [lang, current])
-  if (!snapshot || !lang || !current) return null
+  if (!ready || !lang || !current) return null
   const ui = settings.appLang ?? 'de'
-  const retainIds = voicesKeptByOthers(snapshot.people ?? [], snapshot.activePersonId, lang)
+  const retainIds = voicesKeptByOthers(people, activePersonId, lang)
   return (
     <section className="stack" aria-label={copy.offlineLoad}>
       <p className="hint">{LANG_LABEL[lang][ui]}</p>

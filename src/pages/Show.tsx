@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { conceptsForSituation, resolvePlayback } from '../content/resolve'
 import { directionId } from '../domain/direction'
 import { speedPercent } from '../domain/speed'
-import { useApp } from '../app/state'
+import { useCards, useCatalog } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
 import { fixedPart } from '../hooks/explain-parts'
 import { usePhrasePlayback } from '../hooks/use-phrase-playback'
@@ -16,7 +16,8 @@ import { cardIdFor } from '../srs/session'
 
 export function ShowPage() {
   const { conceptId } = useParams()
-  const { catalog, snapshot } = useApp()
+  const catalog = useCatalog()
+  const cards = useCards()
   const settings = useSettings()
   const copy = useCopy()
   const prefs = usePlaybackPrefs()
@@ -35,7 +36,7 @@ export function ShowPage() {
   const initial = Math.max(0, list.findIndex((item) => item.id === conceptId))
   const [index, setIndex] = useState(initial)
   const concept = list[index] ?? list[0]
-  const stored = direction && concept ? snapshot?.cards.find((card) => card.cardId === cardIdFor(direction, concept.id)) : undefined
+  const stored = direction && concept ? cards.find((card) => card.cardId === cardIdFor(direction, concept.id)) : undefined
   const playback = usePhrasePlayback(concept, { card: stored })
   const target = concept && targetLang ? resolvePlayback(concept, targetLang, settings.viRegion, prefs.tags(targetLang)) : undefined
   const source = concept && app ? resolvePlayback(concept, app, settings.viRegion, prefs.tags(app)) : undefined

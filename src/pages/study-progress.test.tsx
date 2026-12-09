@@ -1,29 +1,18 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
-import { useEffect, type ReactNode } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { State } from 'ts-fsrs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { WORDS } from '../../content/words'
-import { AppProvider, useApp } from '../app/state'
+import { AppProviders } from '../app/providers'
+import { seedActiveSettings } from '../test/seed-learner'
 import { DexieProgressRepository } from '../storage/dexie-repository'
 import { defaultSettings, type StoredCard } from '../storage/types'
 import { seedPassedWords } from '../test-words'
 import { HomePage } from './Home'
 import { PracticePage } from './Practice'
-
-function Ready({ children }: { children: ReactNode }) {
-  const { snapshot, saveSettings } = useApp()
-  useEffect(() => {
-    if (snapshot && (snapshot.settings.appLang !== 'de' || snapshot.settings.targetLang !== 'vi')) {
-      void saveSettings({ ...snapshot.settings, appLang: 'de', targetLang: 'vi', voiceHintSeen: true })
-    }
-  }, [snapshot, saveSettings])
-  if (snapshot?.settings.appLang !== 'de' || snapshot?.settings.targetLang !== 'vi') return null
-  return children
-}
 
 function card(cardId: string, at: Date, state: number, elapsed: number): StoredCard {
   return {
@@ -41,8 +30,9 @@ function card(cardId: string, at: Date, state: number, elapsed: number): StoredC
   }
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   freshIndexedDb()
+  await seedActiveSettings({ voiceHintSeen: true })
 })
 
 afterEach(() => {
@@ -53,15 +43,13 @@ describe('study progress on the pages', () => {
   it('shows the compact bars on the learn page for this person', async () => {
     await seedPassedWords()
     render(
-      <AppProvider>
-        <Ready>
+      <AppProviders>
           <MemoryRouter initialEntries={['/practice']}>
             <Routes>
               <Route path="/practice" element={<PracticePage />} />
             </Routes>
           </MemoryRouter>
-        </Ready>
-      </AppProvider>,
+      </AppProviders>,
     )
     expect(await screen.findByRole('button', { name: 'Weiter' })).toBeTruthy()
     const view = screen.getByTestId('study-progress')
@@ -81,11 +69,11 @@ describe('study progress on the pages', () => {
     await repo.saveCard(personId, card('de-vi:meet.hello', today, State.Review, 3))
     await repo.saveCard(personId, card('de-vi:w.water', today, State.Learning, 0))
     render(
-      <AppProvider>
+      <AppProviders>
         <MemoryRouter>
           <HomePage />
         </MemoryRouter>
-      </AppProvider>,
+      </AppProviders>,
     )
     const view = await screen.findByTestId('study-progress')
     expect(view.getAttribute('data-variant')).toBe('full')

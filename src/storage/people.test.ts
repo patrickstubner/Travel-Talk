@@ -56,7 +56,7 @@ describe('people on one device', () => {
     expect(loaded.settings.targetLang).toBe('vi')
     expect(loaded.settings.personalNote).toBe('Nur lokal')
     expect(loaded.settings.voices?.vi).toBe('vais1000')
-    expect(loaded.cards.map((item) => item.cardId)).toEqual(['de-vi:emergency.water'])
+    expect(loaded.cards.map((item) => item.cardId)).toEqual(['vi:emergency.water'])
   })
 
   it('keeps each person progress separate and stops at ten people', async () => {
@@ -81,7 +81,7 @@ describe('people on one device', () => {
     await repo.switchPerson(firstId)
     const back = await repo.load()
     expect(back.settings.voices?.vi).toBe('vivos-22')
-    expect(back.cards.map((item) => item.cardId)).toEqual(['de-vi:emergency.water'])
+    expect(back.cards.map((item) => item.cardId)).toEqual(['vi:emergency.water'])
     await repo.replaceAll(firstId, { settings: learning('de', 'vi'), cards: [] })
     const cleared = await repo.load()
     expect(cleared.cards).toEqual([])
@@ -100,7 +100,7 @@ describe('people on one device', () => {
     await repo.deletePerson(personB?.id ?? '')
     const left = await repo.load()
     expect(left.people?.map((person) => person.name)).toEqual(['A'])
-    expect(left.cards.map((item) => item.cardId)).toEqual(['de-vi:emergency.water'])
+    expect(left.cards.map((item) => item.cardId)).toEqual(['vi:emergency.water'])
     await repo.deletePerson(firstId)
     const fresh = await repo.load()
     expect(fresh.people).toHaveLength(1)
@@ -136,9 +136,9 @@ describe('people on one device', () => {
     expect(added).toBe('ok')
     const three = await repo.load()
     expect(three.people?.map((person) => person.name).sort()).toEqual(['A', 'B', 'C'])
-    expect(three.cards.map((item) => item.cardId)).toEqual(['pt-en:meet.hello'])
+    expect(three.cards.map((item) => item.cardId)).toEqual(['en:meet.hello'])
     await repo.switchPerson(firstId)
-    expect((await repo.load()).cards.map((item) => item.cardId)).toEqual(['de-en:meet.hello'])
+    expect((await repo.load()).cards.map((item) => item.cardId)).toEqual(['en:meet.hello'])
     const packed = toExport(await repo.load(), new Date('2026-10-11T00:00:00.000Z'), false, {
       scope: 'all',
       people: [
@@ -152,7 +152,7 @@ describe('people on one device', () => {
     await repo.importAll(everyone.people)
     const replaced = await repo.load()
     expect(replaced.people?.map((person) => person.name).sort()).toEqual(['A', 'B'])
-    expect(replaced.cards.map((item) => item.cardId)).toEqual(['de-vi:emergency.water'])
+    expect(replaced.cards.map((item) => item.cardId)).toEqual(['vi:emergency.water'])
     expect(JSON.parse(packed).people[0].level).toBe(0)
   })
 
@@ -178,7 +178,7 @@ describe('people on one device', () => {
     const id = first.activePersonId ?? ''
     await repo.switchPerson('missing')
     const raw = new Dexie(name)
-    raw.version(3).stores({ people: 'id', device: 'id', personCards: '[personId+cardId], personId' })
+    raw.version(4).stores({ people: 'id', device: 'id', personCards: '[personId+cardId], personId', personCardsV3: '++id, personId' })
     const device = await raw.table('device').get('device')
     expect(device?.activePersonId).toBe(id)
     expect(await raw.table('people').count()).toBe(1)
@@ -258,7 +258,7 @@ describe('people on one device', () => {
     await repo.saveSettings(id, learning('de', 'vi'))
     await repo.replaceAll(id, { settings: learning('de', 'en'), cards: [card('de-en:meet.hello')] })
     const raw = new Dexie(name)
-    raw.version(3).stores({ people: 'id', device: 'id', personCards: '[personId+cardId], personId' })
+    raw.version(4).stores({ people: 'id', device: 'id', personCards: '[personId+cardId], personId', personCardsV3: '++id, personId' })
     const rows = await raw.table('personCards').toArray()
     raw.close()
     expect(rows.some((row: { personId: string }) => row.personId === id)).toBe(false)
@@ -282,7 +282,7 @@ describe('people on one device', () => {
     await repo.switchPerson(firstId)
     const back = await repo.load()
     expect(back.settings.appLang).toBe('pt-BR')
-    expect(back.cards.map((item) => item.cardId)).toEqual(['pt-en:meet.hello'])
+    expect(back.cards.map((item) => item.cardId)).toEqual(['en:meet.hello'])
   })
 
   it('does not go past ten people when two adds run together', async () => {
@@ -308,7 +308,7 @@ describe('people on one device', () => {
     const loaded = await repo.load()
     expect(loaded.people?.find((person) => person.id === firstId)?.name).toBe('A')
     expect(loaded.settings.targetLang).toBe('en')
-    expect(loaded.cards.map((item) => item.cardId)).toEqual(['de-en:meet.hello'])
+    expect(loaded.cards.map((item) => item.cardId)).toEqual(['en:meet.hello'])
   })
 
   it('refuses another person from a file once ten are stored, and import all keeps only ten', async () => {
@@ -330,7 +330,7 @@ describe('people on one device', () => {
     expect(sliced.people).toHaveLength(10)
     expect(sliced.people?.some((person) => person.name === 'P10')).toBe(false)
     expect(sliced.people?.some((person) => person.name === 'P0')).toBe(true)
-    expect(sliced.cards.map((item) => item.cardId)).toEqual(['de-vi:emergency.water'])
+    expect(sliced.cards.map((item) => item.cardId)).toEqual(['vi:emergency.water'])
   })
 
   it('rejects a broken file without showing its content', () => {

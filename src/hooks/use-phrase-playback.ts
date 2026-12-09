@@ -7,7 +7,7 @@ import { playClip, stopClip } from '../audio/player'
 import { stopSlices } from '../audio/slice'
 import { effectiveSpeed, tempoFile, type SpeedStep } from '../audio/speed'
 import { spokenFile } from '../audio/voices'
-import { useApp } from '../app/state'
+import { useCards } from '../app/providers'
 import { useSettings } from '../app/use-copy'
 import { directionId } from '../domain/direction'
 import { cardIdFor } from '../srs/session'
@@ -70,14 +70,14 @@ type PlaybackOptions = {
 }
 
 export function usePhrasePlayback(concept: Concept | undefined, opts?: PlaybackOptions): PhrasePlaybackApi {
-  const { snapshot } = useApp()
+  const cards = useCards()
   const settings = useSettings()
   const app = settings.appLang
   const target = settings.targetLang
   const direction = app && target ? directionId(app, target) : null
   const stored =
     opts?.card ??
-    (direction && concept && snapshot ? snapshot.cards.find((card) => card.cardId === cardIdFor(direction, concept.id)) : undefined)
+    (direction && concept ? cards.find((card) => card.cardId === cardIdFor(direction, concept.id)) : undefined)
   const speed = effectiveSpeed(settings.speed, stored)
   const tags = target ? prefsFromSettings(target, settings) : []
   const variantTags = opts?.variant ? [...tags, opts.variant] : tags

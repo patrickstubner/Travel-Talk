@@ -1,7 +1,8 @@
 import type { Lang } from '../../content/phrase'
 import { spokenCitation, WORDS, wordById, type WordEntry } from '../../content/words'
+import { cardBelongs } from '../domain/profile'
 import type { StoredCard } from '../storage/types'
-import { DAILY_NEW_CAP, cardIdFor, introducedToday, isDueCard, newCardBudget, type SessionKind } from './session'
+import { DAILY_NEW_CAP, introducedToday, isDueCard, newCardBudget, type SessionKind } from './session'
 
 /** A word is a tap. Six fit beside the four new sentences, and both stay under the daily 15. */
 export const WORD_BLOCK = 6
@@ -28,8 +29,7 @@ export function wordPassed(card: StoredCard | undefined): boolean {
 }
 
 function cardFor(cards: readonly StoredCard[], direction: string, id: string): StoredCard | undefined {
-  const cardId = cardIdFor(direction, id)
-  return cards.find((card) => card.cardId === cardId)
+  return cards.find((card) => cardBelongs(card.cardId, direction, id))
 }
 
 /** Due word cards for today. Home uses this so it does not import the word list. */
