@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
-import { DE_ADDRESS, PT_ADDRESS, PT_SPEAKER, VI_ADDRESS, wordIds } from '../content/settings-lists'
+import { useEffect, useState } from 'react'
+import { DE_ADDRESS, PT_ADDRESS, PT_SPEAKER, VI_ADDRESS } from '../content/settings-lists'
 import { AddToHomeScreen } from '../components/AddToHomeScreen'
 import { LanguageChoice } from '../components/LanguageChoice'
 import { interfaceLang } from '../app/labels'
 import type { Lang } from '../domain/languages'
-import { useApp } from '../app/state'
+import { useCards, useCatalog, useProfileTransfer, useProfiles, useSaveSettings } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
 import { publicUrl } from '../public-url'
 import { SpeechModelStore } from '../speech/SpeechModelStore'
@@ -26,7 +26,8 @@ import {
   type ImportedPerson,
   type ProgressSnapshot,
   type Settings,
-} from '../hooks/progress-transfer'
+  useImportConceptIds,
+} from '../hooks/use-progress-file'
 import { useVoicesKeptByOthers } from '../hooks/use-voices-kept'
 
 function cleanNote(value: string): string {
@@ -43,12 +44,16 @@ type PendingImport = {
 }
 
 export function SettingsPage() {
-  const { catalog, snapshot, saveSettings, replaceAll, importPerson, importAll, everyone } = useApp()
+  const catalog = useCatalog()
+  const cards = useCards()
+  const { people, activePersonId, ready } = useProfiles()
+  const { replaceAll, importPerson, importAll, everyone } = useProfileTransfer()
+  const saveSettings = useSaveSettings()
   const settings = useSettings()
   const keptVoices = useVoicesKeptByOthers(settings.targetLang)
   const copy = useCopy()
   const ui = interfaceLang(settings)
-  const conceptIds = useMemo(() => new Set([...(catalog?.concepts.map((concept) => concept.id) ?? []), ...wordIds()]), [catalog])
+  const conceptIds = useImportConceptIds()
   const [importState, setImportState] = useState<'ok' | 'bad' | 'newer' | 'future' | 'reset' | null>(null)
   const [keptDirection, setKeptDirection] = useState(false)
   const [skipped, setSkipped] = useState(0)
@@ -63,8 +68,8 @@ export function SettingsPage() {
     if (!speechModelsInThisRun()) return
     void cachedSpeechModels().then(setSpeechModels)
   }, [])
-  if (!snapshot) return null
-  const current = snapshot
+  if (!ready) return null
+  const current = { settings, cards: [...cards], people, activePersonId }
   const activeName = cleanPersonName(current.people?.find((person) => person.id === current.activePersonId)?.name ?? '')
   const canExport = activeName != null && settings.appLang != null && settings.targetLang != null
   const canExportAll = canExport && (current.people ?? []).every((person) => cleanPersonName(person.name) && person.settings.appLang && person.settings.targetLang)

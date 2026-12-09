@@ -25,8 +25,8 @@ type RepeatTakeOptions = {
   /** Phrase changes this when the sentence changes, which drops the take. */
   resetKey?: string
   /**
-   * Practice drops the take when the tab hides.
-   * Phrase only stops the open microphone and keeps a finished take on screen.
+   * Practice drops the take when the tab hides and revokes its object URL.
+   * Phrase only stops the open microphone. A finished take stays playable.
    */
   clearOnHide?: boolean
 }
@@ -84,14 +84,13 @@ export function useRepeatTake(options?: RepeatTakeOptions): RepeatTakeApi {
     tokenRef.current += 1
     const url = urlRef.current
     const drop = clearOnHideRef.current
-    sessionRef.current?.release(drop ? null : url)
+    // Stop the microphone without revoking a take the page is still showing.
+    sessionRef.current?.release(null)
     sessionRef.current = null
     if (drop) {
       if (url) URL.revokeObjectURL(url)
       urlRef.current = null
       setTake(null)
-    } else if (url) {
-      urlRef.current = null
     }
     stopMine()
     setState((current) => (current === 'recording' || current === 'starting' ? 'idle' : current))
@@ -164,7 +163,11 @@ export function useRepeatTake(options?: RepeatTakeOptions): RepeatTakeApi {
     stopMine()
     const audio = new Audio(url)
     mineRef.current = audio
-    await audio.play()
+    try {
+      await audio.play()
+    } catch {
+      // A revoked URL or a blocked play stays on the device. The button remains.
+    }
   }
 
   return { state, start, stop, take, reset, playBack }

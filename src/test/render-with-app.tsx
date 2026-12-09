@@ -4,7 +4,7 @@ import type { ReactElement } from 'react'
 import { RouterProvider, createMemoryRouter, type RouteObject } from 'react-router-dom'
 import { vi } from 'vitest'
 import { router as hashRouter } from '../app/router'
-import { AppProvider } from '../app/state'
+import { AppProviders } from '../app/providers'
 import type { Catalog } from '../domain/schema'
 import { freshIndexedDb } from '../test-idb'
 import { DexieProgressRepository } from '../storage/dexie-repository'
@@ -23,15 +23,12 @@ export type RenderWithAppOptions = {
   route?: string
   /** Default: the real hash-router routes, driven by a memory router. */
   routes?: RouteObject[]
-  /**
-   * Accepted so the call shape matches the plan.
-   * AppProvider still constructs Dexie itself, so a custom repository cannot be installed until R4.
-   */
+  /** Default: a memory repository seeded with `people`. Pass Dexie to test IndexedDB. */
   repository?: ProgressRepository
   /** People written into IndexedDB before the provider loads. Default: one onboarded learner. */
   people?: Array<{ name: string; settings?: Partial<Settings>; cards?: StoredCard[] }>
-  /** Accepted for the plan. The provider loads the real catalog until R4. */
-  catalog?: Catalog
+  /** Omit to load the real catalog. `null` renders the catalog-failed state. */
+  catalog?: Catalog | null
   /** Recorder returned to the test. Playback is wired only when the test mocks `audio/player`. */
   audio?: AudioFake
   /** Accepted for the plan. The repeat hook does not take an analyzer yet (R3). */
@@ -84,14 +81,14 @@ const user: TestUser = {
 }
 
 async function seedPeople(
+  repository: ProgressRepository,
   people: Array<{ name: string; settings?: Partial<Settings>; cards?: StoredCard[] }>,
-): Promise<DexieProgressRepository> {
-  const repository = new DexieProgressRepository('travel-talk')
-  if (people.length === 0) return repository
+): Promise<void> {
+  if (people.length === 0) return
   const loaded = await repository.load()
   const firstId = loaded.activePersonId ?? ''
   const first = people[0]
-  if (!first || !firstId) return repository
+  if (!first || !firstId) return
   if (first.name) await repository.renamePerson(firstId, first.name)
   if (first.settings) await repository.saveSettings(firstId, { ...defaultSettings, ...first.settings })
   for (const item of first.cards ?? []) await repository.saveCard(firstId, item)
@@ -103,28 +100,28 @@ async function seedPeople(
     for (const item of extra.cards ?? []) await repository.saveCard(activeId, item)
   }
   if (people.length > 1) await repository.switchPerson(firstId)
-  return repository
 }
 
 /**
  * Renders the app the way a learner opens it: the real provider, the real routes,
- * and a seeded IndexedDB. Repository and audio injection arrive with R3 and R4.
+ * and the split providers. The default repository is in memory.
  */
 export async function renderWithApp(
   ui: ReactElement | null,
   opts: RenderWithAppOptions = {},
 ): Promise<RenderResult & { repository: ProgressRepository; audio: AudioFake; user: TestUser }> {
-  if (opts.repository) throw new Error('repository injection waits for AppProvider to accept one (R4). Seed people instead.')
-  if (opts.catalog) throw new Error('catalog injection waits for AppProvider to accept one (R4).')
   if (opts.analyzer) throw new Error('analyzer injection waits for the repeat hook to take one (R3).')
   if (opts.now) vi.useFakeTimers({ now: opts.now, toFake: ['Date'] })
 
   let repository: ProgressRepository
-  if (opts.fresh === false) {
+  if (opts.repository) {
+    repository = opts.repository
+  } else if (opts.fresh === false) {
     repository = new DexieProgressRepository('travel-talk')
   } else {
     freshIndexedDb()
-    repository = await seedPeople(opts.people ?? [onboardedLearner])
+    repository = new DexieProgressRepository('travel-talk')
+    await seedPeople(repository, opts.people ?? [onboardedLearner])
   }
   if (opts.prepare) await opts.prepare(repository)
 
@@ -132,9 +129,9 @@ export async function renderWithApp(
   const routes = opts.routes ?? (ui ? [{ path: '*', element: ui }] : (hashRouter.routes as RouteObject[]))
   const memory = createMemoryRouter(routes, { initialEntries: [routeEntry(opts.route)] })
   const view = render(
-    <AppProvider>
+    <AppProviders repository={repository} catalog={opts.catalog}>
       <RouterProvider router={memory} />
-    </AppProvider>,
+    </AppProviders>,
   )
   return { ...view, repository, audio, user }
 }

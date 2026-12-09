@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { selectedVoice } from '../audio/voices'
 import { wordTempo } from '../audio/word-tempo'
-import { useApp } from '../app/state'
+import { useSaveSettings } from '../app/providers'
 import { useSettings } from '../app/use-copy'
 import type { Lang } from '../domain/languages'
 import type { SpeedChoice, SpeedStep } from '../domain/speed'
@@ -28,7 +28,7 @@ export type PlaybackPrefs = {
 
 export function usePlaybackPrefs(): PlaybackPrefs {
   const settings = useSettings()
-  const { saveSettings } = useApp()
+  const saveSettings = useSaveSettings()
   const target = settings.targetLang
   const setSpeed = useCallback(
     (next: SpeedChoice) => {

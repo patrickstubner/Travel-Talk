@@ -1,6 +1,6 @@
 # ADR-002: AppProvider aufteilen
 
-- **Status:** vorgeschlagen (13.11.2026)
+- **Status:** implemented on the R4 branch (9 Dec 2026), not merged. The hooks are `useCatalog`, `useCatalogStatus`, `useProfiles`, `useActivePerson`, `useActiveTarget`, `useProfileTransfer`, `useSettings`, `useSaveSettings`, `useCards`, `useCard`, `useSaveCard`. `everyone` is only on `useProfileTransfer`.
 - **Repo-Stand:** Commit `8ae1686`
 - **Bezug:** Review Befund 1, ADR-001
 

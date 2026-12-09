@@ -4,6 +4,21 @@ import { defaultVoice, voicesFor } from './voices'
 
 export type VoiceMap = Partial<Record<Lang, string>>
 
+/** Set on the first screen. `manual` wins over the browser from then on. */
+export type UiLangSource = 'detected' | 'manual'
+
+/**
+ * Learning-language prefs for one profile.
+ * Stored only in IndexedDB. The export keeps the active language on the top-level fields.
+ */
+export type TargetPrefs = {
+  speed: SpeedChoice
+  learnTempo?: SpeedStep
+  wordSpeed?: SpeedStep
+  voice?: string
+  region?: 'south' | 'north'
+}
+
 export type Settings = {
   appLang: Lang | null
   targetLang: Lang | null
@@ -55,6 +70,18 @@ export type Settings = {
    * `false` means the learning-language screen is still open. Missing, with both languages, is an older person and counts as done.
    */
   onboarded?: boolean
+  /**
+   * Local only. Not exported.
+   * Missing on an older row means `manual` once `appLang` is set, so a stored choice stays.
+   * A new profile starts as `detected` until the person picks a different language.
+   */
+  appLangSource?: UiLangSource
+  /**
+   * Local only. Not exported.
+   * Speed, tempo and voice for each learning language of this profile.
+   * The active language is also copied onto the top-level fields the pages already read.
+   */
+  perTarget?: Partial<Record<Lang, TargetPrefs>>
 }
 
 export const defaultSettings: Settings = {

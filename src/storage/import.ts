@@ -2,6 +2,7 @@ import '../zod-setup'
 import { z } from 'zod'
 import { PAIRS } from '../domain/pairs'
 import { directionLangs, legacyDirection } from '../domain/direction'
+import { migrateProgressKey } from '../domain/profile'
 import { isSpeedStep } from '../domain/speed'
 import { capDueIso } from '../srs/scheduler'
 import { LEVEL_PLACEHOLDER, VOICE_ID, cleanPersonName, cleanVoices, defaultSettings, normalizeSpeed, type ImportedPerson, type ProgressSnapshot, type Settings, type StoredCard } from './types'
@@ -194,9 +195,12 @@ function capLastReview(value: string | null, exportedAt: number, now: number): s
 function knownCard(cardId: string, conceptIds: ReadonlySet<string>): boolean {
   const split = cardId.indexOf(':')
   if (split < 1) return false
-  const direction = cardId.slice(0, split)
+  const prefix = cardId.slice(0, split)
   const conceptId = cardId.slice(split + 1)
-  return directionLangs(direction) != null && conceptIds.has(conceptId)
+  if (!conceptIds.has(conceptId)) return false
+  if (directionLangs(prefix)) return true
+  const migrated = migrateProgressKey(prefix)
+  return migrated != null && !prefix.includes('-')
 }
 
 export function parseImport(text: string, conceptIds: ReadonlySet<string>): ImportOutcome {

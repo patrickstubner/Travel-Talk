@@ -5,7 +5,7 @@ import { directionId } from '../domain/direction'
 import { melodyReferenceVoices } from '../domain/voices'
 import { SPEED_STEPS, speedPercent, tempoFile } from '../domain/speed'
 import { interfaceLang } from '../app/labels'
-import { useApp } from '../app/state'
+import { useCards, useCatalog } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
 import { fixedPart, lineContext, pairPart, speedPart, voiceCaption } from '../hooks/explain-parts'
 import { useModelClip } from '../hooks/use-model-clip'
@@ -22,7 +22,8 @@ import { cardIdFor } from '../srs/session'
 
 export function PhrasePage() {
   const { conceptId = '' } = useParams()
-  const { catalog, snapshot } = useApp()
+  const catalog = useCatalog()
+  const cards = useCards()
   const settings = useSettings()
   const copy = useCopy()
   const prefs = usePlaybackPrefs()
@@ -31,7 +32,7 @@ export function PhrasePage() {
   const direction = app && targetLang ? directionId(app, targetLang) : null
   const concept = catalog?.concepts.find((item) => item.id === conceptId)
   const ui = interfaceLang(settings)
-  const stored = direction && concept && snapshot ? snapshot.cards.find((card) => card.cardId === cardIdFor(direction, concept.id)) : undefined
+  const stored = direction && concept ? cards.find((card) => card.cardId === cardIdFor(direction, concept.id)) : undefined
   const playback = usePhrasePlayback(concept, { card: stored })
   const mic = useRepeatTake({ resetKey: conceptId })
   const recording = mic.state === 'recording'

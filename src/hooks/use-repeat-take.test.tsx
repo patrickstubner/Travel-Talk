@@ -31,8 +31,8 @@ class FakeRecorder {
   })
 }
 
-function Harness() {
-  const take = useRepeatTake()
+function Harness({ clearOnHide, resetKey }: { clearOnHide?: boolean; resetKey?: string }) {
+  const take = useRepeatTake({ clearOnHide, resetKey })
   return (
     <div>
       <span data-testid="state">{take.state}</span>
@@ -42,6 +42,9 @@ function Harness() {
       </button>
       <button type="button" onClick={() => take.reset()}>
         reset
+      </button>
+      <button type="button" onClick={() => void take.playBack()}>
+        play
       </button>
     </div>
   )
@@ -126,5 +129,86 @@ describe('useRepeatTake', () => {
     expect(revoke).toHaveBeenCalledWith('blob:take')
     expect(screen.getByTestId('url').textContent).toBe('')
     expect(screen.getByTestId('state').textContent).toBe('idle')
+  })
+
+  async function finishTake(): Promise<void> {
+    fireEvent.click(screen.getByRole('button', { name: 'start' }))
+    await waitFor(() => expect(screen.getByTestId('state').textContent).toBe('recording'))
+    FakeRecorder.last?.stop()
+    await waitFor(() => expect(screen.getByTestId('url').textContent).toBe('blob:take'))
+  }
+
+  it('keeps a finished take playable when the tab hides', async () => {
+    installMicrophone()
+    const revoke = vi.fn()
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:take')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(revoke)
+    render(<Harness />)
+    await finishTake()
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(revoke).not.toHaveBeenCalled()
+    expect(screen.getByTestId('url').textContent).toBe('blob:take')
+    const play = vi.fn(async () => undefined)
+    vi.stubGlobal('Audio', class {
+      play = play
+      pause(): void {}
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'play' }))
+    await waitFor(() => expect(play).toHaveBeenCalled())
+  })
+
+  it('drops a finished take when practice hides the tab', async () => {
+    installMicrophone()
+    const revoke = vi.fn()
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:take')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(revoke)
+    render(<Harness clearOnHide />)
+    await finishTake()
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await waitFor(() => expect(screen.getByTestId('url').textContent).toBe(''))
+    expect(revoke).toHaveBeenCalledWith('blob:take')
+  })
+
+  it('revokes the object URL when the hook unmounts', async () => {
+    installMicrophone()
+    const revoke = vi.fn()
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:take')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(revoke)
+    const view = render(<Harness />)
+    await finishTake()
+    view.unmount()
+    expect(revoke).toHaveBeenCalledWith('blob:take')
+  })
+
+  it('revokes the object URL when the phrase changes', async () => {
+    installMicrophone()
+    const revoke = vi.fn()
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:take')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(revoke)
+    const view = render(<Harness resetKey="a" />)
+    await finishTake()
+    view.rerender(<Harness resetKey="b" />)
+    await waitFor(() => expect(revoke).toHaveBeenCalledWith('blob:take'))
+    expect(screen.getByTestId('url').textContent).toBe('')
+  })
+
+  it('swallows a failed playback of the take', async () => {
+    installMicrophone()
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:take')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
+    const play = vi.fn(async () => {
+      throw new Error('revoked')
+    })
+    vi.stubGlobal('Audio', class {
+      play = play
+      pause(): void {}
+    })
+    render(<Harness />)
+    await finishTake()
+    fireEvent.click(screen.getByRole('button', { name: 'play' }))
+    await waitFor(() => expect(play).toHaveBeenCalled())
+    expect(screen.getByTestId('url').textContent).toBe('blob:take')
   })
 })

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { conceptsForSituation, isStale, resolvePlayback } from '../content/resolve'
 import { interfaceLang } from '../app/labels'
-import { useApp } from '../app/state'
+import { useCatalog } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
 import { infoCardParts } from '../hooks/explain-parts'
 import { usePlaybackPrefs } from '../hooks/use-playback-prefs'
@@ -11,7 +11,7 @@ import { RichText } from '../components/RichText'
 
 export function SituationPage() {
   const { situationId = '' } = useParams()
-  const { catalog } = useApp()
+  const catalog = useCatalog()
   const settings = useSettings()
   const prefs = usePlaybackPrefs()
   const copy = useCopy()

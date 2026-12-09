@@ -284,7 +284,7 @@ describe('daily word block', () => {
           }
         }
       }
-      const learned = new Set(cards.map((card) => card.cardId.slice(direction.length + 1)))
+      const learned = new Set(cards.map((card) => card.cardId.slice(card.cardId.indexOf(':') + 1)))
       expect(list.every((concept) => learned.has(concept.id))).toBe(true)
       expect(wordIds().every((id) => learned.has(id))).toBe(true)
     }

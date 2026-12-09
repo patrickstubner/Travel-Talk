@@ -1,12 +1,12 @@
 import { Link, useParams } from 'react-router-dom'
 import type { Lang } from '../domain/languages'
 import { interfaceLang } from '../app/labels'
-import { useApp } from '../app/state'
+import { useCatalog } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
 
 export function CulturePage() {
   const { noteId } = useParams()
-  const { catalog } = useApp()
+  const catalog = useCatalog()
   const settings = useSettings()
   const copy = useCopy()
   const ui = interfaceLang(settings)

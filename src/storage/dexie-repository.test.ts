@@ -5,6 +5,7 @@ import { z } from 'zod'
 import '../zod-setup'
 import { DUE_LIMIT_DAYS } from '../srs/scheduler'
 import cases from '../srs/v5-schedule.fixture.json'
+import { canonicalCardId } from '../domain/profile'
 import { DexieProgressRepository } from './dexie-repository'
 import { defaultSettings, type StoredCard } from './types'
 
@@ -169,7 +170,7 @@ describe('dexie repository', () => {
     expect(loaded.repaired).toBe(0)
     expect(loaded.cards).toHaveLength(seeded.length)
     for (const card of loaded.cards) {
-      const source = seeded.find((row) => row.cardId === card.cardId)
+      const source = seeded.find((row) => canonicalCardId(row.cardId) === card.cardId)
       expect(source).toBeDefined()
       expect(card.due).toBe(source?.due)
       expect(card.state).toBe(source?.state)
@@ -184,7 +185,7 @@ describe('dexie repository', () => {
     }
     async function rows() {
       const opened = new Dexie(name)
-      opened.version(3).stores(CARD_STORES)
+      opened.version(4).stores(CARD_STORES)
       const stored = await opened.table('personCards').toArray()
       opened.close()
       return stored.sort((left: { cardId: string }, right: { cardId: string }) => left.cardId.localeCompare(right.cardId))
@@ -216,14 +217,15 @@ describe('dexie repository', () => {
       last_review: '2026-11-08T08:00:00.000Z',
     }
     await repo.saveCard(personId, card)
+    const storedId = 'vi:emergency.help'
     const raw = new Dexie(name)
-    raw.version(3).stores(CARD_STORES)
-    const row = await raw.table('personCards').get([personId, card.cardId])
-    expect(raw.verno).toBe(3)
+    raw.version(4).stores(CARD_STORES)
+    const row = await raw.table('personCards').get([personId, storedId])
+    expect(raw.verno).toBe(4)
     raw.close()
     const { personId: _personId, ...stored } = row as StoredCard & { personId: string }
     const parsed = storedCardSchema101.parse(stored)
-    expect(parsed).toEqual(card)
+    expect(parsed).toEqual({ ...card, cardId: storedId })
     let reset = false
     try {
       storedCardSchema101.parse(stored)

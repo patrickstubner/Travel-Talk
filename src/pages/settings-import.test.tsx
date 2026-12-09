@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AppContext, AppProvider } from '../app/state'
+import { AppProviders } from '../app/providers'
 import { TopBar } from '../components/TopBar'
 import { toExport } from '../storage/import'
 import { defaultSettings } from '../storage/types'
@@ -78,10 +78,10 @@ afterEach(() => {
 
 function renderSettings(): void {
   render(
-    <AppProvider>
+    <AppProviders>
       <TopBar />
       <SettingsPage />
-    </AppProvider>,
+    </AppProviders>,
   )
 }
 
@@ -266,29 +266,13 @@ describe('settings import', () => {
     expect(await screen.findByRole('button', { name: 'Wer lernt?: AusDatei' })).toBeTruthy()
   })
 
-  it('keeps import disabled until a catalog is loaded', () => {
+  it('keeps import disabled until a catalog is loaded', async () => {
     render(
-      <AppContext.Provider
-        value={{
-          catalog: null,
-          catalogOk: false,
-          snapshot: { settings: { ...defaultSettings }, cards: [] },
-          storageError: false,
-          saveSettings: async () => undefined,
-          saveCard: async () => undefined,
-          replaceAll: async () => undefined,
-          addPerson: async () => false,
-          renamePerson: async () => false,
-          deletePerson: async () => undefined,
-          switchPerson: async () => undefined,
-          importPerson: async () => 'ok' as const,
-          importAll: async () => undefined,
-          everyone: async () => [],
-        }}
-      >
+      <AppProviders catalog={null}>
         <SettingsPage />
-      </AppContext.Provider>,
+      </AppProviders>,
     )
-    expect((screen.getByLabelText('Fortschritt importieren') as HTMLInputElement).disabled).toBe(true)
+    const input = await screen.findByLabelText('Fortschritt importieren')
+    expect((input as HTMLInputElement).disabled).toBe(true)
   })
 })

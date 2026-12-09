@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
-import { useEffect, type ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AppProvider, useApp } from '../app/state'
+import { AppProviders } from '../app/providers'
+import { seedActiveSettings } from '../test/seed-learner'
 import { splitWords } from '../../content/gloss'
 import { loadAlignment } from '../audio/align'
 import { decodeContourFile, stopClip } from '../audio/player'
@@ -34,29 +34,6 @@ vi.mock('../srs/scheduler', async () => {
   return { ...actual, reviewCard: vi.fn(actual.reviewCard) }
 })
 
-function ReadyPractice({ voice, children }: { voice?: string; children: ReactNode }) {
-  const { snapshot, saveSettings } = useApp()
-  useEffect(() => {
-    if (!snapshot) return
-    const ready =
-      snapshot.settings.appLang === 'de' &&
-      snapshot.settings.targetLang === 'vi' &&
-      (voice == null || snapshot.settings.voices?.vi === voice)
-    if (!ready) {
-      void saveSettings({
-        ...snapshot.settings,
-        appLang: 'de',
-        targetLang: 'vi',
-        speed: 'auto',
-        ...(voice ? { voices: { ...snapshot.settings.voices, vi: voice } } : {}),
-      })
-    }
-  }, [snapshot, saveSettings, voice])
-  if (snapshot?.settings.appLang !== 'de' || snapshot.settings.targetLang !== 'vi') return null
-  if (voice != null && snapshot.settings.voices?.vi !== voice) return null
-  return children
-}
-
 function sine(seconds: number): Float32Array {
   const sampleRate = 16000
   const samples = new Float32Array(Math.floor(sampleRate * seconds))
@@ -84,16 +61,20 @@ afterEach(() => {
 })
 
 async function openRepeat(voice?: string): Promise<void> {
+  await seedActiveSettings({
+    appLang: 'de',
+    targetLang: 'vi',
+    speed: 'auto',
+    ...(voice ? { voices: { vi: voice } } : {}),
+  })
   render(
-    <AppProvider>
-      <ReadyPractice voice={voice}>
-        <MemoryRouter initialEntries={['/practice']}>
-          <Routes>
-            <Route path="/practice" element={<PracticePage />} />
-          </Routes>
-        </MemoryRouter>
-      </ReadyPractice>
-    </AppProvider>,
+    <AppProviders>
+      <MemoryRouter initialEntries={['/practice']}>
+        <Routes>
+          <Route path="/practice" element={<PracticePage />} />
+        </Routes>
+      </MemoryRouter>
+    </AppProviders>,
   )
   fireEvent.click(await screen.findByRole('button', { name: 'Weiter' }))
   await screen.findByRole('button', { name: 'Aufnehmen' })

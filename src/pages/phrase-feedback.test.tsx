@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AppProvider, useApp } from '../app/state'
+import { AppProviders } from '../app/providers'
+import { seedActiveSettings } from '../test/seed-learner'
 import { splitWords } from '../../content/gloss'
 import { loadAlignment } from '../audio/align'
 import { decodeContourFile, stopClip } from '../audio/player'
@@ -27,18 +28,6 @@ vi.mock('../audio/align', async () => {
 vi.mock('../audio/recorder', () => ({
   startMicrophone: vi.fn(),
 }))
-
-function ReadyPhrase({ lang, children }: { lang: 'en' | 'pt-BR' | 'de'; children: ReactNode }) {
-  const { snapshot, saveSettings } = useApp()
-  const app = lang === 'de' ? 'en' : 'de'
-  useEffect(() => {
-    if (snapshot && (snapshot.settings.appLang !== app || snapshot.settings.targetLang !== lang)) {
-      void saveSettings({ ...snapshot.settings, appLang: app, targetLang: lang, speed: 'auto' })
-    }
-  }, [app, lang, snapshot, saveSettings])
-  if (snapshot?.settings.appLang !== app || snapshot?.settings.targetLang !== lang) return null
-  return children
-}
 
 function sine(): Float32Array {
   const samples = new Float32Array(16000)
@@ -77,16 +66,17 @@ async function record(lang: 'en' | 'pt-BR' | 'de'): Promise<void> {
     }
     return session as unknown as CaptureSession
   })
+  const app = lang === 'de' ? 'en' : 'de'
+  freshIndexedDb()
+  await seedActiveSettings({ appLang: app, targetLang: lang, speed: 'auto' })
   render(
-    <AppProvider>
-      <ReadyPhrase lang={lang}>
-        <MemoryRouter initialEntries={['/phrase/emergency.doctor']}>
-          <Routes>
-            <Route path="/phrase/:conceptId" element={<PhrasePage />} />
-          </Routes>
-        </MemoryRouter>
-      </ReadyPhrase>
-    </AppProvider>,
+    <AppProviders>
+      <MemoryRouter initialEntries={['/phrase/emergency.doctor']}>
+        <Routes>
+          <Route path="/phrase/:conceptId" element={<PhrasePage />} />
+        </Routes>
+      </MemoryRouter>
+    </AppProviders>,
   )
   const recordName = lang === 'de' ? 'Record' : 'Aufnehmen'
   const stopName = lang === 'de' ? 'Stop' : 'Stopp'
@@ -127,16 +117,16 @@ describe('phrase repeat feedback', () => {
       }
       return session as unknown as CaptureSession
     })
+    freshIndexedDb()
+    await seedActiveSettings({ appLang: 'de', targetLang: 'en', speed: 'auto' })
     render(
-      <AppProvider>
-        <ReadyPhrase lang="en">
+      <AppProviders>
           <MemoryRouter initialEntries={['/phrase/emergency.doctor']}>
             <Routes>
               <Route path="/phrase/:conceptId" element={<PhrasePage />} />
             </Routes>
           </MemoryRouter>
-        </ReadyPhrase>
-      </AppProvider>,
+      </AppProviders>,
     )
     for (let take = 0; take < 3; take += 1) {
       fireEvent.click(await screen.findByRole('button', { name: take === 0 ? 'Aufnehmen' : 'Nochmal' }))
@@ -177,32 +167,16 @@ describe('phrase repeat feedback', () => {
         }
         return session as unknown as CaptureSession
       })
-      function ReadyVoice({ children }: { children: ReactNode }) {
-        const { snapshot, saveSettings } = useApp()
-        useEffect(() => {
-          if (!snapshot) return
-          if (snapshot.settings.appLang === 'de' && snapshot.settings.targetLang === 'vi' && snapshot.settings.voices?.vi === voice) return
-          void saveSettings({
-            ...snapshot.settings,
-            appLang: 'de',
-            targetLang: 'vi',
-            speed: 'auto',
-            voices: { ...snapshot.settings.voices, vi: voice },
-          })
-        }, [snapshot, saveSettings])
-        if (snapshot?.settings.appLang !== 'de' || snapshot.settings.targetLang !== 'vi' || snapshot.settings.voices?.vi !== voice) return null
-        return children
-      }
+      freshIndexedDb()
+      await seedActiveSettings({ appLang: 'de', targetLang: 'vi', speed: 'auto', voices: { vi: voice } })
       render(
-        <AppProvider>
-          <ReadyVoice>
-            <MemoryRouter initialEntries={['/phrase/emergency.doctor']}>
-              <Routes>
-                <Route path="/phrase/:conceptId" element={<PhrasePage />} />
-              </Routes>
-            </MemoryRouter>
-          </ReadyVoice>
-        </AppProvider>,
+        <AppProviders>
+          <MemoryRouter initialEntries={['/phrase/emergency.doctor']}>
+            <Routes>
+              <Route path="/phrase/:conceptId" element={<PhrasePage />} />
+            </Routes>
+          </MemoryRouter>
+        </AppProviders>,
       )
       fireEvent.click(await screen.findByRole('button', { name: 'Aufnehmen' }))
       fireEvent.click(await screen.findByRole('button', { name: 'Stopp' }))
@@ -236,9 +210,10 @@ describe('phrase repeat feedback', () => {
       }
       return session as unknown as CaptureSession
     })
+    freshIndexedDb()
+    await seedActiveSettings({ appLang: 'de', targetLang: 'en', speed: 'auto' })
     render(
-      <AppProvider>
-        <ReadyPhrase lang="en">
+      <AppProviders>
           <MemoryRouter initialEntries={['/phrase/emergency.doctor']}>
             <Routes>
               <Route
@@ -252,8 +227,7 @@ describe('phrase repeat feedback', () => {
               />
             </Routes>
           </MemoryRouter>
-        </ReadyPhrase>
-      </AppProvider>,
+      </AppProviders>,
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Aufnehmen' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Stopp' }))
@@ -265,16 +239,16 @@ describe('phrase repeat feedback', () => {
 
   it('shows a note when the microphone is refused and leaves the sentence up', async () => {
     vi.mocked(startMicrophone).mockResolvedValue(null)
+    freshIndexedDb()
+    await seedActiveSettings({ appLang: 'de', targetLang: 'en', speed: 'auto' })
     render(
-      <AppProvider>
-        <ReadyPhrase lang="en">
+      <AppProviders>
           <MemoryRouter initialEntries={['/phrase/emergency.doctor']}>
             <Routes>
               <Route path="/phrase/:conceptId" element={<PhrasePage />} />
             </Routes>
           </MemoryRouter>
-        </ReadyPhrase>
-      </AppProvider>,
+      </AppProviders>,
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Aufnehmen' }))
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Das Mikrofon ist nicht verfügbar. Es wurde nichts aufgenommen.')
@@ -294,16 +268,16 @@ describe('phrase repeat feedback', () => {
       }
       return session as unknown as CaptureSession
     })
+    freshIndexedDb()
+    await seedActiveSettings({ appLang: 'de', targetLang: 'en', speed: 'auto' })
     render(
-      <AppProvider>
-        <ReadyPhrase lang="en">
+      <AppProviders>
           <MemoryRouter initialEntries={['/phrase/emergency.doctor']}>
             <Routes>
               <Route path="/phrase/:conceptId" element={<PhrasePage />} />
             </Routes>
           </MemoryRouter>
-        </ReadyPhrase>
-      </AppProvider>,
+      </AppProviders>,
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Aufnehmen' }))
     expect(vi.mocked(stopClip)).toHaveBeenCalled()
@@ -332,16 +306,16 @@ describe('phrase repeat feedback', () => {
       }
       return session as unknown as CaptureSession
     })
+    freshIndexedDb()
+    await seedActiveSettings({ appLang: 'de', targetLang: 'en', speed: 'auto' })
     render(
-      <AppProvider>
-        <ReadyPhrase lang="en">
+      <AppProviders>
           <MemoryRouter initialEntries={['/phrase/emergency.doctor']}>
             <Routes>
               <Route path="/phrase/:conceptId" element={<PhrasePage />} />
             </Routes>
           </MemoryRouter>
-        </ReadyPhrase>
-      </AppProvider>,
+      </AppProviders>,
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Aufnehmen' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Stopp' }))
@@ -374,16 +348,16 @@ describe('phrase repeat feedback', () => {
           releaseMic = resolve
         }),
     )
+    freshIndexedDb()
+    await seedActiveSettings({ appLang: 'de', targetLang: 'en', speed: 'auto' })
     render(
-      <AppProvider>
-        <ReadyPhrase lang="en">
+      <AppProviders>
           <MemoryRouter initialEntries={['/phrase/emergency.doctor']}>
             <Routes>
               <Route path="/phrase/:conceptId" element={<PhrasePage />} />
             </Routes>
           </MemoryRouter>
-        </ReadyPhrase>
-      </AppProvider>,
+      </AppProviders>,
     )
     expect((await screen.findByRole('button', { name: 'Anhören' }) as HTMLButtonElement).disabled).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: 'Aufnehmen' }))
@@ -420,16 +394,16 @@ describe('phrase repeat feedback', () => {
       }
     }
     vi.stubGlobal('Audio', MineAudio)
+    freshIndexedDb()
+    await seedActiveSettings({ appLang: 'de', targetLang: 'en', speed: 'auto' })
     render(
-      <AppProvider>
-        <ReadyPhrase lang="en">
+      <AppProviders>
           <MemoryRouter initialEntries={['/phrase/emergency.doctor']}>
             <Routes>
               <Route path="/phrase/:conceptId" element={<PhrasePage />} />
             </Routes>
           </MemoryRouter>
-        </ReadyPhrase>
-      </AppProvider>,
+      </AppProviders>,
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Aufnehmen' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Stopp' }))

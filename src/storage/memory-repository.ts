@@ -1,3 +1,4 @@
+import { migrateCardList } from '../domain/profile'
 import { LEVEL_PLACEHOLDER, PERSON_LIMIT, cleanPersonName, defaultSettings, type ImportedPerson, type PersonRecord, type ProgressRepository, type ProgressSnapshot, type Settings, type StoredCard } from './types'
 
 type Held = PersonRecord & { cards: StoredCard[] }
@@ -8,6 +9,10 @@ export class MemoryProgressRepository implements ProgressRepository {
 
   async load(): Promise<ProgressSnapshot> {
     const active = this.people.find((person) => person.id === this.activeId) ?? this.people[0]
+    if (active) {
+      const migrated = migrateCardList(active.cards)
+      if (migrated.changed) active.cards = migrated.cards
+    }
     return {
       settings: { ...(active?.settings ?? defaultSettings) },
       cards: (active?.cards ?? []).map((card) => ({ ...card })),
@@ -24,14 +29,16 @@ export class MemoryProgressRepository implements ProgressRepository {
   async saveCard(personId: string, card: StoredCard): Promise<void> {
     const person = this.people.find((item) => item.id === personId)
     if (!person) return
-    person.cards = [...person.cards.filter((item) => item.cardId !== card.cardId), { ...card }]
+    const stored = migrateCardList([card]).cards[0]
+    if (!stored) return
+    person.cards = migrateCardList([...person.cards.filter((item) => item.cardId !== stored.cardId), { ...stored }]).cards
   }
 
   async replaceAll(personId: string, snapshot: ProgressSnapshot): Promise<void> {
     const person = this.people.find((item) => item.id === personId)
     if (!person) return
     person.settings = { ...snapshot.settings }
-    person.cards = snapshot.cards.map((card) => ({ ...card }))
+    person.cards = migrateCardList(snapshot.cards).cards.map((card) => ({ ...card }))
   }
 
   async addPerson(name: string): Promise<boolean> {
@@ -73,13 +80,13 @@ export class MemoryProgressRepository implements ProgressRepository {
       const active = this.current()
       if (!active) return 'full'
       active.settings = { ...person.settings }
-      active.cards = person.cards.map((card) => ({ ...card }))
+      active.cards = migrateCardList(person.cards).cards.map((card) => ({ ...card }))
       return 'ok'
     }
     const active = (personId ? this.people.find((item) => item.id === personId) : undefined) ?? this.current()
     if (!active) return 'full'
     active.settings = { ...person.settings }
-    active.cards = person.cards.map((card) => ({ ...card }))
+    active.cards = migrateCardList(person.cards).cards.map((card) => ({ ...card }))
     return 'ok'
   }
 
@@ -93,7 +100,7 @@ export class MemoryProgressRepository implements ProgressRepository {
         name,
         level: LEVEL_PLACEHOLDER,
         settings: { ...person.settings },
-        cards: person.cards.map((card) => ({ ...card })),
+        cards: migrateCardList(person.cards).cards.map((card) => ({ ...card })),
       })
     }
     if (next.length === 0) {
@@ -110,7 +117,7 @@ export class MemoryProgressRepository implements ProgressRepository {
     return this.people.map((person) => ({
       name: person.name,
       settings: { ...person.settings },
-      cards: person.cards.map((card) => ({ ...card })),
+      cards: migrateCardList(person.cards).cards.map((card) => ({ ...card })),
     }))
   }
 

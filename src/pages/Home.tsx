@@ -2,17 +2,20 @@ import { Link } from 'react-router-dom'
 import { LanguageChoice } from '../components/LanguageChoice'
 import { OfflineOffer } from '../components/OfflineOffer'
 import { StudyProgress } from '../components/StudyProgress'
-import { useApp } from '../app/state'
+import { useCards, useCatalog, useProgressMeta, useSaveSettings } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
 import { completeSettings, isOnboarded } from '../domain/settings'
 import { buildDay, dueWordCount, missingKeyword } from '../srs/day'
 import { currentDirection, dueConcepts, orderedConcepts, usableConcepts } from '../srs/session'
 
 export function HomePage() {
-  const { catalog, snapshot, saveSettings } = useApp()
+  const catalog = useCatalog()
+  const cards = useCards()
+  const { repaired } = useProgressMeta()
+  const saveSettings = useSaveSettings()
   const settings = useSettings()
   const copy = useCopy()
-  if (!catalog || !snapshot) return null
+  if (!catalog) return null
   const direction = currentDirection(settings.appLang, settings.targetLang)
   const onboarded = isOnboarded(settings)
 
@@ -37,20 +40,20 @@ export function HomePage() {
 
   const usable = usableConcepts(orderedConcepts(catalog), settings.appLang, settings.targetLang, settings.viRegion)
   const now = new Date()
-  const due = dueConcepts(usable, snapshot.cards, direction, now).length + dueWordCount(snapshot.cards, direction, now)
-  const planned = buildDay(usable, snapshot.cards, direction, now, 'new', settings.skipWords === true)
+  const due = dueConcepts(usable, cards, direction, now).length + dueWordCount(cards, direction, now)
+  const planned = buildDay(usable, cards, direction, now, 'new', settings.skipWords === true)
   const fresh = planned.items.filter((item) => item.kind === 'sentence').length
   const coming = fresh + planned.waiting
   const words = planned.items.filter((item) => item.kind === 'word').length
   const appLang = settings.appLang
-  const waiting = appLang ? usable.find((concept) => missingKeyword(concept.id, snapshot.cards, direction, appLang, settings.viRegion)) : undefined
-  const missing = waiting && appLang ? missingKeyword(waiting.id, snapshot.cards, direction, appLang, settings.viRegion) : null
+  const waiting = appLang ? usable.find((concept) => missingKeyword(concept.id, cards, direction, appLang, settings.viRegion)) : undefined
+  const missing = waiting && appLang ? missingKeyword(waiting.id, cards, direction, appLang, settings.viRegion) : null
   const skipped = catalog.concepts.length - usable.length
 
   return (
     <div className="stack" data-testid="start">
       <h1>{copy.learnToday}</h1>
-      {snapshot.repaired ? <p role="status">{copy.cardsReset(snapshot.repaired)}</p> : null}
+      {repaired ? <p role="status">{copy.cardsReset(repaired)}</p> : null}
       {!settings.voiceHintSeen ? (
         <p className="voice-note" role="status">
           {copy.voiceHint}{' '}
@@ -60,7 +63,7 @@ export function HomePage() {
         </p>
       ) : null}
       <OfflineOffer />
-      <StudyProgress cards={snapshot.cards} copy={copy} variant="full" lang={appLang} now={now} />
+      <StudyProgress cards={cards} copy={copy} variant="full" lang={appLang} now={now} />
       <p>{copy.startLead(fresh === 0 ? 0 : coming, due, fresh === 0 ? planned.waiting : 0)}</p>
       {words > 0 ? <p>{copy.todayWords(words)}</p> : null}
       {missing ? <p>{copy.missingWord(missing)}</p> : null}

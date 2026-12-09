@@ -1,4 +1,18 @@
-# STATUS.md – Stand 8.12.2026, app version 1.2.1. Older notes below keep their original dates.
+# STATUS.md – Stand 9.12.2026, app version 1.2.1. Older notes below keep their original dates.
+
+## Addendum 9 Dec 2026: R4 provider split (#62)
+
+Based on main `6d06d7f8913e25cc75c8c03380d3c029dca271f4` (R3, merged as #94). Not merged from this note.
+
+- `AppProvider` and `useApp` are gone. `AppProviders` injects the repository and composes Catalog, Profiles, Settings and Progress. `main.tsx` passes `DexieProgressRepository`. `everyone`, import and replace are on `useProfileTransfer`, which Settings is the only screen to call.
+- `AudioLifecycle` is the only file under `src/app` that calls `stopClip` or `forgetVoiceIfUnused`. It runs on profile switch, learning-language switch, delete, and import.
+- Each profile stores `appLang` (the UI language), `appLangSource` (`detected` or `manual`), `targetLang`, `moreTargets`, and `perTarget` (speed, tempo, voice, Vietnamese region). `switchTo` loads that profile's UI language and learning language. `switchTarget` and `addTarget` stay inside the active profile and keep the other language's tempo and voice. A language chip in the top bar shows the short code and can add a learning language.
+- Progress cards are stored per target language (`vi:…`), not per direction (`de-vi:…`). IndexedDB schema version 4 rewrites old keys. Two directions that share a target keep the card with more reviews. Export format stays 4. Old files still import. A file written here uses the target key, which this version accepts.
+- `renderWithApp` renders the new providers. The `Ready*` test wrappers are gone. `providers.test.tsx` checks that saving a card does not render `TopBar` again.
+- `pages-use-hooks` stays an error. `Practice.tsx` stays a warning until R5. `components-are-dumb` stays a warning. `pnpm run depcheck` reports 0 errors. The re-export `hooks/progress-transfer.ts` is gone. Settings reads import and export through `hooks/use-progress-file.ts`. `hooks/explain-parts.ts` and `src/content/settings-lists.ts` stay until R5 and R6.
+- Hiding the tab no longer revokes a finished Phrase recording. Practice still drops its take. `playBack` catches a failed `play()`.
+- Security review in `docs/SECURITY.md` (section R4). `pnpm audit` reports no known vulnerabilities. No new dependency. No package removed.
+- Tools: `rg`, Vitest, `tsc`, ESLint, dependency-cruiser, `pnpm audit`. No paid service.
 
 ## Addendum 8 Dec 2026: R3 playback hooks (#61)
 

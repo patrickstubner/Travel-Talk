@@ -1,5 +1,24 @@
 # Sicherheitsprüfung Travel Talk 0.4.0
 
+## R4 provider split, issue #62 (9 Dec 2026)
+
+Reviewed on this branch, base `main` `6d06d7f8913e25cc75c8c03380d3c029dca271f4`. No new server, account, upload, or network target. No new runtime or dev dependency. Nothing removed from `package.json`. IndexedDB gains schema version 4. Export format stays 4.
+
+| Area | What was checked | Result | Severity |
+|---|---|---|---|
+| Input validation | `switchTarget` and `addTarget` accept only `isLang`. `commitSettings` keeps the app language and the learning language on the existing `Settings` object. `coerceSettings` still rebuilds a settings row from an allowlist. New `perTarget` entries keep a speed only from `auto`, `0.7`, `0.85`, `1`, a voice id only when it matches `^[a-z0-9_-]{1,40}$` and `isBundledVoiceId`, and a Vietnamese region only as `south` or `north`. `appLangSource` is only `detected` or `manual`. Card ids are rewritten by `canonicalCardId` to `short(target):concept`. A prefix that is not a direction and not a registered short code is dropped. Import stays on zod `strictObject` for formats 1–4. `knownCard` accepts the old direction prefix and the new target short. Unknown concepts are still skipped, not imported. `parseJson` still drops `__proto__`, `constructor` and `prototype`. | Fail closed. The export schema did not gain a field. | No finding. |
+| Injection | No `innerHTML`, `dangerouslySetInnerHTML`, `eval`, or `new Function`. `document.documentElement.lang` is still `htmlLang` from the registry (`de-CH`, `en-US`, `pt-BR`, `vi`). `dir` is `ltr` for every shipped language. The language chip renders the short code as text. Names still go through `cleanPersonName` and `<bdi>`. | No new injection path. | No finding. |
+| Secrets | No keys, tokens, or `.env`. | Nothing added to the repo. | No finding. |
+| Personal data | Person names, notes and cards are not logged. `useProfileTransfer().everyone` is the only way to read every profile, and Settings is the only screen that imports it. The top bar reads `useProfiles` (names of people on this device, which it already showed) and does not receive `everyone`. | No new log of personal data. | No finding. |
+| Permissions | The microphone still starts only from the record button. Hiding the tab still stops an open microphone. A finished Phrase take stays in memory so «Play mine» can play it. Practice still revokes that URL when the tab hides. `playBack` catches a rejected `play()` and does not upload the blob. | Stays on the device. | No finding. |
+| Dependencies | No package added or removed. The lockfile is unchanged. `pnpm audit` and `pnpm audit --audit-level=moderate` on 9 Dec 2026: no known vulnerabilities. `minimumReleaseAge` stays 5760 minutes. No `minimumReleaseAgeExclude`. GitHub Actions pins are unchanged. | No advisory. | No finding. |
+| Error messages | Storage and import errors stay the existing generic strings. A failed take playback is swallowed. The rejected value is not copied into the UI. | No new detail in the UI. | No finding. |
+| Attack surface | No new endpoint, redirect, CDN, header, or hash route. CSP is unchanged. The service worker is unchanged. Schema version 4 only rewrites card ids already stored in this origin's IndexedDB. | Same origin only. | Low, see below. |
+
+**Low: an older build does not show progress that this version rewrote.** The card row still uses the 1.0.1 field names, so an older load does not reset it to an empty card. The id is now `vi:emergency.help` instead of `de-vi:emergency.help`. An older screen looks up the direction key and shows that card as not started. Fix if a rollback must keep the visible progress: keep writing the direction key as well, or teach the old lookup the target key. Not done here, because #62 requires the key to become the target language. Export format 4 written by this version uses the target key. This version imports both shapes. An older app rejects nothing in the file schema (the card id still matches the regex) but will not attach the card to the old direction.
+
+Findings after this change: no critical, high, or moderate findings. One low, above. Residual lows from 1.0.0 and 1.0.1 are unchanged (first-visit worker CSP, unmaintained `vosk-browser`).
+
 ## R3 playback hooks, issue #61 (8 Dec 2026)
 
 Reviewed on branch `cursor/r3-playback-hooks-8c0f`, base `main` `072204dc916df8498ce932e66de054ba7c5cb1eb`. No new server, account, upload, or network target. No new runtime or dev dependency. IndexedDB stays on schema versions 1–3. Export format stays 4. The stored speed choice is unchanged: a new person stays on `auto`.

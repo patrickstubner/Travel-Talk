@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadVoiceOffline, voiceProgress } from '../audio/offline'
-import { AppProvider } from '../app/state'
+import { AppProviders } from '../app/providers'
 import { DexieProgressRepository } from '../storage/dexie-repository'
 import { defaultSettings } from '../storage/types'
 import { HomePage } from './Home'
@@ -42,11 +42,11 @@ async function renderHome(voices: { vi: string }): Promise<void> {
     voiceHintSeen: true,
   })
   render(
-    <AppProvider>
+    <AppProviders>
       <MemoryRouter>
         <HomePage />
       </MemoryRouter>
-    </AppProvider>,
+    </AppProviders>,
   )
 }
 
