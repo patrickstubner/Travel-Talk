@@ -12,6 +12,7 @@ Based on main `6d06d7f8913e25cc75c8c03380d3c029dca271f4` (R3, merged as #94). No
 - `pages-use-hooks` stays an error. `Practice.tsx` stays a warning until R5. `components-are-dumb` stays a warning. `pnpm run depcheck` reports 0 errors. The re-export `hooks/progress-transfer.ts` is gone. Settings reads import and export through `hooks/use-progress-file.ts`. `hooks/explain-parts.ts` and `src/content/settings-lists.ts` stay until R5 and R6.
 - Hiding the tab no longer revokes a finished Phrase recording. Practice still drops its take. `playBack` catches a failed `play()`.
 - Security review in `docs/SECURITY.md` (section R4). `pnpm audit` reports no known vulnerabilities. No new dependency. No package removed.
+- Review follow-ups that stay open: #99 (old tab on schema 4), #100 (`versionchange` / `blocked`), #101 (detected UI language), #102 (per-language prefs on export), #103 (non-atomic heal), #104 (nits N1–N5).
 - Tools: `rg`, Vitest, `tsc`, ESLint, dependency-cruiser, `pnpm audit`. No paid service.
 
 ## Addendum 8 Dec 2026: R3 playback hooks (#61)
