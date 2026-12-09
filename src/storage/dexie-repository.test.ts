@@ -28,6 +28,7 @@ const storedCardSchema101 = z.strictObject({
 })
 
 const CARD_STORES = { people: 'id', device: 'id', personCards: '[personId+cardId], personId' }
+const V4_STORES = { ...CARD_STORES, personCardsV3: '++id, personId' }
 
 describe('dexie repository', () => {
   it('stores settings and cards in the port', async () => {
@@ -185,7 +186,7 @@ describe('dexie repository', () => {
     }
     async function rows() {
       const opened = new Dexie(name)
-      opened.version(4).stores(CARD_STORES)
+      opened.version(4).stores(V4_STORES)
       const stored = await opened.table('personCards').toArray()
       opened.close()
       return stored.sort((left: { cardId: string }, right: { cardId: string }) => left.cardId.localeCompare(right.cardId))
@@ -219,7 +220,7 @@ describe('dexie repository', () => {
     await repo.saveCard(personId, card)
     const storedId = 'vi:emergency.help'
     const raw = new Dexie(name)
-    raw.version(4).stores(CARD_STORES)
+    raw.version(4).stores(V4_STORES)
     const row = await raw.table('personCards').get([personId, storedId])
     expect(raw.verno).toBe(4)
     raw.close()

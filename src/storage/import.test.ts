@@ -87,6 +87,23 @@ describe('import', () => {
     expect(outcome.skipped).toBe(1)
   })
 
+  it('merges two directions of one concept and keeps the later review', () => {
+    const outcome = parseImport(
+      bundle([
+        { ...card(), cardId: 'de-vi:emergency.help', reps: 2, lapses: 0, stability: 10, last_review: '2026-01-01T00:00:00.000Z' },
+        { ...card(), cardId: 'en-vi:emergency.help', reps: 2, lapses: 5, stability: 1, last_review: '2026-06-01T00:00:00.000Z' },
+      ]),
+      concepts,
+    )
+    expect(outcome.skipped).toBe(0)
+    expect(outcome.snapshot.cards).toHaveLength(1)
+    expect(outcome.snapshot.cards[0]?.cardId).toBe('vi:emergency.help')
+    expect(outcome.snapshot.cards[0]?.lapses).toBe(5)
+    expect(outcome.snapshot.cards[0]?.stability).toBe(1)
+    expect(outcome.snapshot.cards[0]?.reps).toBe(2)
+    expect(outcome.people[0]?.cards).toHaveLength(1)
+  })
+
   it('skips unknown card ids and summarises what remains', () => {
     const outcome = parseImport(bundle([{ ...card(), cardId: 'de-vi:not-in-catalog' }, card()]), concepts)
     expect(outcome.skipped).toBe(1)

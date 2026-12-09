@@ -194,6 +194,7 @@ describe('home onboarding', () => {
       people: 'id',
       device: 'id',
       personCards: '[personId+cardId], personId',
+      personCardsV3: '++id, personId',
     })
     await raw.table('people').update(id, {
       settings: {

@@ -70,7 +70,7 @@ const ProfilesContext = createContext<ProfileActions | null>(null)
 const TransferContext = createContext<TransferActions | null>(null)
 const SettingsContext = createContext<Settings | null>(null)
 const SaveSettingsContext = createContext<((settings: Settings) => Promise<void>) | null>(null)
-const CardsContext = createContext<{ cards: readonly StoredCard[]; repaired: number } | null>(null)
+const CardsContext = createContext<{ cards: readonly StoredCard[]; allCards: readonly StoredCard[]; repaired: number } | null>(null)
 const SaveCardContext = createContext<((card: StoredCard) => Promise<void>) | null>(null)
 
 function cardsForTarget(cards: readonly StoredCard[], target: Lang | null): readonly StoredCard[] {
@@ -266,8 +266,8 @@ function ProfilesState({ repository, children }: { repository: ProgressRepositor
     [snapshot?.cards, snapshot?.settings.targetLang],
   )
   const cardsValue = useMemo(
-    () => ({ cards: visibleCards, repaired: snapshot?.repaired ?? 0 }),
-    [visibleCards, snapshot?.repaired],
+    () => ({ cards: visibleCards, allCards: snapshot?.cards ?? [], repaired: snapshot?.repaired ?? 0 }),
+    [visibleCards, snapshot?.cards, snapshot?.repaired],
   )
 
   return (
@@ -351,6 +351,13 @@ export function useCards(): readonly StoredCard[] {
   const value = useContext(CardsContext)
   if (!value) throw new Error('CARDS_CONTEXT')
   return value.cards
+}
+
+/** Every stored card of the active person, including other learning languages. Export and backup use this. */
+export function useAllCards(): readonly StoredCard[] {
+  const value = useContext(CardsContext)
+  if (!value) throw new Error('CARDS_CONTEXT')
+  return value.allCards
 }
 
 export function useCard(id: string): StoredCard | undefined {

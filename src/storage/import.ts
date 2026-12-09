@@ -2,7 +2,7 @@ import '../zod-setup'
 import { z } from 'zod'
 import { PAIRS } from '../domain/pairs'
 import { directionLangs, legacyDirection } from '../domain/direction'
-import { migrateProgressKey } from '../domain/profile'
+import { migrateCardList, migrateProgressKey } from '../domain/profile'
 import { isSpeedStep } from '../domain/speed'
 import { capDueIso } from '../srs/scheduler'
 import { LEVEL_PLACEHOLDER, VOICE_ID, cleanPersonName, cleanVoices, defaultSettings, normalizeSpeed, type ImportedPerson, type ProgressSnapshot, type Settings, type StoredCard } from './types'
@@ -192,6 +192,17 @@ function capLastReview(value: string | null, exportedAt: number, now: number): s
   return new Date(cap).toISOString()
 }
 
+/**
+ * Two direction keys for the same target and concept become one card.
+ * A file with no collision keeps the ids it already has.
+ * Exact duplicate ids are rejected earlier.
+ */
+function collapseKnownCards(cards: readonly StoredCard[]): StoredCard[] {
+  const migrated = migrateCardList(cards)
+  if (migrated.cards.length === cards.length) return [...cards]
+  return migrated.cards.filter((card): card is StoredCard => typeof card.cardId === 'string')
+}
+
 function knownCard(cardId: string, conceptIds: ReadonlySet<string>): boolean {
   const split = cardId.indexOf(':')
   if (split < 1) return false
@@ -230,15 +241,16 @@ export function parseImport(text: string, conceptIds: ReadonlySet<string>): Impo
   })
   const ids = capped.map((card) => card.cardId)
   if (new Set(ids).size !== ids.length) throw new Error('IMPORT_REJECTED')
-  const cards: StoredCard[] = []
+  const accepted: StoredCard[] = []
   let skipped = 0
   for (const card of capped) {
     if (!knownCard(card.cardId, conceptIds)) {
       skipped += 1
       continue
     }
-    cards.push(card)
+    accepted.push(card)
   }
+  const cards = collapseKnownCards(accepted)
   const migrated = settingsFromBundle(parsed.data)
   const person: ImportedPerson = { name: '', settings: migrated.settings, cards }
   return {
@@ -271,7 +283,7 @@ function parsePeople(
     })
     const ids = capped.map((card) => card.cardId)
     if (new Set(ids).size !== ids.length) throw new Error('IMPORT_REJECTED')
-    const cards: StoredCard[] = []
+    const accepted: StoredCard[] = []
     for (const card of capped) {
       total += 1
       if (total > IMPORT_CARD_LIMIT) throw new Error('IMPORT_REJECTED')
@@ -279,9 +291,9 @@ function parsePeople(
         skipped += 1
         continue
       }
-      cards.push(card)
+      accepted.push(card)
     }
-    people.push({ name: person.name, settings, cards })
+    people.push({ name: person.name, settings, cards: collapseKnownCards(accepted) })
   }
   const first = people[0]
   if (!first) throw new Error('IMPORT_REJECTED')

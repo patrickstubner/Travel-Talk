@@ -1,5 +1,5 @@
 import { directionLangs } from './direction'
-import { APP_LANGS, isLang, shortLang, type Lang } from './languages'
+import { LANGUAGES, isLang, shortLang, type Lang } from './languages'
 import { isSpeedStep, type SpeedChoice } from './speed'
 import { completeSettings, type Settings, type TargetPrefs, type UiLangSource } from './settings'
 import { defaultVoice, isBundledVoiceId, voicesFor } from './voices'
@@ -8,10 +8,14 @@ export function isSpeedChoice(value: unknown): value is SpeedChoice {
   return value === 'auto' || value === 0.7 || value === 0.85 || value === 1
 }
 
-/** Short code (`vi`, `pt`) back to the registered language. `pt` is Brazilian Portuguese. */
+/**
+ * Short code (`vi`, `pt`) back to the registered language. `pt` is Brazilian Portuguese.
+ * Every registered language counts, including one that is only a learning language.
+ * A short code that disappears from this list must not make stored cards unreadable.
+ */
 export function langFromShort(short: string): Lang | null {
-  for (const lang of APP_LANGS) {
-    if (shortLang(lang) === short) return lang
+  for (const language of LANGUAGES) {
+    if (language.short === short) return language.code
   }
   return null
 }
@@ -27,8 +31,9 @@ export function migrateProgressKey(directionId: string): { target: Lang } | null
   return target ? { target } : null
 }
 
-/** `de-vi:emergency.help` and `vi:emergency.help` both become `vi:emergency.help`. */
-export function canonicalCardId(cardId: string): string | null {
+/** `de-vi:emergency.help` and `vi:emergency.help` both become `vi:emergency.help`. A non-string id is not a key. */
+export function canonicalCardId(cardId: unknown): string | null {
+  if (typeof cardId !== 'string') return null
   const split = cardId.indexOf(':')
   if (split < 1) return null
   const prefix = cardId.slice(0, split)
@@ -41,7 +46,8 @@ export function canonicalCardId(cardId: string): string | null {
   return next
 }
 
-export function cardTarget(cardId: string): Lang | null {
+export function cardTarget(cardId: unknown): Lang | null {
+  if (typeof cardId !== 'string') return null
   const split = cardId.indexOf(':')
   if (split < 1) return null
   return migrateProgressKey(cardId.slice(0, split))?.target ?? null
@@ -57,42 +63,104 @@ export function cardBelongs(cardId: string, direction: string, conceptId: string
   return wanted != null && have != null && wanted.target === have.target
 }
 
-type CardLike = { cardId: string; reps?: number; last_review?: string | null }
+type CardLike = {
+  cardId: unknown
+  reps?: number
+  lapses?: number
+  last_review?: string | null
+  due?: string
+  stability?: number
+}
 
-function preferCard<T extends CardLike>(left: T, right: T): T {
-  const repsLeft = left.reps ?? 0
-  const repsRight = right.reps ?? 0
-  if (repsRight !== repsLeft) return repsRight > repsLeft ? right : left
-  const timeLeft = left.last_review ? Date.parse(left.last_review) : 0
-  const timeRight = right.last_review ? Date.parse(right.last_review) : 0
-  if (timeRight !== timeLeft) return timeRight > timeLeft ? right : left
-  return left
+function finiteTime(value: string | null | undefined): number {
+  if (!value) return 0
+  const parsed = Date.parse(value)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+function sourceId(cardId: unknown): string {
+  return typeof cardId === 'string' ? cardId : ''
+}
+
+/**
+ * Positive when `left` is the card to keep.
+ * More reviews, then the later review, then the later due date, then higher stability.
+ * The last step is the lexicographically smaller source id, so the result does not
+ * depend on which row was read first.
+ */
+function compareProgress(left: CardLike, right: CardLike, leftSource: string, rightSource: string): number {
+  const reps = (left.reps ?? 0) - (right.reps ?? 0)
+  if (reps !== 0) return reps
+  const reviewed = finiteTime(left.last_review) - finiteTime(right.last_review)
+  if (reviewed !== 0) return reviewed
+  const due = finiteTime(left.due) - finiteTime(right.due)
+  if (due !== 0) return due
+  const stability = (left.stability ?? 0) - (right.stability ?? 0)
+  if (stability !== 0) return stability
+  if (leftSource < rightSource) return 1
+  if (leftSource > rightSource) return -1
+  return 0
+}
+
+/**
+ * One card for one target and concept.
+ * The winner's schedule is kept (state, difficulty, elapsed and scheduled days,
+ * learning step, due, stability). Reps and lapses are the larger of the two,
+ * so neither history is thrown away. `last_review` is the later timestamp.
+ * Lapses are not added together: the two rows are two views of one phrase, not
+ * two separate mistakes.
+ */
+export function mergeProgressCards<T extends CardLike>(left: T, right: T, leftSource = sourceId(left.cardId), rightSource = sourceId(right.cardId)): T {
+  const winner = compareProgress(left, right, leftSource, rightSource) >= 0 ? left : right
+  const merged: T = { ...winner, reps: Math.max(left.reps ?? 0, right.reps ?? 0) }
+  const later = finiteTime(left.last_review) >= finiteTime(right.last_review) ? left.last_review : right.last_review
+  if (later !== undefined) merged.last_review = later
+  if (left.lapses != null || right.lapses != null) merged.lapses = Math.max(left.lapses ?? 0, right.lapses ?? 0)
+  return merged
+}
+
+export type MigratedCards<T> = {
+  /** Canonical ids. Collisions are merged. */
+  cards: T[]
+  /** Rows this migration does not understand. Callers must leave them stored. */
+  kept: T[]
+  /** True when an id was rewritten or two rows were merged. */
+  changed: boolean
 }
 
 /**
  * Rewrites direction keys onto the target language.
- * Two directions that share a target collapse. The card with more reviews wins.
+ * Two directions that share a target become one card via `mergeProgressCards`.
+ * A row whose id is missing, not a string, or not a known language stays in `kept`.
  */
-export function migrateCardList<T extends CardLike>(cards: readonly T[]): { cards: T[]; changed: boolean } {
-  const byId = new Map<string, T>()
+export function migrateCardList<T extends CardLike>(cards: readonly T[]): MigratedCards<T> {
+  const byId = new Map<string, { card: T; sourceId: string }>()
+  const kept: T[] = []
   let changed = false
   for (const card of cards) {
-    const nextId = canonicalCardId(card.cardId)
-    if (!nextId) {
-      changed = true
+    if (typeof card.cardId !== 'string') {
+      kept.push(card)
       continue
     }
+    const nextId = canonicalCardId(card.cardId)
+    if (!nextId) {
+      kept.push(card)
+      continue
+    }
+    const sourceId = card.cardId
     const next = (nextId === card.cardId ? card : { ...card, cardId: nextId }) as T
     if (nextId !== card.cardId) changed = true
     const previous = byId.get(nextId)
     if (!previous) {
-      byId.set(nextId, next)
+      byId.set(nextId, { card: next, sourceId })
       continue
     }
     changed = true
-    byId.set(nextId, preferCard(previous, next))
+    const merged = mergeProgressCards(previous.card, next, previous.sourceId, sourceId)
+    const winnerSource = compareProgress(previous.card, next, previous.sourceId, sourceId) >= 0 ? previous.sourceId : sourceId
+    byId.set(nextId, { card: merged, sourceId: winnerSource })
   }
-  return { cards: [...byId.values()], changed }
+  return { cards: [...byId.values()].map((entry) => entry.card), kept, changed }
 }
 
 export function captureTargetPrefs(settings: Settings): TargetPrefs {

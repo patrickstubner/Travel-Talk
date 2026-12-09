@@ -4,7 +4,7 @@ import { AddToHomeScreen } from '../components/AddToHomeScreen'
 import { LanguageChoice } from '../components/LanguageChoice'
 import { interfaceLang } from '../app/labels'
 import type { Lang } from '../domain/languages'
-import { useCards, useCatalog, useProfileTransfer, useProfiles, useSaveSettings } from '../app/providers'
+import { useAllCards, useCatalog, useProfileTransfer, useProfiles, useSaveSettings } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
 import { publicUrl } from '../public-url'
 import { SpeechModelStore } from '../speech/SpeechModelStore'
@@ -45,7 +45,7 @@ type PendingImport = {
 
 export function SettingsPage() {
   const catalog = useCatalog()
-  const cards = useCards()
+  const cards = useAllCards()
   const { people, activePersonId, ready } = useProfiles()
   const { replaceAll, importPerson, importAll, everyone } = useProfileTransfer()
   const saveSettings = useSaveSettings()
