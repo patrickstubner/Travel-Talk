@@ -1,19 +1,17 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WORDS } from '../../content/words'
 import { tryLoadCatalog } from '../content/load'
-import { AppProviders } from '../app/providers'
-import { seedActiveSettings } from '../test/seed-learner'
+import { seedActiveSettings, seedNamedLearner } from '../test/seed-learner'
+import { renderWithApp } from '../test/render-with-app'
 import { DexieProgressRepository } from '../storage/dexie-repository'
 import { defaultSettings, type StoredCard } from '../storage/types'
 import { orderedConcepts, usableConcepts } from '../srs/session'
 import { emptyCard, reviewCard, toStored, Rating } from '../srs/scheduler'
 import { playClip } from '../audio/player'
-import { PracticePage } from './Practice'
 
 vi.mock('../audio/player', () => ({
   playClip: vi.fn(async (...args: unknown[]) => {
@@ -26,7 +24,7 @@ vi.mock('../audio/player', () => ({
 
 beforeEach(async () => {
   freshIndexedDb()
-  await seedActiveSettings()
+  await seedNamedLearner()
 })
 
 afterEach(() => {
@@ -35,15 +33,7 @@ afterEach(() => {
 
 describe('word block', () => {
   it('asks for the meaning and stores Gut on the word card', async () => {
-    render(
-      <AppProviders>
-          <MemoryRouter initialEntries={['/practice?kind=new']}>
-            <Routes>
-              <Route path="/practice" element={<PracticePage />} />
-            </Routes>
-          </MemoryRouter>
-      </AppProviders>,
-    )
+    await renderWithApp(null, { route: '/practice?kind=new', fresh: false })
     expect(await screen.findByTestId('practice-word')).toBeTruthy()
     expect(screen.queryByTestId('word-intro')).toBeNull()
     expect(screen.getByRole('heading', { name: 'Was bedeutet das Wort?' })).toBeTruthy()
@@ -75,15 +65,7 @@ describe('word block', () => {
   })
 
   it('stores Nochmal when the meaning is wrong and keeps the sentence shut', async () => {
-    render(
-      <AppProviders>
-          <MemoryRouter initialEntries={['/practice?kind=new']}>
-            <Routes>
-              <Route path="/practice" element={<PracticePage />} />
-            </Routes>
-          </MemoryRouter>
-      </AppProviders>,
-    )
+    await renderWithApp(null, { route: '/practice?kind=new', fresh: false })
     fireEvent.click(await screen.findByRole('button', { name: 'bleiben' }))
     expect(await screen.findByText('Gemeint ist «Tage».')).toBeTruthy()
     const repo = new DexieProgressRepository('travel-talk')
@@ -95,15 +77,7 @@ describe('word block', () => {
   })
 
   it('skips the word block without grading a card and can remember that', async () => {
-    render(
-      <AppProviders>
-          <MemoryRouter initialEntries={['/practice?kind=new']}>
-            <Routes>
-              <Route path="/practice" element={<PracticePage />} />
-            </Routes>
-          </MemoryRouter>
-      </AppProviders>,
-    )
+    await renderWithApp(null, { route: '/practice?kind=new', fresh: false })
     expect(await screen.findByRole('button', { name: 'Wörter überspringen' })).toBeTruthy()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Für mich merken' }))
     fireEvent.click(screen.getByRole('button', { name: 'Wörter überspringen' }))
@@ -116,15 +90,7 @@ describe('word block', () => {
       expect(loaded.settings.skipWords).toBe(true)
     })
     cleanup()
-    render(
-      <AppProviders>
-          <MemoryRouter initialEntries={['/practice?kind=new']}>
-            <Routes>
-              <Route path="/practice" element={<PracticePage />} />
-            </Routes>
-          </MemoryRouter>
-      </AppProviders>,
-    )
+    await renderWithApp(null, { route: '/practice?kind=new', fresh: false })
     expect(await screen.findByRole('heading', { name: /Neuer Satz/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Wörter überspringen' })).toBeNull()
     expect((await repo.load()).cards.filter((card) => card.cardId.startsWith('vi:w.'))).toEqual([])
@@ -152,15 +118,7 @@ describe('word block', () => {
       if (concept.id === 'visa.days' || concept.id === 'visa.documents') continue
       await repo.saveCard(personId, studied(`de-vi:${concept.id}`, todaySentences.includes(concept.id) ? now : yesterday, concept.id === 'arrival.passport'))
     }
-    render(
-      <AppProviders>
-        <MemoryRouter initialEntries={['/practice']}>
-          <Routes>
-            <Route path="/practice" element={<PracticePage />} />
-          </Routes>
-        </MemoryRouter>
-      </AppProviders>,
-    )
+    await renderWithApp(null, { route: '/practice', fresh: false })
     // The due sentence is the only review. Passing every queue sentence into the opener spends the one slot.
     // Omitting now returns visa.days, which is already open from yesterday, ahead of visa.documents.
     fireEvent.click(await screen.findByRole('button', { name: 'Hier ist mein Pass.' }))
@@ -197,30 +155,14 @@ describe('word block', () => {
       state: 2,
       last_review: new Date(Date.now() - 86_400_000).toISOString(),
     })
-    render(
-      <AppProviders>
-        <MemoryRouter initialEntries={['/practice?kind=review']}>
-          <Routes>
-            <Route path="/practice" element={<PracticePage />} />
-          </Routes>
-        </MemoryRouter>
-      </AppProviders>,
-    )
+    await renderWithApp(null, { route: '/practice?kind=review', fresh: false })
     expect(await screen.findByRole('heading', { name: 'Was bedeutet das Wort?' })).toBeTruthy()
     expect(screen.queryByTestId('word-intro')).toBeNull()
     expect(screen.getByTestId('word-read').textContent).toBe('ngai, fallend')
   })
 
   it('plays a new word at 100 % and keeps 70 % for this person only', async () => {
-    render(
-      <AppProviders>
-          <MemoryRouter initialEntries={['/practice?kind=new']}>
-            <Routes>
-              <Route path="/practice" element={<PracticePage />} />
-            </Routes>
-          </MemoryRouter>
-      </AppProviders>,
-    )
+    await renderWithApp(null, { route: '/practice?kind=new', fresh: false })
     expect(await screen.findByRole('button', { name: '100 %', pressed: true })).toBeTruthy()
     expect(screen.getByTestId('word-speed').querySelectorAll('button')).toHaveLength(3)
     expect(screen.queryByRole('button', { name: 'Automatisch' })).toBeNull()
@@ -244,15 +186,7 @@ describe('word block', () => {
     })
     cleanup()
     vi.mocked(playClip).mockClear()
-    render(
-      <AppProviders>
-          <MemoryRouter initialEntries={['/practice?kind=new']}>
-            <Routes>
-              <Route path="/practice" element={<PracticePage />} />
-            </Routes>
-          </MemoryRouter>
-      </AppProviders>,
-    )
+    await renderWithApp(null, { route: '/practice?kind=new', fresh: false })
     expect(await screen.findByRole('button', { name: '70 %', pressed: true })).toBeTruthy()
     await waitFor(() => {
       expect(String(vi.mocked(playClip).mock.calls.at(-1)?.[0])).toMatch(/\.r70\.m4a$/)
@@ -261,15 +195,7 @@ describe('word block', () => {
     await seedActiveSettings()
     cleanup()
     vi.mocked(playClip).mockClear()
-    render(
-      <AppProviders>
-          <MemoryRouter initialEntries={['/practice?kind=new']}>
-            <Routes>
-              <Route path="/practice" element={<PracticePage />} />
-            </Routes>
-          </MemoryRouter>
-      </AppProviders>,
-    )
+    await renderWithApp(null, { route: '/practice?kind=new', fresh: false })
     expect(await screen.findByRole('button', { name: '100 %', pressed: true })).toBeTruthy()
     await waitFor(() => {
       const call = vi.mocked(playClip).mock.calls.at(-1)

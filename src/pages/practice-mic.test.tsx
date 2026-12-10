@@ -1,14 +1,12 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AppProviders } from '../app/providers'
-import { seedActiveSettings } from '../test/seed-learner'
+import { seedNamedLearner } from '../test/seed-learner'
+import { renderWithApp } from '../test/render-with-app'
 import { startMicrophone, type CaptureSession } from '../audio/recorder'
 import { seedPassedWords } from '../test-words'
-import { PracticePage } from './Practice'
 
 vi.mock('../audio/player', () => ({
   playClip: vi.fn(async () => 'file'),
@@ -27,27 +25,19 @@ function deferredMic(): { promise: Promise<CaptureSession | null>; resolve: (ses
   return { promise, resolve }
 }
 
-function renderPractice(): void {
-  render(
-    <AppProviders>
-        <MemoryRouter initialEntries={['/practice']}>
-          <Routes>
-            <Route path="/practice" element={<PracticePage />} />
-          </Routes>
-        </MemoryRouter>
-    </AppProviders>,
-  )
+async function renderPractice(): Promise<void> {
+  await renderWithApp(null, { route: '/practice', fresh: false })
 }
 
 async function openRepeat(): Promise<void> {
-  renderPractice()
+  await renderPractice()
   fireEvent.click(await screen.findByRole('button', { name: 'Weiter' }))
   await screen.findByRole('button', { name: 'Aufnehmen' })
 }
 
 beforeEach(async () => {
   freshIndexedDb()
-  await seedActiveSettings()
+  await seedNamedLearner()
   await seedPassedWords()
   vi.mocked(startMicrophone).mockReset()
 })

@@ -44,17 +44,11 @@ module.exports = {
       to: { path: '^(src/(audio|storage|pitch|srs|content)/|content/)' },
     },
     {
-      // R3 (#61): pages reach services through hooks. Practice keeps its session
-      // flow, so it stays on warn until R5.
+      // R3 (#61) made this an error. R5 (#63) includes Practice: the page
+      // reaches audio, storage and pitch only through hooks.
       name: 'pages-use-hooks',
       severity: 'error',
-      from: { path: '^src/pages/', pathNot: '(\\.test\\.tsx?$|/Practice\\.tsx$)' },
-      to: { path: '^(src/(audio|storage|pitch)/|content/)' },
-    },
-    {
-      name: 'pages-use-hooks-practice',
-      severity: 'warn',
-      from: { path: '^src/pages/Practice\\.tsx$' },
+      from: { path: '^src/pages/', pathNot: '\\.test\\.tsx?$' },
       to: { path: '^(src/(audio|storage|pitch)/|content/)' },
     },
   ],

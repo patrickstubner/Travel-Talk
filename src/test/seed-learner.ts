@@ -16,3 +16,10 @@ export async function seedActiveSettings(patch: Partial<Settings> = {}): Promise
   await repository.saveSettings(id, next.appLang && next.targetLang ? completeSettings(next) : next)
   return id
 }
+
+/** Same settings as {@link seedActiveSettings}, with a name so the shell shows the page. */
+export async function seedNamedLearner(patch: Partial<Settings> = {}): Promise<string> {
+  const id = await seedActiveSettings(patch)
+  await new DexieProgressRepository('travel-talk').renamePerson(id, 'A')
+  return id
+}

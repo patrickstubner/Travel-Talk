@@ -1,15 +1,25 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import type { ReactElement } from 'react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadAlignment } from '../audio/align'
-import { AppProviders, useSaveSettings, useSettings } from '../app/providers'
-import { seedActiveSettings } from '../test/seed-learner'
+import { useSaveSettings, useSettings } from '../app/providers'
+import { renderWithApp } from '../test/render-with-app'
+import { seedNamedLearner } from '../test/seed-learner'
 import { seedPassedWords } from '../test-words'
 import { PracticePage } from './Practice'
 import { ShowPage } from './Show'
+
+function renderScreen(route: string, element: ReactElement) {
+  const practice = route.startsWith('/practice')
+  return renderWithApp(null, {
+    route,
+    fresh: false,
+    routes: [{ path: practice ? '/practice' : '/show/:conceptId', element }],
+  })
+}
 
 vi.mock('../audio/player', () => ({
   playClip: vi.fn(async () => 'file'),
@@ -36,7 +46,7 @@ function SetTempo() {
 
 beforeEach(async () => {
   freshIndexedDb()
-  await seedActiveSettings()
+  await seedNamedLearner()
   await seedPassedWords()
   vi.mocked(loadAlignment).mockClear()
 })
@@ -47,16 +57,7 @@ afterEach(() => {
 
 describe('remembered file', () => {
   it('keeps the show timings of the file that already started', async () => {
-    render(
-      <AppProviders>
-        <SetTempo />
-          <MemoryRouter initialEntries={['/show/emergency.help']}>
-            <Routes>
-              <Route path="/show/:conceptId" element={<ShowPage />} />
-            </Routes>
-          </MemoryRouter>
-      </AppProviders>,
-    )
+    await renderScreen('/show/emergency.help', <><SetTempo /><ShowPage /></>)
     expect(await screen.findByText('Tempo 70 %')).toBeTruthy()
     await waitFor(() => expect(String(vi.mocked(loadAlignment).mock.calls.at(-1)?.[0])).toMatch(/\.r70\.m4a$/))
     fireEvent.click(screen.getByRole('button', { name: 'Anhören' }))
@@ -67,16 +68,7 @@ describe('remembered file', () => {
   })
 
   it('keeps the practice timings of the file that already started', async () => {
-    render(
-      <AppProviders>
-        <SetTempo />
-          <MemoryRouter initialEntries={['/practice']}>
-            <Routes>
-              <Route path="/practice" element={<PracticePage />} />
-            </Routes>
-          </MemoryRouter>
-      </AppProviders>,
-    )
+    await renderScreen('/practice', <><SetTempo /><PracticePage /></>)
     expect(await screen.findByRole('button', { name: 'Läuft' })).toBeTruthy()
     await waitFor(() => expect(String(vi.mocked(loadAlignment).mock.calls.at(-1)?.[0])).toMatch(/\.r70\.m4a$/))
     fireEvent.click(screen.getByRole('button', { name: 'Tempo 100' }))
@@ -87,31 +79,13 @@ describe('remembered file', () => {
 
 describe('N15c-01', () => {
   it('keeps the written slot next to the spoken line in show mode', async () => {
-    render(
-      <AppProviders>
-        <SetTempo />
-          <MemoryRouter initialEntries={['/show/meet.name']}>
-            <Routes>
-              <Route path="/show/:conceptId" element={<ShowPage />} />
-            </Routes>
-          </MemoryRouter>
-      </AppProviders>,
-    )
+    await renderScreen('/show/meet.name', <><SetTempo /><ShowPage /></>)
     expect((await screen.findByTestId('placeholder-line')).textContent).toContain('[tên]')
     expect(screen.getByTestId('karaoke')).toBeTruthy()
   })
 
   it('keeps the spoken line next to the words once the keywords are known', async () => {
-    render(
-      <AppProviders>
-        <SetTempo />
-          <MemoryRouter initialEntries={['/practice?kind=new']}>
-            <Routes>
-              <Route path="/practice" element={<PracticePage />} />
-            </Routes>
-          </MemoryRouter>
-      </AppProviders>,
-    )
+    await renderScreen('/practice?kind=new', <><SetTempo /><PracticePage /></>)
     expect(await screen.findByTestId('karaoke')).toBeTruthy()
     expect(screen.queryByTestId('practice-word')).toBeNull()
   })
