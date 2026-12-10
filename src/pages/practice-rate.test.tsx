@@ -1,13 +1,11 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AppProviders } from '../app/providers'
+import { renderWithApp } from '../test/render-with-app'
 import { DexieProgressRepository } from '../storage/dexie-repository'
 import { defaultSettings } from '../storage/types'
-import { PracticePage } from './Practice'
 
 vi.mock('../audio/player', () => ({
   playClip: vi.fn(async () => 'file'),
@@ -28,6 +26,7 @@ describe('rating buttons', () => {
     const far = new Date(now + 400 * 86_400_000).toISOString()
     const repo = new DexieProgressRepository('travel-talk')
     const personId = (await repo.load()).activePersonId ?? ''
+    await repo.renamePerson(personId, 'A')
     await repo.saveSettings(personId, { ...defaultSettings, appLang: 'de', targetLang: 'vi' })
     await repo.saveCard(personId, {
       cardId: 'de-vi:emergency.help',
@@ -42,15 +41,7 @@ describe('rating buttons', () => {
       state: 2,
       last_review: far,
     })
-    render(
-      <AppProviders>
-        <MemoryRouter initialEntries={['/practice?kind=review']}>
-          <Routes>
-            <Route path="/practice" element={<PracticePage />} />
-          </Routes>
-        </MemoryRouter>
-      </AppProviders>,
-    )
+    await renderWithApp(null, { route: '/practice?kind=review', fresh: false })
     fireEvent.click(await screen.findByRole('button', { name: 'Hilfe!' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Weiter' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Ich habe es gesagt' }))

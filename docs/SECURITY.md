@@ -1,5 +1,23 @@
 # Sicherheitsprüfung Travel Talk 0.4.0
 
+## R5 practice split, issue #63 (10 Dec 2026)
+
+Reviewed on this branch, base `main` `91deed5a337f44d1f8d1826a20e6c987cec9af2b`. No new server, account, upload, or network target. No new runtime or dev dependency. Nothing added to or removed from `package.json`. IndexedDB stays on schema versions 1–4. Export format stays 4. Card ids stay `cardIdFor` (a direction key is still stored under the target short code).
+
+| Area | What was checked | Result | Severity |
+|---|---|---|---|
+| Input validation | `useStudySession` reads `kind` from the query and keeps only `mix`, `review`, or `new`. A graded result is written only when the grade is Again, Hard, Good, or Easy, and only when one of its card ids is `cardIdFor` for the item on screen. Any other id is ignored. `plan` slices to the budget it is given. Phrase and word schemas are strict objects whose id matches `^[a-z0-9.-]+$` or `^w\.[a-z0-9.-]+$`. They are not yet the catalog gate. That stays R6. Tempo and word speed still go through `saveSettings` and the existing settings allowlist. `skipWords` is only a boolean. | Fail closed for a grade. The catalog files are still the repo's own data. | No finding. |
+| Injection | No `innerHTML`, `dangerouslySetInnerHTML`, `eval`, or `new Function`. Phrase and word text still go through `RichText` and React text. Clip paths are still built by `spokenFile`, `spokenWordFile`, `tempoFile`, and `resolvePlayback`. `setClip` only receives those paths. | No new injection path. | No finding. |
+| Secrets | No keys, tokens, or `.env`. | Nothing added to the repo. | No finding. |
+| Personal data | Names, notes, and cards are not logged. The session does not read `everyone`. A take is still not stored and not exported. | No new log of personal data. | No finding. |
+| Permissions | The microphone still starts only from the record button (`useRepeatTake.start`). Hiding the tab still calls `abandon`. Practice still passes `clearOnHide`, so a finished practice take is revoked. `reset` and `abandon` are stable callbacks and still use the ref that remembers `clearOnHide`. `getUserMedia` constraints are unchanged. | No new permission. | No finding. |
+| Recordings | The take stays in memory. `reset` still revokes the object URL. Nothing is uploaded. | Stays on the device. | No finding. |
+| Dependencies | No package added or removed. The lockfile is unchanged. `pnpm audit` and `pnpm audit --audit-level=moderate` on 10 Dec 2026: no known vulnerabilities. `minimumReleaseAge` stays 5760 minutes. No `minimumReleaseAgeExclude`. GitHub Actions pins are unchanged. | No advisory. | No finding. |
+| Error messages | Storage and import errors stay the existing generic strings. A failed play still uses the offline line. A microphone failure still uses the existing denied or skipped copy. The rejected value is not copied into the UI. | No new detail in the UI. | No finding. |
+| Attack surface | No new endpoint, redirect, CDN, header, or hash route. CSP is unchanged. The service worker is unchanged. Only `useStudySession` calls `reviewCard` and `saveCard` for a practice item. A module cannot write a different card through `onDone`. | Same origin only. | No finding. |
+
+Findings after this change: no critical, high, moderate, or low findings. Residual lows from 1.0.0 and 1.0.1 are unchanged (first-visit worker CSP, unmaintained `vosk-browser`). The R4 low about an older build not showing rewritten card ids (#99) is unchanged.
+
 ## R4 provider split, issue #62 (9 Dec 2026)
 
 Reviewed on this branch, base `main` `6d06d7f8913e25cc75c8c03380d3c029dca271f4`. No new server, account, upload, or network target. No new runtime or dev dependency. Nothing removed from `package.json`. IndexedDB gains schema version 4. Export format stays 4.

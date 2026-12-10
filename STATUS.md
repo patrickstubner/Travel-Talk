@@ -1,4 +1,16 @@
-# STATUS.md – Stand 9.12.2026, app version 1.2.1. Older notes below keep their original dates.
+# STATUS.md – Stand 10.12.2026, app version 1.2.1. Older notes below keep their original dates.
+
+## Addendum 10 Dec 2026: R5 practice split (#63)
+
+Based on main `91deed5a337f44d1f8d1826a20e6c987cec9af2b` (R4, merged as #98). Not merged from this note.
+
+- `PracticePage` renders progress, the active module view, and the finished or empty states. The queue, the grade write, and the skip-word rebuild live in `useStudySession`. `planDay` is pure. It calls each available module's `plan`, then keeps the order from `buildDay`. The rules in `srs/day.ts` and `srs/session.ts` are unchanged. Phrase owns slow, repeat, understand, recall and rate. Word owns the word step. Card ids still come from `cardIdFor`. The five stars still come from `RepeatFeedback` through `useRepeatScore`.
+- A new exercise type is a folder plus one entry in the list passed to `planDay`. Production `EXERCISES` is phrase and word. Dialogue stays R8. The contract test adds a dummy module only in the test. `pages-use-hooks` is an error for Practice as well. `pnpm run depcheck` reports 0 errors. `components-are-dumb` stays a warning. `hooks/explain-parts.ts` stays, because Phrase, Show and Situation still use it. `src/content/settings-lists.ts` stays until R6.
+- `useRepeatTake` keeps `reset` and `abandon` stable. Practice and the session hook add no `eslint-disable` for `react-hooks/exhaustive-deps`. The tab bar stays visible. No focus mode.
+- IndexedDB stays at schema versions 1–4. Export format stays 4. No new dependency. No package removed.
+- Security review in `docs/SECURITY.md` (section R5). `pnpm audit` reports no known vulnerabilities.
+- Review follow-ups that stay open: #99 (old tab on schema 4), #100 (`versionchange` / `blocked`), #101 (detected UI language), #102 (per-language prefs on export), #103 (non-atomic heal), #104 (nits N1–N5). This change does not take #95–#105.
+- Tools: `rg`, Vitest, `tsc`, ESLint, dependency-cruiser, Playwright journeys, `pnpm audit`. No paid service.
 
 ## Addendum 9 Dec 2026: R4 provider split (#62)
 

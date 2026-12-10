@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { stopClip } from '../audio/player'
 import { startMicrophone } from '../audio/recorder'
 import { stopSlices } from '../audio/slice'
@@ -59,28 +59,20 @@ export function useRepeatTake(options?: RepeatTakeOptions): RepeatTakeApi {
   const clearOnHideRef = useRef(clearOnHide)
   clearOnHideRef.current = clearOnHide
 
-  function stopMine(): void {
-    stopElement(mineRef.current)
-  }
-
-  function revokeHeld(): void {
-    const url = urlRef.current
-    urlRef.current = null
-    if (url) URL.revokeObjectURL(url)
-  }
-
-  function reset(): void {
+  const reset = useCallback(() => {
     tokenRef.current += 1
     sessionRef.current?.release(null)
     sessionRef.current = null
-    revokeHeld()
-    stopMine()
+    const url = urlRef.current
+    urlRef.current = null
+    if (url) URL.revokeObjectURL(url)
+    stopElement(mineRef.current)
     mineRef.current = null
     setTake(null)
     setState('idle')
-  }
+  }, [])
 
-  function abandon(): void {
+  const abandon = useCallback(() => {
     tokenRef.current += 1
     const url = urlRef.current
     const drop = clearOnHideRef.current
@@ -92,9 +84,9 @@ export function useRepeatTake(options?: RepeatTakeOptions): RepeatTakeApi {
       urlRef.current = null
       setTake(null)
     }
-    stopMine()
+    stopElement(mineRef.current)
     setState((current) => (current === 'recording' || current === 'starting' ? 'idle' : current))
-  }
+  }, [])
 
   const handlers = useRef({ reset, abandon })
   handlers.current.reset = reset
@@ -118,6 +110,10 @@ export function useRepeatTake(options?: RepeatTakeOptions): RepeatTakeApi {
       api.reset()
     }
   }, [resetKey])
+
+  function stopMine(): void {
+    stopElement(mineRef.current)
+  }
 
   async function start(): Promise<void> {
     stopClip()

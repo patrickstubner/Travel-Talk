@@ -1,15 +1,13 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { playClip } from '../audio/player'
-import { AppProviders } from '../app/providers'
-import { seedActiveSettings } from '../test/seed-learner'
+import { seedNamedLearner } from '../test/seed-learner'
+import { renderWithApp } from '../test/render-with-app'
 import { DexieProgressRepository } from '../storage/dexie-repository'
 import { seedPassedWords } from '../test-words'
-import { PracticePage } from './Practice'
 
 vi.mock('../audio/player', () => ({
   playClip: vi.fn(async () => 'file'),
@@ -18,7 +16,7 @@ vi.mock('../audio/player', () => ({
 
 beforeEach(async () => {
   freshIndexedDb()
-  await seedActiveSettings()
+  await seedNamedLearner()
   await seedPassedWords()
 })
 
@@ -27,21 +25,13 @@ afterEach(() => {
   vi.mocked(playClip).mockClear()
 })
 
-function renderPractice(): void {
-  render(
-    <AppProviders>
-        <MemoryRouter initialEntries={['/practice']}>
-          <Routes>
-            <Route path="/practice" element={<PracticePage />} />
-          </Routes>
-        </MemoryRouter>
-    </AppProviders>,
-  )
+function renderPractice() {
+  return renderWithApp(null, { route: '/practice', fresh: false })
 }
 
 describe('listening practice speed', () => {
   it('plays the 70 % file for a new card while automatic is on', async () => {
-    renderPractice()
+    await renderPractice()
     expect(await screen.findByTestId('target-line')).toBeTruthy()
     await waitFor(() => expect(playClip).toHaveBeenCalled())
     expect(vi.mocked(playClip).mock.calls[0]?.[0]).toMatch(/\.r70\.m4a$/)
@@ -49,7 +39,7 @@ describe('listening practice speed', () => {
   })
 
   it('switches tempo both ways and keeps Weiter visible', async () => {
-    renderPractice()
+    await renderPractice()
     const next = await screen.findByRole('button', { name: 'Weiter' })
     const slow = await screen.findByRole('radio', { name: 'Langsam' })
     const mid = screen.getByRole('radio', { name: '85 %' })
@@ -88,15 +78,7 @@ describe('listening practice speed', () => {
   })
 
   it('remembers the tempo for this person and still shows Weiter', async () => {
-    const view = render(
-      <AppProviders>
-          <MemoryRouter initialEntries={['/practice']}>
-            <Routes>
-              <Route path="/practice" element={<PracticePage />} />
-            </Routes>
-          </MemoryRouter>
-      </AppProviders>,
-    )
+    const view = await renderPractice()
     fireEvent.click(await screen.findByRole('radio', { name: 'Normal' }))
     await waitFor(async () => {
       const loaded = await new DexieProgressRepository('travel-talk').load()
@@ -105,14 +87,14 @@ describe('listening practice speed', () => {
     expect(screen.getByRole('button', { name: 'Weiter' })).toBeTruthy()
     view.unmount()
     vi.mocked(playClip).mockClear()
-    renderPractice()
+    await renderPractice()
     expect((await screen.findByRole('radio', { name: 'Normal' })).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByRole('button', { name: 'Weiter' })).toBeTruthy()
     await waitFor(() => expect(vi.mocked(playClip).mock.calls.at(-1)?.[3]).toBe(1))
   })
 
   it('moves the tempo with the arrow keys', async () => {
-    renderPractice()
+    await renderPractice()
     const group = await screen.findByRole('radiogroup', { name: 'Tempo' })
     fireEvent.keyDown(group, { key: 'ArrowRight' })
     await waitFor(() => expect(screen.getByRole('radio', { name: '85 %' }).getAttribute('aria-pressed')).toBe('true'))
