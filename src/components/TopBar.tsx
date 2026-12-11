@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import type { Lang } from '../../content/phrase'
+import type { Lang } from '../domain/languages'
 import { LANG_LABEL, interfaceLang } from '../app/labels'
 import { useActiveTarget, useProfiles, useSaveSettings } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'

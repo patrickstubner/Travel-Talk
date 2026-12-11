@@ -5,7 +5,9 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { State } from 'ts-fsrs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { WORDS } from '../../content/words'
+import { requireCatalog } from '../content/load'
+
+const WORDS = requireCatalog().words
 import { AppProviders } from '../app/providers'
 import { seedActiveSettings } from '../test/seed-learner'
 import { DexieProgressRepository } from '../storage/dexie-repository'

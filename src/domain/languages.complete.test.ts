@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { DE_ADDRESS, PT_ADDRESS, PT_SPEAKER, VI_ADDRESS } from '../../content/address'
-import { WORDS } from '../../content/words'
 import { dictionaries, type Dictionary } from '../i18n/dictionary'
 import { tempoFile } from './speed'
 import { requireCatalog } from '../content/load'
@@ -126,7 +125,7 @@ describe('language completeness', () => {
       for (const concept of catalog.concepts) {
         requireText(language, concept.context, `concept ${concept.id} context`, bucket)
       }
-      for (const word of WORDS) {
+      for (const word of catalog.words) {
         requireText(language, word.citation, `word ${word.id}`, bucket)
         if (language.code === 'vi' && word.north && word.north.trim().length === 0) {
           report(language, `word ${word.id} north`, bucket)

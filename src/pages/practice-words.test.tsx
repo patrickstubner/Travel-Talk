@@ -3,8 +3,15 @@ import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { WORDS } from '../../content/words'
 import { tryLoadCatalog } from '../content/load'
+
+function loadedWords() {
+  const loaded = tryLoadCatalog()
+  if (!loaded.ok) throw new Error(loaded.detail)
+  return loaded.catalog.words
+}
+
+const WORDS = loadedWords()
 import { seedActiveSettings, seedNamedLearner } from '../test/seed-learner'
 import { renderWithApp } from '../test/render-with-app'
 import { DexieProgressRepository } from '../storage/dexie-repository'

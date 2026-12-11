@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { rawCatalog } from '../../content/index'
-import { WORDS, wordAudioFile } from '../../content/words'
+import { wordAudioFile } from './queries'
 import { collectHelpLines } from '../audio/notes'
 import { VOICES } from '../audio/voices'
 import { tempoFile } from '../domain/speed'
@@ -46,7 +46,7 @@ function knownAudio(catalog: ReturnType<typeof requireCatalog>): Set<string> {
   }
 
   for (const line of allSpeechLines(catalog.concepts)) addVoices(line.file, line.lang)
-  for (const word of WORDS) {
+  for (const word of catalog.words) {
     for (const language of LANGUAGES) {
       if (!isListed(language) || !language.roles.target) continue
       addVoices(wordAudioFile(word, language.code, 'south'), language.code)
@@ -72,7 +72,8 @@ describe('catalog references', () => {
     idsOf(catalog.cultureNotes, 'culture')
     idsOf(catalog.infoCards, 'info')
     idsOf(catalog.pairNotes, 'pairs')
-    idsOf(WORDS, 'words')
+    idsOf(catalog.words, 'words')
+    idsOf(catalog.wordSounds, 'word sounds')
   })
 
   it('points situation, concept, and word links at rows that exist', () => {
@@ -86,7 +87,7 @@ describe('catalog references', () => {
     for (const note of catalog.pairNotes) {
       if (note.conceptId) expect(conceptIds.has(note.conceptId), note.id).toBe(true)
     }
-    for (const word of WORDS) {
+    for (const word of catalog.words) {
       for (const id of word.sentences) expect(conceptIds.has(id), word.id).toBe(true)
     }
   })

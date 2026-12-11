@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { requireCatalog } from '../content/load'
+import { createQueries } from '../content/queries'
 import { APP_LANGS } from '../domain/languages'
 import { dictionaries } from '../i18n/dictionary'
 import { DAILY_NEW_CAP } from '../srs/session'
@@ -13,7 +14,7 @@ import type { ExerciseContext, ExerciseItem, ExerciseModule } from './types'
 
 const now = new Date('2026-06-01T12:00:00.000Z')
 const settings = { ...defaultSettings, appLang: 'de' as const, targetLang: 'vi' as const, onboarded: true }
-const catalog = requireCatalog()
+const catalog = createQueries(requireCatalog())
 
 const dummySchema = z.strictObject({ id: z.string().min(1) })
 

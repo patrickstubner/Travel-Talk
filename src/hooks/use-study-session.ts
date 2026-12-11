@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useCards, useCatalog, useProfiles, useSaveCard, useSaveSettings } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
+import { emptyQueries } from '../content/queries'
 import { conceptsFor } from '../exercises/day-plan'
 import { planDay, sentenceSlotsFor, type PlanDayInput } from '../exercises/plan-day'
 import { EXERCISES } from '../exercises/registry'
@@ -219,7 +220,7 @@ export function useStudySession(): StudySession {
   }
 
   const ctx: ExerciseContext = {
-    catalog: catalog ?? { concepts: [], situations: [], cultureNotes: [], infoCards: [], pairNotes: [] },
+    catalog: catalog ?? emptyQueries(),
     app: app ?? 'en',
     target: target ?? 'en',
     region: settings.viRegion,

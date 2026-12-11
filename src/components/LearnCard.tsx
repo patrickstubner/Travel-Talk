@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Lang } from '../../content/phrase'
+import type { Lang } from '../domain/languages'
 import type { ExplainPart } from '../audio/explain'
 import { useCopy, useSettings } from '../app/use-copy'
 import { InfoButton } from './InfoButton'

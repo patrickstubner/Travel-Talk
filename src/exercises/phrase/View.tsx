@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
-import type { Concept } from '../../../content/phrase'
+import type { Concept } from '../../domain/schema'
 import { linksFor } from '../../content/word-links'
 import { KaraokeLine } from '../../components/KaraokeLine'
 import { LearnCard } from '../../components/LearnCard'
