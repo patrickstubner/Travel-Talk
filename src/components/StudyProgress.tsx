@@ -1,4 +1,4 @@
-import type { Lang } from '../../content/phrase'
+import type { Lang } from '../domain/languages'
 import type { Dictionary } from '../i18n/dictionary'
 import { keptShare, studyCounts } from '../srs/progress'
 import type { StoredCard } from '../storage/types'

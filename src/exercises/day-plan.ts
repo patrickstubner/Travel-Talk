@@ -1,5 +1,6 @@
 import type { Catalog } from '../domain/schema'
 import type { Lang } from '../domain/languages'
+import { createQueries } from '../content/queries'
 import { buildDay, type DayPlan } from '../srs/day'
 import { orderedConcepts, usableConcepts } from '../srs/session'
 import type { PlanInput } from './types'
@@ -17,5 +18,6 @@ export function builtDay(input: Omit<PlanInput, 'budget'>): DayPlan {
     input.now,
     input.kind,
     input.skipWords,
+    createQueries(input.catalog),
   )
 }

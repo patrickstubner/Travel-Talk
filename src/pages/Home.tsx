@@ -40,14 +40,14 @@ export function HomePage() {
 
   const usable = usableConcepts(orderedConcepts(catalog), settings.appLang, settings.targetLang, settings.viRegion)
   const now = new Date()
-  const due = dueConcepts(usable, cards, direction, now).length + dueWordCount(cards, direction, now)
-  const planned = buildDay(usable, cards, direction, now, 'new', settings.skipWords === true)
+  const due = dueConcepts(usable, cards, direction, now).length + dueWordCount(cards, direction, now, catalog)
+  const planned = buildDay(usable, cards, direction, now, 'new', settings.skipWords === true, catalog)
   const fresh = planned.items.filter((item) => item.kind === 'sentence').length
   const coming = fresh + planned.waiting
   const words = planned.items.filter((item) => item.kind === 'word').length
   const appLang = settings.appLang
-  const waiting = appLang ? usable.find((concept) => missingKeyword(concept.id, cards, direction, appLang, settings.viRegion)) : undefined
-  const missing = waiting && appLang ? missingKeyword(waiting.id, cards, direction, appLang, settings.viRegion) : null
+  const waiting = appLang ? usable.find((concept) => missingKeyword(concept.id, cards, direction, appLang, settings.viRegion, catalog)) : undefined
+  const missing = waiting && appLang ? missingKeyword(waiting.id, cards, direction, appLang, settings.viRegion, catalog) : null
   const skipped = catalog.concepts.length - usable.length
 
   return (

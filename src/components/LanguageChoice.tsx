@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Lang } from '../../content/phrase'
+import type { Lang } from '../domain/languages'
 import { dropOtherVoicesIfCached, voiceProgress } from '../audio/offline'
 import { playClip } from '../audio/player'
 import { previewFile, selectedVoice, voicesFor } from '../audio/voices'

@@ -13,7 +13,10 @@ import { alignmentFitsDuration, parseAlignment } from '../audio/align'
 import { tempoFile } from '../audio/speed'
 import { VOICES } from '../audio/voices'
 import { allSpeechLines, voiceFile } from '../content/resolve'
-import { WORDS, wordAudioFile } from '../../content/words'
+import { requireCatalog } from '../content/load'
+import { wordAudioFile } from '../content/queries'
+
+const WORDS = requireCatalog().words
 import { analyzeModel, analyzeUser } from './analyze'
 import { clipProblem, lengthProblem } from './clip-plausible'
 import { contourFromSamples, frameEnergy } from './contour'

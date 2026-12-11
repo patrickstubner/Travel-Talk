@@ -6,16 +6,13 @@ import type { PlaybackPrefs } from '../hooks/use-playback-prefs'
 import type { RepeatScoreApi } from '../hooks/use-repeat-score'
 import type { RepeatTakeApi } from '../hooks/use-repeat-take'
 import type { Lang } from '../domain/languages'
+import type { CatalogQueries } from '../content/queries'
 import type { Catalog } from '../domain/schema'
 import type { Grade } from '../srs/scheduler'
 import type { SessionKind } from '../srs/session'
 import type { Settings, StoredCard } from '../storage/types'
 
-/**
- * The catalog the modules read. Query helpers are R6. This alias is the
- * validated catalog the app already loads.
- */
-export type CatalogQueries = Catalog
+export type { CatalogQueries }
 
 export type Stars = 1 | 2 | 3 | 4 | 5
 
@@ -40,7 +37,7 @@ export type BottomAction = {
 
 /** What `plan` needs in order to call the existing day and session rules. */
 export type PlanInput = {
-  catalog: CatalogQueries
+  catalog: Catalog
   cards: readonly StoredCard[]
   direction: string
   now: Date
@@ -95,7 +92,7 @@ export type ExerciseModule<Data = unknown> = {
   dataSchema: ZodType<Data>
   /** Sample that `dataSchema` accepts. The contract test parses it. */
   example: Data
-  available: (ctx: Pick<ExerciseContext, 'catalog' | 'app' | 'target'>) => boolean
+  available: (ctx: { catalog: Catalog; app: Lang; target: Lang }) => boolean
   plan: (input: PlanInput) => ExerciseItem[]
   View: React.ComponentType<{
     item: ExerciseItem

@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { WORDS, spokenCitation } from '../../content/words'
+import { requireCatalog } from './load'
+import { spokenCitation } from './queries'
 import { chaoTones, syllableTones, wordSound } from '../../content/word-sounds'
 import { wordSteps } from '../srs/word-steps'
 import type { Lang } from '../../content/phrase'
 
+const WORDS = requireCatalog().words
 const langs: Lang[] = ['de', 'en', 'pt-BR', 'vi']
 
 describe('word sounds', () => {

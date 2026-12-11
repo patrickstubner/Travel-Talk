@@ -1,27 +1,25 @@
 import { rawCatalog } from '../../content/index'
 import { TARGET_LANGS } from '../domain/languages'
-import { catalogSchema, type Catalog } from '../domain/schema'
+import { catalogSchema, formatCatalogIssues, type Catalog } from '../domain/schema'
 
-export type LoadResult = { ok: true; catalog: Catalog } | { ok: false }
+export type LoadResult = { ok: true; catalog: Catalog } | { ok: false; detail: string }
 
 export function tryLoadCatalog(): LoadResult {
   const parsed = catalogSchema.safeParse(rawCatalog)
-  if (!parsed.success) return { ok: false }
-  const ids = parsed.data.concepts.map((concept) => concept.id)
-  if (new Set(ids).size !== ids.length) return { ok: false }
-  const situationIds = new Set(parsed.data.situations.map((situation) => situation.id))
+  if (!parsed.success) return { ok: false, detail: formatCatalogIssues(parsed.error.issues) }
+  const missing: string[] = []
   for (const concept of parsed.data.concepts) {
-    if (concept.situationIds.some((id) => !situationIds.has(id))) return { ok: false }
     const langs = new Set(concept.realizations.map((row) => row.lang))
-    if (TARGET_LANGS.some((lang) => !langs.has(lang))) return { ok: false }
+    for (const lang of TARGET_LANGS) {
+      if (!langs.has(lang)) missing.push(`concept "${concept.id}" has no line for ${lang}`)
+    }
   }
+  if (missing.length > 0) return { ok: false, detail: missing.join('\n') }
   return { ok: true, catalog: parsed.data }
 }
 
 export function requireCatalog(): Catalog {
   const loaded = tryLoadCatalog()
-  if (!loaded.ok) {
-    throw new Error('CATALOG_INVALID')
-  }
+  if (!loaded.ok) throw new Error(`CATALOG_INVALID\n${loaded.detail}`)
   return loaded.catalog
 }

@@ -5,8 +5,15 @@ import { freshIndexedDb } from '../test-idb'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { WORDS } from '../../content/words'
 import { tryLoadCatalog } from '../content/load'
+
+function loadedWords() {
+  const loaded = tryLoadCatalog()
+  if (!loaded.ok) throw new Error(loaded.detail)
+  return loaded.catalog.words
+}
+
+const WORDS = loadedWords()
 import { AppProviders } from '../app/providers'
 import { dictionaries } from '../i18n/dictionary'
 import { DexieProgressRepository } from '../storage/dexie-repository'

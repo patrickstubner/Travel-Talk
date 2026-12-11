@@ -1,5 +1,4 @@
 import type { Lang } from './phrase'
-import { spokenCitation, type WordEntry } from './words'
 
 /**
  * Learner pronunciation for the nineteen checked words.
@@ -160,6 +159,28 @@ const SOUNDS: Record<string, Record<Lang, FormSound> & { north?: FormSound }> = 
   },
 }
 
+type SoundRow = {
+  id: string
+  de: FormSound
+  en: FormSound
+  'pt-BR': FormSound
+  vi: FormSound
+  north?: FormSound
+}
+
+/** Catalog rows. The tone helpers below stay code; this list is data. */
+export const wordSounds: SoundRow[] = Object.entries(SOUNDS).map(([id, forms]) => {
+  const row: SoundRow = {
+    id,
+    de: forms.de,
+    en: forms.en,
+    'pt-BR': forms['pt-BR'],
+    vi: forms.vi,
+  }
+  if (forms.north) row.north = forms.north
+  return row
+})
+
 export function syllableTones(text: string): Tone[] {
   return text
     .split(/\s+/)
@@ -201,11 +222,24 @@ function withTones(body: string, tones: readonly Tone[], app: Lang): string {
   return parts.map((part, index) => `${part}, ${TONE_LABEL[tones[index] ?? 'ngang'][app]}`).join(' · ')
 }
 
-export function wordSound(word: WordEntry, target: Lang, app: Lang, viRegion: 'south' | 'north'): { ipa: string; read: string } {
-  const entry = SOUNDS[word.id]
-  if (!entry) throw new Error('WORD_SOUND')
-  const form = target === 'vi' && viRegion === 'north' && entry.north ? entry.north : entry[target]
+type SpokenWord = { id: string; citation: Record<Lang, string>; north?: string }
+
+export function applySound(
+  entry: SoundRow,
+  word: SpokenWord,
+  target: Lang,
+  app: Lang,
+  region: 'south' | 'north',
+): { ipa: string; read: string } {
+  const form = target === 'vi' && region === 'north' && entry.north ? entry.north : entry[target]
   if (target !== 'vi') return { ipa: form.ipa, read: form.read[app] }
-  const tones = syllableTones(spokenCitation(word, 'vi', viRegion))
+  const spoken = region === 'north' && word.north ? word.north : word.citation.vi
+  const tones = syllableTones(spoken)
   return { ipa: form.ipa, read: withTones(form.read[app], tones, app) }
+}
+
+export function wordSound(word: SpokenWord, target: Lang, app: Lang, region: 'south' | 'north'): { ipa: string; read: string } {
+  const entry = wordSounds.find((row) => row.id === word.id)
+  if (!entry) throw new Error('WORD_SOUND')
+  return applySound(entry, word, target, app, region)
 }

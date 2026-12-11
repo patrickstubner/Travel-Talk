@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { FILLERS, WORDS, spokenCitation, wordIds } from '../../content/words'
+import { FILLERS } from '../../content/words/fillers'
+import { spokenCitation } from '../content/queries'
 import { tryLoadCatalog } from '../content/load'
 import { cardIdFor, orderedConcepts, usableConcepts } from './session'
 import { WORD_BLOCK, buildDay, meaningChoiceIds, meaningChoices, missingKeyword, newSentenceIds, newlyOpenSentences, sentenceOpen, wordBudget, wordPassed } from './day'
@@ -8,6 +9,15 @@ import type { Lang } from '../../content/phrase'
 import type { StoredCard } from '../storage/types'
 
 const now = new Date(2026, 9, 12, 9, 0, 0)
+
+function wordRows() {
+  const loaded = tryLoadCatalog()
+  if (!loaded.ok) throw new Error(loaded.detail)
+  return loaded.catalog.words
+}
+
+const WORDS = wordRows()
+const wordIds = () => WORDS.map((word) => word.id)
 
 function concepts() {
   const loaded = tryLoadCatalog()

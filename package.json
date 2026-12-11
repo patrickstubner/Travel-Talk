@@ -7,18 +7,20 @@
     "node": ">=24"
   },
   "scripts": {
-    "predev": "node scripts/emit-vosk-worker.mjs",
+    "predev": "node scripts/emit-vosk-worker.mjs && tsx tools/gen-content-index.ts",
     "dev": "rsbuild dev",
-    "prebuild": "node scripts/emit-vosk-worker.mjs",
+    "prebuild": "node scripts/emit-vosk-worker.mjs && tsx tools/gen-content-index.ts",
     "build": "rsbuild build",
     "preview": "rsbuild preview",
     "typecheck": "tsc --noEmit",
-    "pretest": "node scripts/emit-vosk-worker.mjs",
+    "pretest": "node scripts/emit-vosk-worker.mjs && tsx tools/gen-content-index.ts",
     "test": "vitest run",
     "test:overflow": "playwright test",
     "test:clips": "vitest run --config vitest.clips.config.ts",
     "lint": "eslint .",
     "depcheck": "depcruise src content --config .dependency-cruiser.cjs",
+    "check:index": "tsx tools/gen-content-index.ts --check",
+    "check:content": "tsx tools/check-content.ts",
     "export-speech": "tsx tools/export-speech.ts"
   },
   "dependencies": {
