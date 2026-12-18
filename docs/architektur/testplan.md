@@ -2,7 +2,7 @@
 
 - **Stand:** 13.11.2026, Commit `8ae1686`
 - **Ziel:** Die Tests prüfen, was Nutzer tun, nicht wie es aussieht. Dann bleiben sie beim Refactoring und beim GUI-Umbau grün.
-- **Werkzeuge:** Vitest, Testing Library, Playwright. Es kommt nichts Neues dazu, ausser optional `dependency-cruiser` (ADR-001).
+- **Werkzeuge:** Rstest, Testing Library, Playwright. Es kommt nichts Neues dazu, ausser optional `dependency-cruiser` (ADR-001).
 
 ## Heute (aus Graphify und dem Repo)
 
@@ -18,7 +18,7 @@
   - `src/app/router.tsx`
   - die Seiten `Situation`, `Lookup` und `Culture`
 - **E2E:** nur 3 Layout-Specs (`phrase-overflow`, `practice-landscape`, `word-continue`), 375 × 812, Fake-Mikrofon über `e2e/fake-mic.ts`.
-- **Kopplung:** 16 Testdateien haben je einen eigenen `Ready*`-Wrapper. Rund 28 rendern die echte `AppProvider` mit `fake-indexeddb` und `DexieProgressRepository`, oft mit `vi.mock('../audio/player')`.
+- **Kopplung:** 16 Testdateien haben je einen eigenen `Ready*`-Wrapper. Rund 28 rendern die echte `AppProvider` mit `fake-indexeddb` und `DexieProgressRepository`, oft mit `rs.mock('../audio/player')`.
 
 ## Regeln für neue Tests
 
@@ -56,7 +56,7 @@ Später kommt dazu: **J7 Rollenspiel** (sobald `dialog` existiert). Ablauf: Situ
 - `layout` (die bestehenden Specs)
 - `offline`
 
-## Unit-Tests (Vitest)
+## Unit-Tests (Rstest)
 
 ### Neu, Lücken schliessen
 
@@ -64,7 +64,7 @@ Später kommt dazu: **J7 Rollenspiel** (sobald `dialog` existiert). Ablauf: Situ
 |---|---|
 | `src/domain/direction.ts` | `directionId`: gleiche Sprache → `null`, `pt-BR` → `pt`. `directionLangs`: Rundlauf für alle `allDirectionIds()`, ungültige IDs → `null` (`'xx-de'`, `'de'`, `'de-de'`, `'de-vi-x'`). `allDirectionIds().length === n·(n−1)` für n registrierte App- und Zielsprachen. `legacyDirection` für alle 7 Alt-Paare, `null` und `undefined`. `isLang` lehnt `'pt'`, `''` und Zahlen ab. |
 | `src/app/router.tsx` | Smoke-Test: Jede Route rendert ohne Fehler mit `renderWithApp` und `createMemoryRouter(routes, { initialEntries })`. Geprüft werden `/`, `/lookup`, `/situation/<erste>`, `/phrase/<erste>`, `/practice`, `/show`, `/show/<id>`, `/culture`, `/culture/<id>` und `/settings`. Unbekannte IDs zeigen eine «nicht gefunden»-Meldung statt eines Absturzes. |
-| `src/register-sw.ts` | Ohne `PROD` wird nicht registriert. Ohne `navigator.serviceWorker` gibt es keinen Fehler. In `PROD` wird mit `publicUrl('sw.js')` und `scope: publicUrl('')` registriert. Ein Fehler bei der Registrierung wird geloggt und nicht geworfen. Dafür `import.meta.env` per `vi.stubEnv` setzen und `navigator.serviceWorker.register` mocken. |
+| `src/register-sw.ts` | Ohne `PROD` wird nicht registriert. Ohne `navigator.serviceWorker` gibt es keinen Fehler. In `PROD` wird mit `publicUrl('sw.js')` und `scope: publicUrl('')` registriert. Ein Fehler bei der Registrierung wird geloggt und nicht geworfen. Dafür `import.meta.env` per `rs.stubEnv` setzen und `navigator.serviceWorker.register` mocken. |
 
 ### Neu, Sprachen und Inhalte (ADR-003/004)
 

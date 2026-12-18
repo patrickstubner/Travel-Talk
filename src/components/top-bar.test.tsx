@@ -1,10 +1,11 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
 import { createRoot } from 'react-dom/client'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core'
 import * as offline from '../audio/offline'
 import { Shell } from '../app/shell'
 import { AppProviders, useProfiles } from '../app/providers'
@@ -152,7 +153,7 @@ describe('top bar', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Wer lernt?: A' }))
     fireEvent.change(screen.getByLabelText('Person hinzufügen'), { target: { value: 'B' } })
     fireEvent.click(screen.getByRole('button', { name: 'Person hinzufügen' }))
-    const forget = vi.spyOn(offline, 'forgetVoiceIfUnused').mockResolvedValue(undefined)
+    const forget = rs.spyOn(offline, 'forgetVoiceIfUnused').mockResolvedValue(undefined)
     fireEvent.click(await screen.findByRole('button', { name: 'Wer lernt?: B' }))
     fireEvent.click(screen.getByRole('button', { name: 'Person löschen' }))
     expect(
@@ -252,7 +253,7 @@ describe('top bar', () => {
     cleanup()
 
     let release: (value: boolean) => void = () => undefined
-    const addPerson = vi.fn(() => new Promise<boolean>((resolve) => {
+    const addPerson = rs.fn(() => new Promise<boolean>((resolve) => {
       release = resolve
     }))
     const people = [person('p0', 'A')]
@@ -367,7 +368,7 @@ describe('top bar', () => {
   })
 
   it('shows the cleaned name after a rename is saved', async () => {
-    const renamePerson = vi.fn(async () => true)
+    const renamePerson = rs.fn(async () => true)
     const scripted = scriptedPeople([person('p1', 'Ada')], { renamePerson })
     render(
       <AppProviders repository={scripted.repository}>
@@ -428,8 +429,8 @@ describe('top bar', () => {
   })
 
   it('says when the person is gone and when ten people are already there', async () => {
-    const renamePerson = vi.fn(async () => false)
-    const addPerson = vi.fn(async () => false)
+    const renamePerson = rs.fn(async () => false)
+    const addPerson = rs.fn(async () => false)
     const scripted = scriptedPeople([person('p1', 'Ada')], { renamePerson, addPerson })
     render(
       <AppProviders repository={scripted.repository}>

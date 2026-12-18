@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { WORDS, spokenCitation } from '../../content/words'
 import { chaoTones, syllableTones, wordSound } from '../../content/word-sounds'
 import { wordSteps } from '../srs/word-steps'

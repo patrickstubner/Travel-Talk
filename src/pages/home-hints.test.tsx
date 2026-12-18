@@ -1,10 +1,11 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { freshIndexedDb } from '../test-idb'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from '@rstest/core'
 import { WORDS } from '../../content/words'
 import { tryLoadCatalog } from '../content/load'
 import { AppProviders } from '../app/providers'

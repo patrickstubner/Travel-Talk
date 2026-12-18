@@ -1,11 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, rs } from '@rstest/core'
 import { playSequence, stopSlices } from './slice'
 
 class FakeContext {
   static contexts: FakeContext[] = []
   static sources: Array<{ onended: (() => void) | null }> = []
   destination = {}
-  close = vi.fn(async () => undefined)
+  close = rs.fn(async () => undefined)
   constructor() {
     FakeContext.contexts.push(this)
   }
@@ -37,14 +37,14 @@ afterEach(() => {
   stopSlices()
   FakeContext.contexts = []
   FakeContext.sources = []
-  vi.unstubAllGlobals()
+  rs.unstubAllGlobals()
 })
 
 describe('slice playback', () => {
   it('closes the audio context when playback stops', async () => {
-    vi.stubGlobal('AudioContext', FakeContext)
+    rs.stubGlobal('AudioContext', FakeContext)
     const pending = playSequence([part])
-    await vi.waitFor(() => expect(FakeContext.contexts).toHaveLength(1))
+    await rs.waitFor(() => expect(FakeContext.contexts).toHaveLength(1))
     const context = FakeContext.contexts[0]
     stopSlices()
     expect(context?.close).toHaveBeenCalled()
@@ -53,9 +53,9 @@ describe('slice playback', () => {
   })
 
   it('closes the audio context when the slice ends', async () => {
-    vi.stubGlobal('AudioContext', FakeContext)
+    rs.stubGlobal('AudioContext', FakeContext)
     const pending = playSequence([part])
-    await vi.waitFor(() => expect(FakeContext.sources).toHaveLength(1))
+    await rs.waitFor(() => expect(FakeContext.sources).toHaveLength(1))
     const context = FakeContext.contexts[0]
     FakeContext.sources[0]?.onended?.()
     await pending

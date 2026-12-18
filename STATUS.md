@@ -1,4 +1,18 @@
-# STATUS.md – Stand 10.12.2026, app version 1.2.1. Older notes below keep their original dates.
+# STATUS.md – Stand 18.12.2026, app version 1.2.1. Older notes below keep their original dates.
+
+## Addendum 18 Dec 2026: Rstest and semver advisories
+
+Based on main `efa55d17477378c93030d1cdc2b83f4fe2e5147d`. Not merged from this note.
+
+- Unit tests run with `@rstest/core` 0.12.6. Vitest and `vite` are gone. `pnpm-lock.yaml` has no `vite` entry, which closes GHSA-p4f5-76q4-ffq7. Clip tests use `rstest.clips.config.ts` with one worker.
+- `happy-dom` stays 21.0.4. The optional peer range on `@rstest/core` is `^20.8.3`. Rstest 0.12.6 prebundles happy-dom 20 and 21, and the unit suite passed, so 21.0.4 was kept. `pnpm.peerDependencyRules.allowedVersions` allows that major.
+- semver overrides pin 6.3.2 and 7.8.6 (GHSA-rfgr-cjwv-66j6). `pnpm audit --audit-level=moderate` reports no known vulnerabilities. `minimumReleaseAge` stays 5760 minutes.
+- `startServiceWorker` treats boolean `true` and the string `"true"` as a production build. Rsbuild still emits the boolean. The test runner stores the flag as a string.
+- Security review in `docs/SECURITY.md` (section "Test runner and semver advisories"). No new runtime dependency. No package removed from the app bundle.
+- Verification on Node 24: `pnpm run typecheck`, `pnpm run lint`, and `pnpm run depcheck` (0 errors, 31 existing warnings). `pnpm test`: 497 passed. `pnpm run test:clips`: 33 passed. `pnpm run build` succeeded. `pnpm run test:overflow`: 26 passed. `pnpm audit --audit-level=moderate`: no known vulnerabilities.
+- Tools: `rg`, Rstest, `tsc`, ESLint, dependency-cruiser, Playwright, `pnpm audit`. No paid service.
+
+## Addendum 10 Dec 2026: R5 practice split (#63)
 
 ## Addendum 10 Dec 2026: R5 practice split (#63)
 

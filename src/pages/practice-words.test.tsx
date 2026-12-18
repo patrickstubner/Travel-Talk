@@ -1,8 +1,9 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core'
 import { WORDS } from '../../content/words'
 import { tryLoadCatalog } from '../content/load'
 import { seedActiveSettings, seedNamedLearner } from '../test/seed-learner'
@@ -13,13 +14,13 @@ import { orderedConcepts, usableConcepts } from '../srs/session'
 import { emptyCard, reviewCard, toStored, Rating } from '../srs/scheduler'
 import { playClip } from '../audio/player'
 
-vi.mock('../audio/player', () => ({
-  playClip: vi.fn(async (...args: unknown[]) => {
+rs.mock('../audio/player', () => ({
+  playClip: rs.fn(async (...args: unknown[]) => {
     const onEnd = args[4]
     if (typeof onEnd === 'function') onEnd()
     return 'file'
   }),
-  stopClip: vi.fn(),
+  stopClip: rs.fn(),
 }))
 
 beforeEach(async () => {
@@ -47,7 +48,7 @@ describe('word block', () => {
     expect(await screen.findByRole('button', { name: 'Tage' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Aufnehmen' })).toBeNull()
     await waitFor(() => {
-      const call = vi.mocked(playClip).mock.calls.at(-1)
+      const call = rs.mocked(playClip).mock.calls.at(-1)
       expect(String(call?.[0])).toMatch(/\/w\.days__any__base\.m4a$/)
       expect(String(call?.[0])).not.toMatch(/\.r70\.|\.r85\./)
       expect(call?.[3]).toBe(1)
@@ -167,14 +168,14 @@ describe('word block', () => {
     expect(screen.getByTestId('word-speed').querySelectorAll('button')).toHaveLength(3)
     expect(screen.queryByRole('button', { name: 'Automatisch' })).toBeNull()
     await waitFor(() => {
-      const call = vi.mocked(playClip).mock.calls.at(-1)
+      const call = rs.mocked(playClip).mock.calls.at(-1)
       expect(String(call?.[0])).toMatch(/\/w\.days__any__base\.m4a$/)
       expect(call?.[3]).toBe(1)
     })
     fireEvent.click(screen.getByRole('button', { name: '70 %' }))
     expect(await screen.findByRole('button', { name: '70 %', pressed: true })).toBeTruthy()
     await waitFor(() => {
-      const call = vi.mocked(playClip).mock.calls.at(-1)
+      const call = rs.mocked(playClip).mock.calls.at(-1)
       expect(String(call?.[0])).toMatch(/\/w\.days__any__base\.r70\.m4a$/)
       expect(call?.[3]).toBe(1)
     })
@@ -185,20 +186,20 @@ describe('word block', () => {
       return loaded.activePersonId ?? ''
     })
     cleanup()
-    vi.mocked(playClip).mockClear()
+    rs.mocked(playClip).mockClear()
     await renderWithApp(null, { route: '/practice?kind=new', fresh: false })
     expect(await screen.findByRole('button', { name: '70 %', pressed: true })).toBeTruthy()
     await waitFor(() => {
-      expect(String(vi.mocked(playClip).mock.calls.at(-1)?.[0])).toMatch(/\.r70\.m4a$/)
+      expect(String(rs.mocked(playClip).mock.calls.at(-1)?.[0])).toMatch(/\.r70\.m4a$/)
     })
     expect(await repo.addPerson('B')).toBe(true)
     await seedActiveSettings()
     cleanup()
-    vi.mocked(playClip).mockClear()
+    rs.mocked(playClip).mockClear()
     await renderWithApp(null, { route: '/practice?kind=new', fresh: false })
     expect(await screen.findByRole('button', { name: '100 %', pressed: true })).toBeTruthy()
     await waitFor(() => {
-      const call = vi.mocked(playClip).mock.calls.at(-1)
+      const call = rs.mocked(playClip).mock.calls.at(-1)
       expect(String(call?.[0])).toMatch(/\/w\.days__any__base\.m4a$/)
       expect(String(call?.[0])).not.toMatch(/\.r70\.|\.r85\./)
     })

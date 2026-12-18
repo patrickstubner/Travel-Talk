@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { dictionaries } from '../i18n/dictionary'
 import { homeScreenOffer, iosRelease, isIosSafari, runningStandalone, showsIosInstallHint, type HomeScreenWindow } from './home-screen'
 

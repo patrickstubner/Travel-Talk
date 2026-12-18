@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from '@rstest/core'
 import { analyzeModelCached, analyzeUserOnce, featuresFromWorker, installPitchWorker } from './analyze-client'
 import { handleAnalysis, type AnalysisRequest, type AnalysisResponse } from './analyze.worker'
 

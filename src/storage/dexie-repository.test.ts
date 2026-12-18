@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { z } from 'zod'
 import '../zod-setup'
 import { DUE_LIMIT_DAYS } from '../srs/scheduler'

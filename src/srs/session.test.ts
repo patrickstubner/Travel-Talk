@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import {
   DAILY_NEW_CAP,
   SESSION_NEW,

@@ -1,9 +1,10 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core'
 import { stopClip } from '../audio/player'
 import { Shell } from '../app/shell'
 import { AppProviders } from '../app/providers'
@@ -11,19 +12,20 @@ import { DexieProgressRepository } from '../storage/dexie-repository'
 import { defaultSettings, type StoredCard } from '../storage/types'
 import { PracticePage } from './Practice'
 import { SettingsPage } from './Settings'
+import * as alignActual from '../audio/align' with { rstest: 'importActual' }
 
-vi.mock('../audio/player', () => ({
-  playClip: vi.fn(async () => 'file'),
-  stopClip: vi.fn(),
-  decodeContourFile: vi.fn(async () => null),
-  loadManifest: vi.fn(async () => new Set()),
-  clearManifestCache: vi.fn(),
+rs.mock('../audio/player', () => ({
+  playClip: rs.fn(async () => 'file'),
+  stopClip: rs.fn(),
+  decodeContourFile: rs.fn(async () => null),
+  loadManifest: rs.fn(async () => new Set()),
+  clearManifestCache: rs.fn(),
 }))
 
-vi.mock('../audio/align', async () => {
-  const actual = await vi.importActual<typeof import('../audio/align')>('../audio/align')
-  return { ...actual, loadAlignment: vi.fn(async () => null) }
-})
+rs.mock('../audio/align', () => ({
+  ...alignActual,
+  loadAlignment: rs.fn(async () => null),
+}))
 
 function due(cardId: string): StoredCard {
   const yesterday = new Date(Date.now() - 86_400_000).toISOString()
@@ -57,7 +59,7 @@ async function twoPeople(): Promise<void> {
 
 beforeEach(() => {
   freshIndexedDb()
-  vi.mocked(stopClip).mockClear()
+  rs.mocked(stopClip).mockClear()
 })
 
 afterEach(() => {
@@ -83,7 +85,7 @@ describe('switching person', () => {
     fireEvent.click(screen.getByRole('button', { name: 'C' }))
     expect(await screen.findByText('Keine Wiederholung ist fällig.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Hilfe!' })).toBeNull()
-    expect(vi.mocked(stopClip)).toHaveBeenCalled()
+    expect(rs.mocked(stopClip)).toHaveBeenCalled()
   })
 
   it('closes the import dialog and clears the note checkbox', async () => {

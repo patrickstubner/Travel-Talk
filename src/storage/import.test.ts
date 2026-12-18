@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { DUE_LIMIT_DAYS, Rating, emptyCard, fromStored, reviewCard, toStored, type Grade } from '../srs/scheduler'
 import cases from '../srs/v5-schedule.fixture.json'
 import { EXPORT_FORMAT, IMPORT_CARD_LIMIT, IMPORT_FUTURE, IMPORT_LIMIT, IMPORT_NEWER, emptySnapshot, importKeepsLocalNote, parseImport, previewImport, retainLocalNote, toExport } from './import'

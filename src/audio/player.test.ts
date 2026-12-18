@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, rs } from '@rstest/core'
 import { clearManifestCache, playClip, stopClip } from './player'
 
 class FakeAudio {
@@ -11,13 +11,13 @@ class FakeAudio {
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals()
+  rs.unstubAllGlobals()
 })
 
 describe('playClip', () => {
   it('keeps playbackRate at 1 when the file is already slowed', async () => {
     const created: FakeAudio[] = []
-    vi.stubGlobal(
+    rs.stubGlobal(
       'Audio',
       class extends FakeAudio {
         constructor(src: string) {
@@ -26,9 +26,9 @@ describe('playClip', () => {
         }
       },
     )
-    vi.stubGlobal(
+    rs.stubGlobal(
       'fetch',
-      vi.fn(async () => ({
+      rs.fn(async () => ({
         ok: true,
         json: async () => ['vi/emergency.help__any__base.r70.m4a'],
       })),
@@ -41,8 +41,8 @@ describe('playClip', () => {
 
   it('stays quiet offline when the file is not cached and does not use a browser voice', async () => {
     const created: FakeAudio[] = []
-    const speak = vi.fn()
-    vi.stubGlobal(
+    const speak = rs.fn()
+    rs.stubGlobal(
       'Audio',
       class extends FakeAudio {
         constructor(src: string) {
@@ -51,15 +51,15 @@ describe('playClip', () => {
         }
       },
     )
-    vi.stubGlobal('speechSynthesis', { speak, cancel: vi.fn() })
-    vi.stubGlobal('navigator', { onLine: false })
-    vi.stubGlobal('caches', {
+    rs.stubGlobal('speechSynthesis', { speak, cancel: rs.fn() })
+    rs.stubGlobal('navigator', { onLine: false })
+    rs.stubGlobal('caches', {
       keys: async () => [],
       open: async () => ({ match: async () => undefined }),
     })
-    vi.stubGlobal(
+    rs.stubGlobal(
       'fetch',
-      vi.fn(async () => ({
+      rs.fn(async () => ({
         ok: true,
         json: async () => ['vi/emergency.help__any__base.r70.m4a'],
       })),
@@ -73,12 +73,12 @@ describe('playClip', () => {
   it('moves the highlight from requestAnimationFrame', async () => {
     clearManifestCache()
     let tick: FrameRequestCallback | undefined
-    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    rs.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
       tick = callback
       return 7
     })
-    vi.stubGlobal('cancelAnimationFrame', vi.fn())
-    vi.stubGlobal(
+    rs.stubGlobal('cancelAnimationFrame', rs.fn())
+    rs.stubGlobal(
       'Audio',
       class extends FakeAudio {
         currentTime = 0.4
@@ -86,14 +86,14 @@ describe('playClip', () => {
         ended = false
       },
     )
-    vi.stubGlobal(
+    rs.stubGlobal(
       'fetch',
-      vi.fn(async () => ({
+      rs.fn(async () => ({
         ok: true,
         json: async () => ['vi/emergency.help__any__base.m4a'],
       })),
     )
-    const onTime = vi.fn()
+    const onTime = rs.fn()
     const result = await playClip('vi/emergency.help__any__base.m4a', 'Hilfe', 'vi', 1, undefined, onTime)
     expect(result).toBe('file')
     tick?.(0)
@@ -104,7 +104,7 @@ describe('playClip', () => {
     clearManifestCache()
     const created: FakeAudio[] = []
     let release: (value: { ok: boolean; json: () => Promise<string[]> }) => void = () => undefined
-    vi.stubGlobal(
+    rs.stubGlobal(
       'Audio',
       class extends FakeAudio {
         constructor(src: string) {
@@ -113,9 +113,9 @@ describe('playClip', () => {
         }
       },
     )
-    vi.stubGlobal(
+    rs.stubGlobal(
       'fetch',
-      vi.fn(
+      rs.fn(
         () =>
           new Promise((resolve) => {
             release = resolve
@@ -133,9 +133,9 @@ describe('playClip', () => {
     clearManifestCache()
     const created: Array<FakeAudio & { pauses: number; paused: boolean }> = []
     let releasePlay: () => void = () => undefined
-    const frame = vi.fn()
-    vi.stubGlobal('requestAnimationFrame', frame)
-    vi.stubGlobal(
+    const frame = rs.fn()
+    rs.stubGlobal('requestAnimationFrame', frame)
+    rs.stubGlobal(
       'Audio',
       class extends FakeAudio {
         pauses = 0
@@ -158,15 +158,15 @@ describe('playClip', () => {
         }
       },
     )
-    vi.stubGlobal(
+    rs.stubGlobal(
       'fetch',
-      vi.fn(async () => ({
+      rs.fn(async () => ({
         ok: true,
         json: async () => ['vi/emergency.help__any__base.m4a'],
       })),
     )
-    const onEnd = vi.fn()
-    const onTime = vi.fn()
+    const onEnd = rs.fn()
+    const onTime = rs.fn()
     const pending = playClip('vi/emergency.help__any__base.m4a', 'Hilfe', 'vi', 1, onEnd, onTime)
     for (let step = 0; step < 12 && created.length === 0; step += 1) await Promise.resolve()
     expect(created).toHaveLength(1)
@@ -183,7 +183,7 @@ describe('playClip', () => {
   it('ends the clip on error, pause, or a newer playback', async () => {
     clearManifestCache()
     const created: Array<FakeAudio & { onerror: (() => void) | null; onpause: (() => void) | null }> = []
-    vi.stubGlobal(
+    rs.stubGlobal(
       'Audio',
       class extends FakeAudio {
         onerror: (() => void) | null = null
@@ -197,15 +197,15 @@ describe('playClip', () => {
         }
       },
     )
-    vi.stubGlobal(
+    rs.stubGlobal(
       'fetch',
-      vi.fn(async () => ({
+      rs.fn(async () => ({
         ok: true,
         json: async () => ['vi/emergency.help__any__base.m4a', 'vi/emergency.help__any__base.r70.m4a'],
       })),
     )
-    const onEnd = vi.fn()
-    const onStop = vi.fn()
+    const onEnd = rs.fn()
+    const onStop = rs.fn()
     await playClip('vi/emergency.help__any__base.m4a', 'Hilfe', 'vi', 1, onEnd, undefined, undefined, onStop)
     created[0]?.onerror?.()
     expect(onStop).toHaveBeenCalledOnce()
@@ -224,7 +224,7 @@ describe('playClip', () => {
   it('resets through the end and stop signals when a cached play() is refused', async () => {
     clearManifestCache()
     const created: Array<FakeAudio & { onerror: (() => void) | null }> = []
-    vi.stubGlobal(
+    rs.stubGlobal(
       'Audio',
       class extends FakeAudio {
         onerror: (() => void) | null = null
@@ -237,19 +237,19 @@ describe('playClip', () => {
         }
       },
     )
-    vi.stubGlobal('caches', {
+    rs.stubGlobal('caches', {
       keys: async () => ['travel-talk-audio'],
       open: async () => ({ match: async () => new Response('audio') }),
     })
-    vi.stubGlobal(
+    rs.stubGlobal(
       'fetch',
-      vi.fn(async () => ({
+      rs.fn(async () => ({
         ok: true,
         json: async () => ['vi/emergency.help__any__base.m4a'],
       })),
     )
-    const onEnd = vi.fn()
-    const onStop = vi.fn()
+    const onEnd = rs.fn()
+    const onStop = rs.fn()
     const result = await playClip('vi/emergency.help__any__base.m4a', 'Hilfe', 'vi', 1, onEnd, undefined, undefined, onStop)
     expect(result).toBe('file')
     expect(created).toHaveLength(1)

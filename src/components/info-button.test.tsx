@@ -1,20 +1,21 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, rs } from '@rstest/core'
 import { InfoButton } from './InfoButton'
 import { playClip } from '../audio/player'
 
-vi.mock('../audio/player', () => ({
-  playClip: vi.fn(async (_file: string, _speech: string, _lang: string, _rate: number, onEnd?: () => void) => {
+rs.mock('../audio/player', () => ({
+  playClip: rs.fn(async (_file: string, _speech: string, _lang: string, _rate: number, onEnd?: () => void) => {
     onEnd?.()
     return 'file'
   }),
-  stopClip: vi.fn(),
+  stopClip: rs.fn(),
 }))
 
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
+  rs.clearAllMocks()
 })
 
 function renderInfo(): void {
@@ -55,12 +56,12 @@ describe('info button', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Erklärungen zum Satz' }))
     fireEvent.click(screen.getByRole('button', { name: 'Vorlesen' }))
-    expect(vi.mocked(playClip).mock.calls[0]?.[0]).toBe('de/help/ui.mic__any__base.m4a')
+    expect(rs.mocked(playClip).mock.calls[0]?.[0]).toBe('de/help/ui.mic__any__base.m4a')
     expect(await screen.findByRole('button', { name: 'Vorlesen' })).toBeTruthy()
   })
 
   it('leaves Stopp when the clip is paused or another sound takes over', async () => {
-    vi.mocked(playClip).mockImplementation(async (_file, _speech, _lang, _rate, _onEnd, _onTime, _onDuration, onStop) => {
+    rs.mocked(playClip).mockImplementation(async (_file, _speech, _lang, _rate, _onEnd, _onTime, _onDuration, onStop) => {
       const stop = onStop as (() => void) | undefined
       stop?.()
       return 'file'

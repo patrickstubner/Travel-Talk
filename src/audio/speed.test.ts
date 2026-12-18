@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { State } from 'ts-fsrs'
 import { Rating, emptyCard, reviewCard } from '../srs/scheduler'
 import { FULL_SPEED_STABILITY, effectiveSpeed, speedPercent, suggestedSpeed, tempoFile } from './speed'

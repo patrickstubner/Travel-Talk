@@ -1,7 +1,8 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import { Profiler, useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, rs } from '@rstest/core'
 import { TopBar } from '../components/TopBar'
 import { defaultSettings } from '../domain/settings'
 import { stopClip } from '../audio/player'
@@ -9,18 +10,18 @@ import { MemoryProgressRepository } from '../storage/memory-repository'
 import { card } from './render-with-app'
 import { AppProviders, useSaveCard } from '../app/providers'
 
-vi.mock('../audio/player', () => ({
-  stopClip: vi.fn(),
+rs.mock('../audio/player', () => ({
+  stopClip: rs.fn(),
 }))
 
-vi.mock('../audio/offline', () => ({
-  forgetVoiceIfUnused: vi.fn(async () => undefined),
-  voiceProgress: vi.fn(async () => ({ total: 0, have: 0 })),
+rs.mock('../audio/offline', () => ({
+  forgetVoiceIfUnused: rs.fn(async () => undefined),
+  voiceProgress: rs.fn(async () => ({ total: 0, have: 0 })),
 }))
 
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
+  rs.clearAllMocks()
 })
 
 async function seed(repository: MemoryProgressRepository): Promise<void> {

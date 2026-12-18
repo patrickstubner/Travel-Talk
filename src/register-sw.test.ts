@@ -1,19 +1,20 @@
-// @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
+import { afterEach, describe, expect, it, rs } from '@rstest/core'
 import { publicUrl } from './public-url'
 
 afterEach(() => {
-  vi.unstubAllEnvs()
-  vi.restoreAllMocks()
-  vi.resetModules()
+  rs.unstubAllEnvs()
+  rs.restoreAllMocks()
+  rs.resetModules()
 })
 
 async function loadStarter(): Promise<typeof import('./register-sw')> {
-  vi.resetModules()
+  rs.resetModules()
   return import('./register-sw')
 }
 
-function setServiceWorker(value: { register: ReturnType<typeof vi.fn> } | undefined): void {
+function setServiceWorker(value: { register: ReturnType<typeof rs.fn> } | undefined): void {
   if (value) {
     Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value })
     return
@@ -23,8 +24,8 @@ function setServiceWorker(value: { register: ReturnType<typeof vi.fn> } | undefi
 
 describe('startServiceWorker', () => {
   it('does not register outside production', async () => {
-    vi.stubEnv('PROD', false)
-    const register = vi.fn()
+    rs.stubEnv('PROD', 'false')
+    const register = rs.fn()
     setServiceWorker({ register })
     const { startServiceWorker } = await loadStarter()
     startServiceWorker()
@@ -32,15 +33,15 @@ describe('startServiceWorker', () => {
   })
 
   it('does nothing when the browser has no service worker', async () => {
-    vi.stubEnv('PROD', true)
+    rs.stubEnv('PROD', 'true')
     setServiceWorker(undefined)
     const { startServiceWorker } = await loadStarter()
     expect(() => startServiceWorker()).not.toThrow()
   })
 
   it('registers the built worker at the app scope in production', async () => {
-    vi.stubEnv('PROD', true)
-    const register = vi.fn(async () => undefined)
+    rs.stubEnv('PROD', 'true')
+    const register = rs.fn(async () => undefined)
     setServiceWorker({ register })
     const { startServiceWorker } = await loadStarter()
     startServiceWorker()
@@ -48,15 +49,15 @@ describe('startServiceWorker', () => {
   })
 
   it('logs a registration failure and does not throw', async () => {
-    vi.stubEnv('PROD', true)
+    rs.stubEnv('PROD', 'true')
     const failure = new Error('register failed')
-    const register = vi.fn(async () => {
+    const register = rs.fn(async () => {
       throw failure
     })
     setServiceWorker({ register })
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const logged = rs.spyOn(console, 'error').mockImplementation(() => undefined)
     const { startServiceWorker } = await loadStarter()
     expect(() => startServiceWorker()).not.toThrow()
-    await vi.waitFor(() => expect(logged).toHaveBeenCalledWith(failure))
+    await rs.waitFor(() => expect(logged).toHaveBeenCalledWith(failure))
   })
 })

@@ -1,24 +1,23 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, rs } from '@rstest/core'
 import { de, en, pt, vi as viCopy } from '../i18n/dictionary'
 import { playSequence, stopSlices } from '../audio/slice'
 import { scoreRepeat } from '../pitch/feedback'
 import type { SpeechRecognizer } from '../hooks/use-repeat-score'
 import { RepeatFeedback } from './RepeatFeedback'
+import * as feedbackActual from '../pitch/feedback' with { rstest: 'importActual' }
 
-vi.mock('../audio/slice', () => ({
-  playSequence: vi.fn(async () => undefined),
-  stopSlices: vi.fn(),
+rs.mock('../audio/slice', () => ({
+  playSequence: rs.fn(async () => undefined),
+  stopSlices: rs.fn(),
 }))
 
-vi.mock('../pitch/feedback', async () => {
-  const actual = await vi.importActual<typeof import('../pitch/feedback')>('../pitch/feedback')
-  return {
-    ...actual,
-    scoreRepeat: vi.fn((input: Parameters<typeof actual.scoreRepeat>[0]) => actual.scoreRepeat(input)),
-  }
-})
+rs.mock('../pitch/feedback', () => ({
+  ...feedbackActual,
+  scoreRepeat: rs.fn((input: Parameters<typeof feedbackActual.scoreRepeat>[0]) => feedbackActual.scoreRepeat(input)),
+}))
 
 function tone(startHz: number, endHz: number, seconds: number): Float32Array {
   const sampleRate = 16000
@@ -73,7 +72,7 @@ function hears(text: string): SpeechRecognizer {
 
 afterEach(() => {
   cleanup()
-  vi.clearAllMocks()
+  rs.clearAllMocks()
 })
 
 describe('repeat feedback view', () => {
@@ -131,8 +130,8 @@ describe('repeat feedback view', () => {
     renderFeedback('en')
     expect(screen.queryByText('Nördliche Stimme. Ein Hinweis, keine Note.')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'qua' }))
-    expect(vi.mocked(playSequence)).toHaveBeenCalledTimes(1)
-    const parts = vi.mocked(playSequence).mock.calls[0]?.[0] ?? []
+    expect(rs.mocked(playSequence)).toHaveBeenCalledTimes(1)
+    const parts = rs.mocked(playSequence).mock.calls[0]?.[0] ?? []
     expect(parts).toHaveLength(2)
     expect(parts[0]?.start).toBe(0.15)
     expect(parts[1]?.start).toBeGreaterThanOrEqual(0)
@@ -201,17 +200,17 @@ describe('repeat feedback view', () => {
       />,
     )
     await waitFor(() => {
-      const input = vi.mocked(scoreRepeat).mock.calls.at(-1)?.[0]
+      const input = rs.mocked(scoreRepeat).mock.calls.at(-1)?.[0]
       expect(input?.references?.length).toBe(1)
     })
-    const input = vi.mocked(scoreRepeat).mock.calls.at(-1)?.[0]
+    const input = rs.mocked(scoreRepeat).mock.calls.at(-1)?.[0]
     expect(input?.model.length ?? 0).toBeGreaterThan(8)
     expect(input?.references?.[0]).not.toEqual(input?.model)
   })
 
   it('passes the loudness of the model and the take into the score', () => {
     renderFeedback()
-    const input = vi.mocked(scoreRepeat).mock.calls.at(-1)?.[0]
+    const input = rs.mocked(scoreRepeat).mock.calls.at(-1)?.[0]
     expect(input?.modelEnergy?.length ?? 0).toBeGreaterThan(8)
     expect(input?.userEnergy?.length ?? 0).toBeGreaterThan(8)
     expect(input?.modelEnergy?.some((value) => value > 0)).toBe(true)
@@ -341,8 +340,8 @@ describe('repeat feedback view', () => {
   })
 
   it('draws no bars when every word stays grey', async () => {
-    const actual = await vi.importActual<typeof import('../pitch/feedback')>('../pitch/feedback')
-    vi.mocked(scoreRepeat).mockImplementationOnce((input) => {
+    const actual = await rs.importActual<typeof import('../pitch/feedback')>('../pitch/feedback')
+    rs.mocked(scoreRepeat).mockImplementationOnce((input) => {
       const score = actual.scoreRepeat(input)
       return {
         ...score,
@@ -361,8 +360,8 @@ describe('repeat feedback view', () => {
   })
 
   it('hides unklar while coloured bars are on the page', async () => {
-    const actual = await vi.importActual<typeof import('../pitch/feedback')>('../pitch/feedback')
-    vi.mocked(scoreRepeat).mockImplementationOnce((input) => ({
+    const actual = await rs.importActual<typeof import('../pitch/feedback')>('../pitch/feedback')
+    rs.mocked(scoreRepeat).mockImplementationOnce((input) => ({
       ...actual.scoreRepeat(input),
       unclear: true,
     }))
@@ -436,8 +435,8 @@ describe('repeat feedback view', () => {
   })
 
   it('does not hint at another sentence while the bars are coloured', async () => {
-    const actual = await vi.importActual<typeof import('../pitch/feedback')>('../pitch/feedback')
-    vi.mocked(scoreRepeat).mockImplementationOnce((input) => ({
+    const actual = await rs.importActual<typeof import('../pitch/feedback')>('../pitch/feedback')
+    rs.mocked(scoreRepeat).mockImplementationOnce((input) => ({
       ...actual.scoreRepeat(input),
       otherSentence: true,
     }))
@@ -448,8 +447,8 @@ describe('repeat feedback view', () => {
   })
 
   it('names the word that has too little voice in the file', async () => {
-    const actual = await vi.importActual<typeof import('../pitch/feedback')>('../pitch/feedback')
-    vi.mocked(scoreRepeat).mockImplementationOnce((input) => {
+    const actual = await rs.importActual<typeof import('../pitch/feedback')>('../pitch/feedback')
+    rs.mocked(scoreRepeat).mockImplementationOnce((input) => {
       const score = actual.scoreRepeat(input)
       return {
         ...score,
@@ -465,8 +464,8 @@ describe('repeat feedback view', () => {
   })
 
   it('keeps five stars off a wrong sentence and maps the bars to the five-star scale', async () => {
-    const actual = await vi.importActual<typeof import('../pitch/feedback')>('../pitch/feedback')
-    vi.mocked(scoreRepeat).mockImplementationOnce((input) => ({
+    const actual = await rs.importActual<typeof import('../pitch/feedback')>('../pitch/feedback')
+    rs.mocked(scoreRepeat).mockImplementationOnce((input) => ({
       ...actual.scoreRepeat(input),
       melodyBar: 'passt',
       rhythmBar: 'passt',
@@ -485,7 +484,7 @@ describe('repeat feedback view', () => {
     expect(screen.getAllByText('★').filter((node) => node.classList.contains('on'))).toHaveLength(1)
     expect(screen.queryByTestId('bars-fit')).toBeNull()
     cleanup()
-    vi.mocked(scoreRepeat).mockImplementationOnce((input) => ({
+    rs.mocked(scoreRepeat).mockImplementationOnce((input) => ({
       ...actual.scoreRepeat(input),
       melodyBar: 'passt',
       rhythmBar: 'passt',
@@ -522,7 +521,7 @@ describe('repeat feedback view', () => {
     expect(screen.getAllByText('★').filter((node) => node.classList.contains('on'))).toHaveLength(4)
     expect(screen.getByTestId('bars-fit').textContent).toBe('Vier Sterne. Die Balken passen, der Satz noch nicht ganz.')
     cleanup()
-    vi.mocked(scoreRepeat).mockImplementationOnce((input) => ({
+    rs.mocked(scoreRepeat).mockImplementationOnce((input) => ({
       ...actual.scoreRepeat(input),
       melodyBar: 'daneben',
       rhythmBar: 'passt',
@@ -533,7 +532,7 @@ describe('repeat feedback view', () => {
     expect(screen.getByTestId('repeat-stars').getAttribute('data-stars')).toBe('2')
     expect(screen.queryByTestId('bars-fit')).toBeNull()
     cleanup()
-    vi.mocked(scoreRepeat).mockImplementationOnce((input) => ({
+    rs.mocked(scoreRepeat).mockImplementationOnce((input) => ({
       ...actual.scoreRepeat(input),
       melodyBar: 'daneben',
       rhythmBar: 'teilweise',
@@ -542,7 +541,7 @@ describe('repeat feedback view', () => {
     renderFeedback('de')
     expect(screen.getByTestId('repeat-stars').getAttribute('data-stars')).toBe('1')
     cleanup()
-    vi.mocked(scoreRepeat).mockImplementationOnce((input) => ({
+    rs.mocked(scoreRepeat).mockImplementationOnce((input) => ({
       ...actual.scoreRepeat(input),
       melodyBar: 'daneben',
       rhythmBar: 'daneben',
@@ -564,9 +563,9 @@ describe('repeat feedback view', () => {
   })
 
   it('scores German partial bars the same whatever the pitch gap', async () => {
-    const actual = await vi.importActual<typeof import('../pitch/feedback')>('../pitch/feedback')
+    const actual = await rs.importActual<typeof import('../pitch/feedback')>('../pitch/feedback')
     const paint = () => {
-      vi.mocked(scoreRepeat).mockImplementationOnce((input) => {
+      rs.mocked(scoreRepeat).mockImplementationOnce((input) => {
         const score = actual.scoreRepeat(input)
         const painted = ['qua', 'xin', 'nha'].map((text, index) => ({
           text,

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { defaultSettings } from './settings'
 import { canonicalCardId, cardBelongs, commitSettings, migrateCardList, migrateProgressKey, settingsForTarget } from './profile'
 

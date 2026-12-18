@@ -1,15 +1,15 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, rs } from '@rstest/core'
 import { helpFile, speakExplanation } from './explain'
 import { playClip } from './player'
 
-vi.mock('./player', () => ({
-  playClip: vi.fn(),
-  stopClip: vi.fn(),
+rs.mock('./player', () => ({
+  playClip: rs.fn(),
+  stopClip: rs.fn(),
 }))
 
 afterEach(() => {
-  vi.clearAllMocks()
-  vi.unstubAllGlobals()
+  rs.clearAllMocks()
+  rs.unstubAllGlobals()
 })
 
 describe('help files', () => {
@@ -23,9 +23,9 @@ describe('help files', () => {
 
 describe('speakExplanation', () => {
   it('plays the Piper clip and does not call speechSynthesis', async () => {
-    const speak = vi.fn()
-    vi.stubGlobal('speechSynthesis', { speak, cancel: vi.fn() })
-    vi.mocked(playClip).mockImplementation(async (_file, _speech, _lang, _rate, onEnd) => {
+    const speak = rs.fn()
+    rs.stubGlobal('speechSynthesis', { speak, cancel: rs.fn() })
+    rs.mocked(playClip).mockImplementation(async (_file, _speech, _lang, _rate, onEnd) => {
       onEnd?.()
       return 'file'
     })
@@ -45,9 +45,9 @@ describe('speakExplanation', () => {
   })
 
   it('uses speechSynthesis in the app language when the clip is offline', async () => {
-    const speak = vi.fn()
-    vi.stubGlobal('speechSynthesis', { speak, cancel: vi.fn() })
-    vi.stubGlobal(
+    const speak = rs.fn()
+    rs.stubGlobal('speechSynthesis', { speak, cancel: rs.fn() })
+    rs.stubGlobal(
       'SpeechSynthesisUtterance',
       class {
         lang = ''
@@ -59,7 +59,7 @@ describe('speakExplanation', () => {
         }
       },
     )
-    vi.mocked(playClip).mockResolvedValue('offline')
+    rs.mocked(playClip).mockResolvedValue('offline')
     speak.mockImplementation((utterance: { onend: (() => void) | null }) => utterance.onend?.())
     const token = { current: 1 }
     await speakExplanation('de', [{ text: 'Vorlesen.', clip: 'de/help/ui.mic__any__base.m4a' }], token, 1)
@@ -70,7 +70,7 @@ describe('speakExplanation', () => {
   })
 
   it('stops after an abort and does not play the next paragraph', async () => {
-    vi.mocked(playClip).mockImplementation(async (_file, _speech, _lang, _rate, _onEnd, _onTime, _onDuration, onStop) => {
+    rs.mocked(playClip).mockImplementation(async (_file, _speech, _lang, _rate, _onEnd, _onTime, _onDuration, onStop) => {
       onStop?.()
       return 'file'
     })
@@ -88,9 +88,9 @@ describe('speakExplanation', () => {
   })
 
   it('uses en-US and stops when speechSynthesis reports an error', async () => {
-    const speak = vi.fn()
-    vi.stubGlobal('speechSynthesis', { speak, cancel: vi.fn() })
-    vi.stubGlobal(
+    const speak = rs.fn()
+    rs.stubGlobal('speechSynthesis', { speak, cancel: rs.fn() })
+    rs.stubGlobal(
       'SpeechSynthesisUtterance',
       class {
         lang = ''
@@ -102,7 +102,7 @@ describe('speakExplanation', () => {
         }
       },
     )
-    vi.mocked(playClip).mockResolvedValue('offline')
+    rs.mocked(playClip).mockResolvedValue('offline')
     speak.mockImplementation((utterance: { onerror: (() => void) | null }) => utterance.onerror?.())
     const token = { current: 1 }
     await speakExplanation(
