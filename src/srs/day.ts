@@ -1,5 +1,5 @@
-import type { Lang } from '../../content/phrase'
-import { spokenCitation, WORDS, wordById, type WordEntry } from '../../content/words'
+import type { Lang } from '../domain/languages'
+import { catalogQueries, type CatalogQueries, type Word } from '../content/queries'
 import { cardBelongs } from '../domain/profile'
 import type { StoredCard } from '../storage/types'
 import { DAILY_NEW_CAP, introducedToday, isDueCard, newCardBudget, type SessionKind } from './session'
@@ -32,34 +32,46 @@ function cardFor(cards: readonly StoredCard[], direction: string, id: string): S
   return cards.find((card) => cardBelongs(card.cardId, direction, id))
 }
 
+function wordList(source?: CatalogQueries): readonly Word[] {
+  return (source ?? catalogQueries()).words
+}
+
 /** Due word cards for today. Home uses this so it does not import the word list. */
-export function dueWordCount(cards: readonly StoredCard[], direction: string, now: Date): number {
+export function dueWordCount(cards: readonly StoredCard[], direction: string, now: Date, source?: CatalogQueries): number {
   let count = 0
-  for (const word of WORDS) {
+  for (const word of wordList(source)) {
     if (isDueCard(cardFor(cards, direction, word.id), now)) count += 1
   }
   return count
 }
 
 /** No checked keyword means the sentence is already open. A keyword still has to be passed. */
-export function sentenceOpen(conceptId: string, cards: readonly StoredCard[], direction: string): boolean {
-  return keywordsOfPassed(conceptId, cards, direction)
+export function sentenceOpen(conceptId: string, cards: readonly StoredCard[], direction: string, source?: CatalogQueries): boolean {
+  return keywordsOfPassed(conceptId, cards, direction, wordList(source))
 }
 
-function keywordsOfPassed(conceptId: string, cards: readonly StoredCard[], direction: string): boolean {
-  const keys = keywords(conceptId)
+function keywordsOfPassed(conceptId: string, cards: readonly StoredCard[], direction: string, words: readonly Word[]): boolean {
+  const keys = keywords(conceptId, words)
   if (keys.length === 0) return true
   return keys.every((word) => wordPassed(cardFor(cards, direction, word.id)))
 }
 
-function keywords(conceptId: string): WordEntry[] {
-  return WORDS.filter((word) => word.sentences.includes(conceptId))
+function keywords(conceptId: string, words: readonly Word[]): Word[] {
+  return words.filter((word) => word.sentences.includes(conceptId))
 }
 
-export function missingKeyword(conceptId: string, cards: readonly StoredCard[], direction: string, app: Lang, viRegion: 'south' | 'north'): string | null {
-  const missing = keywords(conceptId).find((word) => !wordPassed(cardFor(cards, direction, word.id)))
+export function missingKeyword(
+  conceptId: string,
+  cards: readonly StoredCard[],
+  direction: string,
+  app: Lang,
+  viRegion: 'south' | 'north',
+  source?: CatalogQueries,
+): string | null {
+  const words = wordList(source)
+  const missing = keywords(conceptId, words).find((word) => !wordPassed(cardFor(cards, direction, word.id)))
   if (!missing) return null
-  return spokenCitation(missing, app, viRegion)
+  return (source ?? catalogQueries()).spokenCitation(missing, app, viRegion)
 }
 
 function introducedCount(cards: readonly StoredCard[], now: Date): number {
@@ -70,9 +82,9 @@ function introducedCount(cards: readonly StoredCard[], now: Date): number {
   return introduced
 }
 
-function dueCountOf(concepts: readonly { id: string }[], cards: readonly StoredCard[], direction: string, now: Date): number {
+function dueCountOf(concepts: readonly { id: string }[], cards: readonly StoredCard[], direction: string, now: Date, words: readonly Word[]): number {
   let due = 0
-  for (const word of WORDS) {
+  for (const word of words) {
     if (isDueCard(cardFor(cards, direction, word.id), now)) due += 1
   }
   for (const concept of concepts) {
@@ -89,8 +101,8 @@ export function wordBudget(dueCount: number, introduced: number, wordsToday = 0)
   return Math.min(blockRoom, dailyRoom)
 }
 
-function wordsIntroducedToday(cards: readonly StoredCard[], now: Date): number {
-  const ids = new Set(WORDS.map((word) => word.id))
+function wordsIntroducedToday(cards: readonly StoredCard[], now: Date, words: readonly Word[]): number {
+  const ids = new Set(words.map((word) => word.id))
   let count = 0
   for (const card of cards) {
     if (!introducedToday(card, now)) continue
@@ -105,12 +117,18 @@ function wordsIntroducedToday(cards: readonly StoredCard[], now: Date): number {
  * A sentence with no keyword is not a source. A sentence whose words already
  * have cards is not a source either, even while it stays shut.
  */
-function wordSourceIds(concepts: readonly { id: string }[], cards: readonly StoredCard[], direction: string, limit: number): string[] {
+function wordSourceIds(
+  concepts: readonly { id: string }[],
+  cards: readonly StoredCard[],
+  direction: string,
+  limit: number,
+  words: readonly Word[],
+): string[] {
   if (limit <= 0) return []
   const ids: string[] = []
   for (const concept of concepts) {
     if (cardFor(cards, direction, concept.id)) continue
-    const keys = keywords(concept.id)
+    const keys = keywords(concept.id, words)
     if (keys.length === 0) continue
     if (keys.every((word) => cardFor(cards, direction, word.id))) continue
     ids.push(concept.id)
@@ -119,9 +137,9 @@ function wordSourceIds(concepts: readonly { id: string }[], cards: readonly Stor
   return ids
 }
 
-function rankWindow(windowIds: readonly string[], cards: readonly StoredCard[], direction: string): WordEntry[] {
+function rankWindow(windowIds: readonly string[], cards: readonly StoredCard[], direction: string, words: readonly Word[]): Word[] {
   const wanted = new Set(windowIds)
-  const fresh = WORDS.filter((word) => word.sentences.some((id) => wanted.has(id)) && !cardFor(cards, direction, word.id))
+  const fresh = words.filter((word) => word.sentences.some((id) => wanted.has(id)) && !cardFor(cards, direction, word.id))
   fresh.sort((left, right) => {
     if (left.hand !== right.hand) return left.hand ? -1 : 1
     const leftCount = left.sentences.filter((id) => wanted.has(id)).length
@@ -139,16 +157,22 @@ function passedOnDay(card: StoredCard | undefined, now: Date): boolean {
 }
 
 /** Open, and at least one keyword was passed today. A sentence with no keyword is not in this set. */
-function openedByToday(conceptId: string, cards: readonly StoredCard[], direction: string, now: Date): boolean {
-  const keys = keywords(conceptId)
+function openedByToday(conceptId: string, cards: readonly StoredCard[], direction: string, now: Date, words: readonly Word[]): boolean {
+  const keys = keywords(conceptId, words)
   if (keys.length === 0) return false
   if (!keys.every((word) => wordPassed(cardFor(cards, direction, word.id)))) return false
   return keys.some((word) => passedOnDay(cardFor(cards, direction, word.id), now))
 }
 
 /** Still shut, but every missing keyword is in the words this sitting will introduce. */
-function waitingOnWords(conceptId: string, cards: readonly StoredCard[], direction: string, todayWordIds: ReadonlySet<string>): boolean {
-  const keys = keywords(conceptId)
+function waitingOnWords(
+  conceptId: string,
+  cards: readonly StoredCard[],
+  direction: string,
+  todayWordIds: ReadonlySet<string>,
+  words: readonly Word[],
+): boolean {
+  const keys = keywords(conceptId, words)
   if (keys.length === 0 || cardFor(cards, direction, conceptId)) return false
   if (keys.every((word) => wordPassed(cardFor(cards, direction, word.id)))) return false
   return keys.every((word) => wordPassed(cardFor(cards, direction, word.id)) || todayWordIds.has(word.id))
@@ -168,12 +192,14 @@ export function buildDay(
   kind: SessionKind = 'mix',
   /** Leave every word card untouched and spend the sentence slots on lines that are already open. */
   skipWords = false,
+  source?: CatalogQueries,
 ): DayPlan {
+  const words = wordList(source)
   const introduced = introducedCount(cards, now)
-  const dueCount = dueCountOf(concepts, cards, direction, now)
+  const dueCount = dueCountOf(concepts, cards, direction, now, words)
   const reviews: DayItem[] = []
   if (!skipWords) {
-    for (const word of WORDS) {
+    for (const word of words) {
       const card = cardFor(cards, direction, word.id)
       if (isDueCard(card, now)) reviews.push({ id: word.id, isNew: false, kind: 'word' })
     }
@@ -184,23 +210,26 @@ export function buildDay(
   const reviewSlice = reviews.slice(0, 8)
   const freshSentences = concepts.filter((concept) => !cardFor(cards, direction, concept.id))
   const lookAhead = newCardBudget(dueCount, introduced)
-  const windowIds = wordSourceIds(concepts, cards, direction, lookAhead)
-  const ranked = rankWindow(windowIds, cards, direction)
-  const wordsToday = wordsIntroducedToday(cards, now)
+  const windowIds = wordSourceIds(concepts, cards, direction, lookAhead, words)
+  const ranked = rankWindow(windowIds, cards, direction, words)
+  const wordsToday = wordsIntroducedToday(cards, now, words)
   const wordsTaken = skipWords ? 0 : Math.min(wordBudget(dueCount, introduced, wordsToday), ranked.length)
   const sentenceSlots = newCardBudget(dueCount, introduced + wordsTaken)
   const wordSlice = ranked.slice(0, wordsTaken).map((word): DayItem => ({ id: word.id, isNew: true, kind: 'word' }))
   const todayWordIds = new Set(wordSlice.map((item) => item.id))
-  const openedToday = freshSentences.filter((concept) => openedByToday(concept.id, cards, direction, now))
+  const openedToday = freshSentences.filter((concept) => openedByToday(concept.id, cards, direction, now, words))
   const takenToday = openedToday.slice(0, sentenceSlots)
   const reserved = Math.min(
-    freshSentences.filter((concept) => waitingOnWords(concept.id, cards, direction, todayWordIds)).length,
+    freshSentences.filter((concept) => waitingOnWords(concept.id, cards, direction, todayWordIds, words)).length,
     sentenceSlots - takenToday.length,
   )
   const earlier = freshSentences.filter(
-    (concept) => keywords(concept.id).length > 0 && keywordsOfPassed(concept.id, cards, direction) && !openedByToday(concept.id, cards, direction, now),
+    (concept) =>
+      keywords(concept.id, words).length > 0 &&
+      keywordsOfPassed(concept.id, cards, direction, words) &&
+      !openedByToday(concept.id, cards, direction, now, words),
   )
-  const keywordFree = freshSentences.filter((concept) => keywords(concept.id).length === 0)
+  const keywordFree = freshSentences.filter((concept) => keywords(concept.id, words).length === 0)
   const sentenceSlice = [...takenToday, ...earlier, ...keywordFree]
     .slice(0, sentenceSlots - reserved)
     .map((concept): DayItem => ({ id: concept.id, isNew: true, kind: 'sentence' }))
@@ -223,12 +252,14 @@ export function newlyOpenSentences(
   queuedSentenceIds: readonly string[],
   sentenceSlots: number,
   now?: Date,
+  source?: CatalogQueries,
 ): string[] {
+  const words = wordList(source)
   const queued = new Set(queuedSentenceIds)
   const open = concepts.filter((concept) => {
     if (queued.has(concept.id) || cardFor(cards, direction, concept.id)) return false
-    if (keywords(concept.id).length === 0 || !keywordsOfPassed(concept.id, cards, direction)) return false
-    if (now && !openedByToday(concept.id, cards, direction, now)) return false
+    if (keywords(concept.id, words).length === 0 || !keywordsOfPassed(concept.id, cards, direction, words)) return false
+    if (now && !openedByToday(concept.id, cards, direction, now, words)) return false
     return true
   })
   return open.slice(0, Math.max(0, sentenceSlots - queuedSentenceIds.length)).map((concept) => concept.id)
@@ -254,10 +285,17 @@ export function meaningChoiceIds(correctId: string, poolIds: readonly string[], 
   return [correctId, ...others].sort((left, right) => left.localeCompare(right))
 }
 
-export function meaningChoices(correctId: string, blockIds: readonly string[], lang: Lang, viRegion: 'south' | 'north'): string[] {
-  const pool = [...blockIds, ...WORDS.map((word) => word.id)]
+export function meaningChoices(
+  correctId: string,
+  blockIds: readonly string[],
+  lang: Lang,
+  viRegion: 'south' | 'north',
+  source?: CatalogQueries,
+): string[] {
+  const queries = source ?? catalogQueries()
+  const pool = [...blockIds, ...queries.words.map((word) => word.id)]
   return meaningChoiceIds(correctId, pool, (id) => {
-    const word = wordById(id)
-    return word ? spokenCitation(word, lang, viRegion) : undefined
+    const word = queries.word(id)
+    return word ? queries.spokenCitation(word, lang, viRegion) : undefined
   })
 }

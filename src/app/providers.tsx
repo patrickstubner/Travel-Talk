@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { tryLoadCatalog } from '../content/load'
+import { createQueries, type CatalogQueries } from '../content/queries'
 import type { Lang } from '../domain/languages'
 import { isLang } from '../domain/languages'
 import { canonicalCardId, cardTarget, commitSettings, learningTargets, presentSettings } from '../domain/profile'
@@ -19,7 +20,7 @@ import { AudioLifecycle } from './audio-lifecycle'
 
 type CatalogStatus = { ok: boolean }
 
-const CatalogContext = createContext<Catalog | null>(null)
+const CatalogContext = createContext<CatalogQueries | null>(null)
 const CatalogStatusContext = createContext<CatalogStatus>({ ok: false })
 
 export function CatalogProvider({ catalog, children }: { catalog?: Catalog | null; children: ReactNode }) {
@@ -28,7 +29,7 @@ export function CatalogProvider({ catalog, children }: { catalog?: Catalog | nul
     if (catalog === null) return { ok: false as const, catalog: null }
     return tryLoadCatalog()
   }, [catalog])
-  const value = result.ok ? result.catalog : null
+  const value = useMemo(() => (result.ok ? createQueries(result.catalog) : null), [result])
   const status = useMemo<CatalogStatus>(() => ({ ok: result.ok }), [result.ok])
   return (
     <CatalogContext.Provider value={value}>
@@ -37,7 +38,7 @@ export function CatalogProvider({ catalog, children }: { catalog?: Catalog | nul
   )
 }
 
-export function useCatalog(): Catalog | null {
+export function useCatalog(): CatalogQueries | null {
   return useContext(CatalogContext)
 }
 

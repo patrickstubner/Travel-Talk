@@ -13,7 +13,8 @@ import { alignmentFitsDuration, parseAlignment } from '../audio/align'
 import { tempoFile } from '../audio/speed'
 import { VOICES } from '../audio/voices'
 import { allSpeechLines, voiceFile } from '../content/resolve'
-import { WORDS, wordAudioFile } from '../../content/words'
+import { requireCatalog } from '../content/load'
+import { wordAudioFile } from '../content/queries'
 import { analyzeModel, analyzeUser } from './analyze'
 import { clipProblem, lengthProblem } from './clip-plausible'
 import { contourFromSamples, frameEnergy } from './contour'
@@ -31,6 +32,8 @@ import {
   type RepeatScore,
 } from './feedback'
 import { bandDistance, bandShape } from './spectrum'
+
+const WORDS = requireCatalog().words
 
 /**
  * The shipped clips still decode, and the melody score still runs on each

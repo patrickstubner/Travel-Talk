@@ -44,6 +44,13 @@ module.exports = {
       to: { path: '^(src/(audio|storage|pitch|srs|content)/|content/)' },
     },
     {
+      // R6 (#64). The data folder is reached through src/content/queries.ts.
+      name: 'ui-no-content-data',
+      severity: 'error',
+      from: { path: '^(src/pages/|src/components/|src/exercises/[^/]+/View\\.tsx$)' },
+      to: { path: '^content/' },
+    },
+    {
       // R3 (#61) made this an error. R5 (#63) includes Practice: the page
       // reaches audio, storage and pitch only through hooks.
       name: 'pages-use-hooks',

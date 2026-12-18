@@ -1,4 +1,6 @@
-import { WORDS } from '../content/words'
+import { requireCatalog } from './content/load'
+
+const WORDS = requireCatalog().words
 import { DexieProgressRepository } from './storage/dexie-repository'
 import type { StoredCard } from './storage/types'
 

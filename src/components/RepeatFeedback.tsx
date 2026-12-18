@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { splitWords } from '../../content/gloss'
-import type { Lang } from '../../content/phrase'
+import { splitWords } from '../content/queries'
+import type { Lang } from '../domain/languages'
 import type { WordTime } from '../audio/align'
 import { playSequence, stopSlices } from '../audio/slice'
 import { useRepeatScore, type PitchAnalyzer, type SpeechRecognizer } from '../hooks/use-repeat-score'

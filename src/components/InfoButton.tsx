@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { Lang } from '../../content/phrase'
+import type { Lang } from '../domain/languages'
 import { speakExplanation, stopExplanation, type ExplainPart } from '../audio/explain'
 
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'

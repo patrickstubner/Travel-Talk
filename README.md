@@ -59,9 +59,9 @@ Lernstand, Aufnahmen und die persönliche Notiz bleiben im Browser. Export und I
 
 Die Daten sind konzept-zentriert. Ein Konzept hat pro Sprache eine Realisierung. Die Seiten lesen diese Realisierung, sie enthalten keine eigenen Sätze.
 
-**Situation.** Ein Eintrag in `content/situations.ts` mit `id`, Reihenfolge, Tiefe (`core`, `sample` oder `starter`) und Titel plus Kurztext in `de`, `en`, `pt-BR` und `vi`. Die Navigation nimmt jede Situation aus dieser Liste.
+**Situation.** Eine Datei `content/situations/<id>.ts` mit `id`, Reihenfolge, Tiefe (`core`, `sample` oder `starter`) und Titel plus Kurztext in `de`, `en`, `pt-BR` und `vi`. Die Navigation nimmt jede Situation aus dem generierten Katalog.
 
-**Sätze.** Eine Datei unter `content/phrases/` und der Eintrag in `content/index.ts`. `phrase()` setzt `geprueft` auf `false`. Vietnamesisch mit allen Zeichen. Portugiesisch in brasilianischer Verwendung: `você`, nicht das europäische `tu`. Beispielnamen sind erfunden. Wo die Anrede die Grammatik nicht bricht, steht `{addr}` oder `{Addr}`. Deutsch mit wechselndem Verb bekommt volle Varianten (`Sie` und `du`), keine Token. Tests in `src/content/catalog.test.ts` prüfen das Schema.
+**Sätze.** Eine Datei unter `content/phrases/`. `tools/gen-content-index.ts` schreibt `content/index.generated.ts` bei `predev`, `prebuild` und `pretest`. Die erzeugte Datei nicht von Hand ändern. `pnpm run check:content` meldet Schema-, Referenz- und Dateinamenfehler. `phrase()` setzt `geprueft` auf `false`. Vietnamesisch mit allen Zeichen. Portugiesisch in brasilianischer Verwendung: `você`, nicht das europäische `tu`. Beispielnamen sind erfunden. Wo die Anrede die Grammatik nicht bricht, steht `{addr}` oder `{Addr}`. Deutsch mit wechselndem Verb bekommt volle Varianten (`Sie` und `du`), keine Token. Tests in `src/content/catalog.test.ts` prüfen das Schema.
 
 **Kulturhinweis.** Ein Eintrag in `content/culture.ts` mit Situationen, Regionen (`VN`, `BR`, `DE-CH`, `EN`), Text in vier Sprachen, mindestens einer `https`-Quelle und dem Lesedatum. Im Text «häufig» oder «vielerorts», keine Regel für alle Menschen. Die Quelle erscheint in der Oberfläche.
 

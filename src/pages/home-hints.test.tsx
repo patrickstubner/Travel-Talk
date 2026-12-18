@@ -6,7 +6,6 @@ import { freshIndexedDb } from '../test-idb'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it } from '@rstest/core'
-import { WORDS } from '../../content/words'
 import { tryLoadCatalog } from '../content/load'
 import { AppProviders } from '../app/providers'
 import { dictionaries } from '../i18n/dictionary'
@@ -15,6 +14,14 @@ import { defaultSettings, type StoredCard } from '../storage/types'
 import { orderedConcepts, usableConcepts } from '../srs/session'
 import { emptyCard, reviewCard, toStored, Rating } from '../srs/scheduler'
 import { HomePage } from './Home'
+
+function loadedWords() {
+  const loaded = tryLoadCatalog()
+  if (!loaded.ok) throw new Error(loaded.detail)
+  return loaded.catalog.words
+}
+
+const WORDS = loadedWords()
 
 beforeEach(() => {
   freshIndexedDb()

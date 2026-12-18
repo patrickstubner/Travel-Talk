@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { DE_ADDRESS, PT_ADDRESS, PT_SPEAKER, VI_ADDRESS } from '../content/settings-lists'
+import { addressLists } from '../content/queries'
 import { AddToHomeScreen } from '../components/AddToHomeScreen'
 import { LanguageChoice } from '../components/LanguageChoice'
 import { interfaceLang } from '../app/labels'
@@ -45,6 +45,7 @@ type PendingImport = {
 
 export function SettingsPage() {
   const catalog = useCatalog()
+  const address = catalog?.address ?? addressLists()
   const cards = useAllCards()
   const { people, activePersonId, ready } = useProfiles()
   const { replaceAll, importPerson, importAll, everyone } = useProfileTransfer()
@@ -170,14 +171,14 @@ export function SettingsPage() {
           <label>
             {copy.addressTitle}
             <select value={settings.addressVi} onChange={(event) => update({ addressVi: event.target.value })}>
-              {VI_ADDRESS.map((form) => (
+              {address.vi.map((form) => (
                 <option key={form.id} value={form.id}>
                   {form.label}
                 </option>
               ))}
             </select>
           </label>
-          <p className="hint">{VI_ADDRESS.find((form) => form.id === settings.addressVi)?.note[ui]}</p>
+          <p className="hint">{address.vi.find((form) => form.id === settings.addressVi)?.note[ui]}</p>
           <label>
             Zalo
             <select value={settings.viContact} onChange={(event) => update({ viContact: event.target.value as Settings['viContact'] })}>
@@ -193,18 +194,18 @@ export function SettingsPage() {
           <label>
             você
             <select value={settings.addressPt} onChange={(event) => update({ addressPt: event.target.value })}>
-              {PT_ADDRESS.map((form) => (
+              {address.pt.map((form) => (
                 <option key={form.id} value={form.id}>
                   {form.label}
                 </option>
               ))}
             </select>
           </label>
-          <p className="hint">{PT_ADDRESS.find((form) => form.id === settings.addressPt)?.note[ui]}</p>
+          <p className="hint">{address.pt.find((form) => form.id === settings.addressPt)?.note[ui]}</p>
           <label>
             obrigado
             <select value={settings.ptSpeaker} onChange={(event) => update({ ptSpeaker: event.target.value as Settings['ptSpeaker'] })}>
-              {PT_SPEAKER.map((form) => (
+              {address.ptSpeaker.map((form) => (
                 <option key={form.id} value={form.id}>
                   {form.label}
                 </option>
@@ -219,14 +220,14 @@ export function SettingsPage() {
           <label>
             Sie
             <select value={settings.addressDe} onChange={(event) => update({ addressDe: event.target.value })}>
-              {DE_ADDRESS.map((form) => (
+              {address.de.map((form) => (
                 <option key={form.id} value={form.id}>
                   {form.label}
                 </option>
               ))}
             </select>
           </label>
-          <p className="hint">{DE_ADDRESS.find((form) => form.id === settings.addressDe)?.note[ui]}</p>
+          <p className="hint">{address.de.find((form) => form.id === settings.addressDe)?.note[ui]}</p>
         </fieldset>
       ) : null}
       <label>

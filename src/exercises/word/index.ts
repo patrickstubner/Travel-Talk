@@ -1,4 +1,3 @@
-import { WORDS } from '../../../content/words'
 import { nextAction } from '../actions'
 import type { ExerciseModule } from '../types'
 import { planWord } from './plan'
@@ -12,7 +11,7 @@ export const wordExercise: ExerciseModule<WordData> = {
   icon: 'word',
   dataSchema: wordDataSchema,
   example: wordExample,
-  available: () => WORDS.length > 0,
+  available: (ctx) => ctx.catalog.words.length > 0,
   plan: planWord,
   View: WordView,
   actions: nextAction,

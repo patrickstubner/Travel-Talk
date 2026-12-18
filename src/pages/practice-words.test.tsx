@@ -4,7 +4,6 @@ import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core'
-import { WORDS } from '../../content/words'
 import { tryLoadCatalog } from '../content/load'
 import { seedActiveSettings, seedNamedLearner } from '../test/seed-learner'
 import { renderWithApp } from '../test/render-with-app'
@@ -13,6 +12,14 @@ import { defaultSettings, type StoredCard } from '../storage/types'
 import { orderedConcepts, usableConcepts } from '../srs/session'
 import { emptyCard, reviewCard, toStored, Rating } from '../srs/scheduler'
 import { playClip } from '../audio/player'
+
+function loadedWords() {
+  const loaded = tryLoadCatalog()
+  if (!loaded.ok) throw new Error(loaded.detail)
+  return loaded.catalog.words
+}
+
+const WORDS = loadedWords()
 
 rs.mock('../audio/player', () => ({
   playClip: rs.fn(async (...args: unknown[]) => {

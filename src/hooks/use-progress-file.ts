@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { useCatalog } from '../app/providers'
-import { wordIds } from '../content/settings-lists'
 import {
   IMPORT_FUTURE,
   IMPORT_LIMIT,
@@ -37,5 +36,5 @@ export {
 /** Concept ids the strict import accepts, including word cards. Settings is the only caller. */
 export function useImportConceptIds(): ReadonlySet<string> {
   const catalog = useCatalog()
-  return useMemo(() => new Set([...(catalog?.concepts.map((concept) => concept.id) ?? []), ...wordIds()]), [catalog])
+  return useMemo(() => new Set([...(catalog?.concepts.map((concept) => concept.id) ?? []), ...(catalog?.wordIds() ?? [])]), [catalog])
 }

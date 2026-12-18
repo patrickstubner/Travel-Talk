@@ -1,6 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { wordSound } from '../../../content/word-sounds'
-import { spokenCitation, wordAudioFile, wordById } from '../../../content/words'
 import { InfoButton } from '../../components/InfoButton'
 import { LearnCard } from '../../components/LearnCard'
 import { WordTempoControl } from '../../components/WordTempo'
@@ -24,13 +22,13 @@ export function WordView({ item, ctx, onDone }: Props) {
   const [wordOptions, setWordOptions] = useState<string[]>([])
   const blockRef = useRef(ctx.wordBlockIds)
   blockRef.current = ctx.wordBlockIds
-  const word = wordById(item.id)
+  const word = ctx.catalog.word(item.id)
   const steps = wordSteps(item.isNew)
   const step = steps[0]
   const { play, halt } = ctx.playback
   const setClip = ctx.setClip
-  const speech = word ? spokenCitation(word, ctx.target, ctx.region) : ''
-  const sourceFile = word ? wordAudioFile(word, ctx.target, ctx.region) : ''
+  const speech = word ? ctx.catalog.spokenCitation(word, ctx.target, ctx.region) : ''
+  const sourceFile = word ? ctx.catalog.wordAudioFile(word, ctx.target, ctx.region) : ''
 
   useLayoutEffect(() => {
     setClip(null)
@@ -47,10 +45,10 @@ export function WordView({ item, ctx, onDone }: Props) {
 
   useEffect(() => {
     if (step !== 'word') return
-    setWordOptions(meaningChoices(item.id, blockRef.current, ctx.app, ctx.region))
+    setWordOptions(meaningChoices(item.id, blockRef.current, ctx.app, ctx.region, ctx.catalog))
     setPicked(null)
     setAnswered(false)
-  }, [ctx.app, ctx.region, item.id, step])
+  }, [ctx.app, ctx.catalog, ctx.region, item.id, step])
 
   async function hear(file: string, line: string, rate: SpeedStep): Promise<void> {
     const heard = heardFile(ctx.settings, ctx.target, file, rate, ctx.prefs.wordSpeed)
@@ -66,8 +64,8 @@ export function WordView({ item, ctx, onDone }: Props) {
   }
 
   const entry = word
-  const meaning = spokenCitation(entry, ctx.app, ctx.region)
-  const sound = wordSound(entry, ctx.target, ctx.app, ctx.region)
+  const meaning = ctx.catalog.spokenCitation(entry, ctx.app, ctx.region)
+  const sound = ctx.catalog.wordSound(entry, ctx.target, ctx.app, ctx.region)
   const playing = ctx.playback.playing
   const cardId = cardIdFor(ctx.direction, item.id)
 
@@ -157,8 +155,8 @@ export function WordView({ item, ctx, onDone }: Props) {
       <h2>{ctx.copy.wordPrompt}</h2>
       <ul className="choices">
         {wordOptions.map((id) => {
-          const choice = wordById(id)
-          const label = choice ? spokenCitation(choice, ctx.app, ctx.region) : id
+          const choice = ctx.catalog.word(id)
+          const label = choice ? ctx.catalog.spokenCitation(choice, ctx.app, ctx.region) : id
           return (
             <li key={id}>
               <button type="button" disabled={answered} onClick={() => void gradeWord(id === word.id)}>

@@ -2,7 +2,7 @@
 
 ## Test runner and semver advisories (18 Dec 2026)
 
-Reviewed on this branch, base `main` `efa55d17477378c93030d1cdc2b83f4fe2e5147d`. No new server, account, upload, or network target. The app bundle is still Rsbuild. Unit tests now run with `@rstest/core` 0.12.6 instead of Vitest. `vite` is not in `pnpm-lock.yaml`.
+Reviewed on main `f8ecf4b8f211aea600a4122d0d29ee8c30a0fcec`, base `main` `efa55d17477378c93030d1cdc2b83f4fe2e5147d`. No new server, account, upload, or network target. The app bundle is still Rsbuild. Unit tests now run with `@rstest/core` 0.12.6 instead of Vitest. `vite` is not in `pnpm-lock.yaml`.
 
 | Area | What was checked | Result | Severity |
 |---|---|---|---|
@@ -28,7 +28,22 @@ The existing `terser@>=5.0.0 <5.51.3` override stays. `terser` 5.51.3 is still p
 
 Findings after this change: no critical, high, or moderate findings. Residual lows from 1.0.0 and 1.0.1 are unchanged (first-visit worker CSP, unmaintained `vosk-browser`).
 
+## R6 data-driven content, issue #64 (11 Dec 2026)
 
+Reviewed on this branch, base `main` `41d3e5d73d8c9cca0c4145041ca2960b0b047a77`, then merged forward onto main `f8ecf4b8f211aea600a4122d0d29ee8c30a0fcec`. No new server, account, upload, or network target. No new runtime dependency. IndexedDB stays on schema versions 1–4. Export format stays 4.
+
+| Area | What was checked | Result | Severity |
+|---|---|---|---|
+| Input validation | `catalogSchema` stays a strict object. Words and word sounds were added. Ids, citations, and pronunciation strings are length-limited. Reference checks reject a duplicate id, a missing situation or concept, a word sentence that is not a concept, a word without a pronunciation, and a pronunciation without a word. A source URL must match `^https://\S+$`. `pnpm run check:content` walks every catalog string and rejects a tag-like `<`, `javascript:`, or `data:`. Audio names built from phrases and words, and every manifest entry, must match `AUDIO_FILE` or `ALIGN_FILE`. The generator refuses a content file name that is not `^[a-z0-9][a-z0-9.-]*\.ts$`. Address choices are still the fixed lists. Settings does not take a free-text address id into a file path. | Fail closed. Invalid content does not load (`CATALOG_INVALID`). | No finding. |
+| Injection | No `innerHTML`, `dangerouslySetInnerHTML`, `eval`, or `new Function`. Phrase and word text still go through `RichText` or React text. The generated index only imports local content modules whose names passed the file-name check. Import bindings are built from `[A-Za-z0-9_]`. Clip paths are still built by `wordAudioFile`, `spokenFile`, `tempoFile`, and `resolvePlayback`. | No new injection path. | No finding. |
+| Secrets | No keys, tokens, or `.env`. The example fixture uses invented lines only. | Nothing added to the repo. | No finding. |
+| Personal data | Names, notes, and cards are not logged. `check:content` prints schema paths and file names, not profile data. | No new log of personal data. | No finding. |
+| Permissions | The microphone still starts only from the record button. This change does not touch recording. | No new permission. | No finding. |
+| Dependencies | No runtime package added or removed by R6. The lockfile is the one from main `f8ecf4b` (Rstest, no `vite`, no `vitest`). `minimumReleaseAge` stays 5760 minutes. No `minimumReleaseAgeExclude`. The lint job keeps `actions/setup-node` v7.2.0 from main and adds `check:index` and `check:content`. | No advisory. | No finding. |
+| Error messages | A failed catalog load still shows the existing empty state. `requireCatalog` (tests and tools only) appends the schema path and message after `CATALOG_INVALID`. Those strings are content ids and field names, not profile data. | No new detail in the UI. | No finding. |
+| Attack surface | No new endpoint, redirect, CDN, header, or hash route. CSP is unchanged. The service worker is unchanged. Content is still the files shipped with the app. The generator is a dev and CI tool. It does not run in the browser. | Same origin only. | No finding. |
+
+Findings after this change: no critical, high, moderate, or low findings. Residual lows from 1.0.0 and 1.0.1 are unchanged (first-visit worker CSP, unmaintained `vosk-browser`). The R4 low about an older build not showing rewritten card ids (#99) is unchanged.
 
 ## R5 practice split, issue #63 (10 Dec 2026)
 

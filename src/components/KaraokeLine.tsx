@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import type { WordLink } from '../../content/gloss'
-import { splitWords } from '../../content/gloss'
+import { splitWords, type WordLink } from '../content/queries'
 import { currentWordIndex, type WordTime } from '../audio/align'
 import { hasPlaceholder, RichText } from './RichText'
 

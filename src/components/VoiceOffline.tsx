@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Lang } from '../../content/phrase'
+import type { Lang } from '../domain/languages'
 import { AUDIO_CHANGED, discardAdded, loadVoiceOffline, notifyAudioChanged, voiceProgress } from '../audio/offline'
 import type { CatalogVoice } from '../audio/voices'
 import type { Dictionary } from '../i18n/dictionary'

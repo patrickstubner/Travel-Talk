@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import type { Lang } from '../../content/phrase'
+import type { Lang } from '../domain/languages'
 import { UI_LANG_ENDONYM } from '../app/labels'
 import { APP_LANGS, isLang } from '../domain/direction'
 import { dictionaries } from '../i18n/dictionary'
