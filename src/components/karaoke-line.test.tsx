@@ -1,6 +1,7 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from '@rstest/core'
 import { KaraokeLine } from './KaraokeLine'
 
 afterEach(() => {

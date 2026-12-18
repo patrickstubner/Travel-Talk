@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { defaultSettings, type StoredCard } from './types'
 import { DexieProgressRepository } from './dexie-repository'
 

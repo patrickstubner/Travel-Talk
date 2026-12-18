@@ -1,20 +1,21 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core'
 import { seedNamedLearner } from '../test/seed-learner'
 import { renderWithApp } from '../test/render-with-app'
 import { startMicrophone, type CaptureSession } from '../audio/recorder'
 import { seedPassedWords } from '../test-words'
 
-vi.mock('../audio/player', () => ({
-  playClip: vi.fn(async () => 'file'),
-  stopClip: vi.fn(),
+rs.mock('../audio/player', () => ({
+  playClip: rs.fn(async () => 'file'),
+  stopClip: rs.fn(),
 }))
 
-vi.mock('../audio/recorder', () => ({
-  startMicrophone: vi.fn(),
+rs.mock('../audio/recorder', () => ({
+  startMicrophone: rs.fn(),
 }))
 
 function deferredMic(): { promise: Promise<CaptureSession | null>; resolve: (session: CaptureSession | null) => void } {
@@ -39,7 +40,7 @@ beforeEach(async () => {
   freshIndexedDb()
   await seedNamedLearner()
   await seedPassedWords()
-  vi.mocked(startMicrophone).mockReset()
+  rs.mocked(startMicrophone).mockReset()
 })
 
 afterEach(() => {
@@ -50,12 +51,12 @@ describe('practice microphone', () => {
   it('hides Weiter while recording and shows it again only after Stopp', async () => {
     const pending = deferredMic()
     let finish: ((recording: { url: string; samples: Float32Array | null; sampleRate: number }) => void) | undefined
-    vi.mocked(startMicrophone).mockImplementation((onStop) => {
+    rs.mocked(startMicrophone).mockImplementation((onStop) => {
       finish = onStop
       return pending.promise
     })
-    const release = vi.fn()
-    const stop = vi.fn(() => finish?.({ url: '', samples: null, sampleRate: 0 }))
+    const release = rs.fn()
+    const stop = rs.fn(() => finish?.({ url: '', samples: null, sampleRate: 0 }))
     await openRepeat()
     fireEvent.click(screen.getByRole('button', { name: 'Aufnehmen' }))
     const nextWhileStarting = screen.getByRole('button', { name: 'Weiter' }) as HTMLButtonElement
@@ -81,14 +82,14 @@ describe('practice microphone', () => {
 
   it('releases a microphone that resolves after the tab was already hidden', async () => {
     const pending = deferredMic()
-    vi.mocked(startMicrophone).mockImplementation(() => pending.promise)
-    const release = vi.fn()
+    rs.mocked(startMicrophone).mockImplementation(() => pending.promise)
+    const release = rs.fn()
     await openRepeat()
     fireEvent.click(screen.getByRole('button', { name: 'Aufnehmen' }))
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
     document.dispatchEvent(new Event('visibilitychange'))
     pending.resolve({
-      recorder: { stop: vi.fn(), state: 'recording', stream: { getTracks: () => [] } } as unknown as CaptureSession['recorder'],
+      recorder: { stop: rs.fn(), state: 'recording', stream: { getTracks: () => [] } } as unknown as CaptureSession['recorder'],
       release,
     })
     await waitFor(() => expect(release).toHaveBeenCalled())
@@ -98,22 +99,22 @@ describe('practice microphone', () => {
 
   it('releases a mic that starts after the exercise is left', async () => {
     const pending = deferredMic()
-    vi.mocked(startMicrophone).mockImplementation(() => pending.promise)
-    const release = vi.fn()
+    rs.mocked(startMicrophone).mockImplementation(() => pending.promise)
+    const release = rs.fn()
     await openRepeat()
     fireEvent.click(screen.getByRole('button', { name: 'Aufnehmen' }))
     cleanup()
     pending.resolve({
-      recorder: { stop: vi.fn(), state: 'recording', stream: { getTracks: () => [] } } as unknown as CaptureSession['recorder'],
+      recorder: { stop: rs.fn(), state: 'recording', stream: { getTracks: () => [] } } as unknown as CaptureSession['recorder'],
       release,
     })
     await waitFor(() => expect(release).toHaveBeenCalled())
   })
 
   it('stops the recording when the tab is hidden or the page is left', async () => {
-    const release = vi.fn()
-    vi.mocked(startMicrophone).mockResolvedValue({
-      recorder: { stop: vi.fn(), state: 'recording', stream: { getTracks: () => [] } } as unknown as CaptureSession['recorder'],
+    const release = rs.fn()
+    rs.mocked(startMicrophone).mockResolvedValue({
+      recorder: { stop: rs.fn(), state: 'recording', stream: { getTracks: () => [] } } as unknown as CaptureSession['recorder'],
       release,
     })
     await openRepeat()

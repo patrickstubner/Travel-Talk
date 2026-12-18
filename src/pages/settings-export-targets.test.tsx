@@ -1,8 +1,9 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core'
 import { AppProviders } from '../app/providers'
 import { DexieProgressRepository } from '../storage/dexie-repository'
 import { defaultSettings, type StoredCard } from '../storage/types'
@@ -28,13 +29,13 @@ function card(cardId: string): StoredCard {
 
 function spyDownloads(): Saved[] {
   const saved: Saved[] = []
-  vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+  rs.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
     const body = blob instanceof Blob ? blob.text() : Promise.resolve('')
     saved.push({ name: '', body })
     return `blob:${saved.length}`
   })
-  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
-  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click(this: HTMLAnchorElement) {
+  rs.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
+  rs.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click(this: HTMLAnchorElement) {
     const last = saved.at(-1)
     if (last) last.name = this.download
   })
@@ -47,7 +48,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  vi.restoreAllMocks()
+  rs.restoreAllMocks()
 })
 
 describe('person export', () => {

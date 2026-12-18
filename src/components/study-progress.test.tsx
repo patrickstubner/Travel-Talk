@@ -1,7 +1,8 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { State } from 'ts-fsrs'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, rs } from '@rstest/core'
 import { de } from '../i18n/dictionary'
 import type { StoredCard } from '../storage/types'
 import { StudyProgress } from './StudyProgress'
@@ -26,12 +27,12 @@ const today = new Date(2026, 9, 13, 15, 0, 0)
 
 afterEach(() => {
   cleanup()
-  vi.restoreAllMocks()
+  rs.restoreAllMocks()
 })
 
 describe('study progress', () => {
   it('draws learned, reviewed and kept bars and keeps the explanation on the device', () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const fetchSpy = rs.spyOn(globalThis, 'fetch')
     render(
       <StudyProgress
         cards={[

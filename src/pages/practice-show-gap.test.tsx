@@ -1,9 +1,10 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
 import type { ReactElement } from 'react'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core'
 import { loadAlignment } from '../audio/align'
 import { useSaveSettings, useSettings } from '../app/providers'
 import { renderWithApp } from '../test/render-with-app'
@@ -11,6 +12,7 @@ import { seedNamedLearner } from '../test/seed-learner'
 import { seedPassedWords } from '../test-words'
 import { PracticePage } from './Practice'
 import { ShowPage } from './Show'
+import * as alignActual from '../audio/align' with { rstest: 'importActual' }
 
 function renderScreen(route: string, element: ReactElement) {
   const practice = route.startsWith('/practice')
@@ -21,18 +23,18 @@ function renderScreen(route: string, element: ReactElement) {
   })
 }
 
-vi.mock('../audio/player', () => ({
-  playClip: vi.fn(async () => 'file'),
-  stopClip: vi.fn(),
-  decodeContourFile: vi.fn(async () => null),
-  loadManifest: vi.fn(async () => new Set()),
-  clearManifestCache: vi.fn(),
+rs.mock('../audio/player', () => ({
+  playClip: rs.fn(async () => 'file'),
+  stopClip: rs.fn(),
+  decodeContourFile: rs.fn(async () => null),
+  loadManifest: rs.fn(async () => new Set()),
+  clearManifestCache: rs.fn(),
 }))
 
-vi.mock('../audio/align', async () => {
-  const actual = await vi.importActual<typeof import('../audio/align')>('../audio/align')
-  return { ...actual, loadAlignment: vi.fn(async () => [{ start: 0.2, end: 0.5 }]) }
-})
+rs.mock('../audio/align', () => ({
+  ...alignActual,
+  loadAlignment: rs.fn(async () => [{ start: 0.2, end: 0.5 }]),
+}))
 
 function SetTempo() {
   const settings = useSettings()
@@ -48,7 +50,7 @@ beforeEach(async () => {
   freshIndexedDb()
   await seedNamedLearner()
   await seedPassedWords()
-  vi.mocked(loadAlignment).mockClear()
+  rs.mocked(loadAlignment).mockClear()
 })
 
 afterEach(() => {
@@ -59,21 +61,21 @@ describe('remembered file', () => {
   it('keeps the show timings of the file that already started', async () => {
     await renderScreen('/show/emergency.help', <><SetTempo /><ShowPage /></>)
     expect(await screen.findByText('Tempo 70 %')).toBeTruthy()
-    await waitFor(() => expect(String(vi.mocked(loadAlignment).mock.calls.at(-1)?.[0])).toMatch(/\.r70\.m4a$/))
+    await waitFor(() => expect(String(rs.mocked(loadAlignment).mock.calls.at(-1)?.[0])).toMatch(/\.r70\.m4a$/))
     fireEvent.click(screen.getByRole('button', { name: 'Anhören' }))
     expect(await screen.findByRole('button', { name: 'Läuft' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Tempo 100' }))
     expect(await screen.findByText('Tempo 100 %')).toBeTruthy()
-    expect(vi.mocked(loadAlignment).mock.calls.every(([file]) => String(file).endsWith('.r70.m4a'))).toBe(true)
+    expect(rs.mocked(loadAlignment).mock.calls.every(([file]) => String(file).endsWith('.r70.m4a'))).toBe(true)
   })
 
   it('keeps the practice timings of the file that already started', async () => {
     await renderScreen('/practice', <><SetTempo /><PracticePage /></>)
     expect(await screen.findByRole('button', { name: 'Läuft' })).toBeTruthy()
-    await waitFor(() => expect(String(vi.mocked(loadAlignment).mock.calls.at(-1)?.[0])).toMatch(/\.r70\.m4a$/))
+    await waitFor(() => expect(String(rs.mocked(loadAlignment).mock.calls.at(-1)?.[0])).toMatch(/\.r70\.m4a$/))
     fireEvent.click(screen.getByRole('button', { name: 'Tempo 100' }))
-    await waitFor(() => expect(vi.mocked(loadAlignment).mock.calls.length).toBeGreaterThan(0))
-    expect(vi.mocked(loadAlignment).mock.calls.every(([file]) => String(file).endsWith('.r70.m4a'))).toBe(true)
+    await waitFor(() => expect(rs.mocked(loadAlignment).mock.calls.length).toBeGreaterThan(0))
+    expect(rs.mocked(loadAlignment).mock.calls.every(([file]) => String(file).endsWith('.r70.m4a'))).toBe(true)
   })
 })
 

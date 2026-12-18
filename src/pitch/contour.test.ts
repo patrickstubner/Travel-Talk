@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { ANALYSIS_RATE, contourFromSamples, describeShape, dtwDistance, repairHarmonics, samplesForAnalysis, voicedValues } from './contour'
 
 function tone(startHz: number, endHz: number, seconds = 1.6): Float32Array {

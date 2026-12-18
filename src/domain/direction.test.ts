@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { APP_LANGS, allDirectionIds, directionId, directionLangs, isLang, legacyDirection } from './direction'
 
 describe('direction', () => {

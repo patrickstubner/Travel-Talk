@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { requireCatalog } from '../content/load'
 import { buildDay } from '../srs/day'
 import { orderedConcepts, usableConcepts } from '../srs/session'

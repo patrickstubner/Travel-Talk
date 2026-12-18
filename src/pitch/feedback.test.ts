@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { wordErrorRate } from '../speech/text-match'
 import { contourFromSamples, dtwDistance, voicedValues, type Contour } from './contour'
 import {

@@ -1,9 +1,10 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core'
 import { AppProviders } from '../app/providers'
 import { seedActiveSettings } from '../test/seed-learner'
 import { PhrasePage } from './Phrase'
@@ -35,17 +36,17 @@ beforeEach(async () => {
 
 afterEach(() => {
   cleanup()
-  vi.unstubAllGlobals()
+  rs.unstubAllGlobals()
 })
 
 describe('phrase microphone', () => {
   it('stops the track when the page goes away during a recording', async () => {
-    const track = { stop: vi.fn() }
+    const track = { stop: rs.fn() }
     const stream = { getTracks: () => [track] }
-    vi.stubGlobal('MediaRecorder', FakeRecorder)
+    rs.stubGlobal('MediaRecorder', FakeRecorder)
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
-      value: { getUserMedia: vi.fn(async () => stream) },
+      value: { getUserMedia: rs.fn(async () => stream) },
     })
     render(
       <AppProviders>
@@ -63,12 +64,12 @@ describe('phrase microphone', () => {
   })
 
   it('stops the track when the tab is hidden or the page hides', async () => {
-    const track = { stop: vi.fn() }
+    const track = { stop: rs.fn() }
     const stream = { getTracks: () => [track] }
-    vi.stubGlobal('MediaRecorder', FakeRecorder)
+    rs.stubGlobal('MediaRecorder', FakeRecorder)
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
-      value: { getUserMedia: vi.fn(async () => stream) },
+      value: { getUserMedia: rs.fn(async () => stream) },
     })
     render(
       <AppProviders>
@@ -94,16 +95,16 @@ describe('phrase microphone', () => {
   })
 
   it('unlocks the buttons when the tab hides during the microphone prompt', async () => {
-    const track = { stop: vi.fn() }
+    const track = { stop: rs.fn() }
     const stream = { getTracks: () => [track] }
     let resolveStream: (value: typeof stream) => void = () => undefined
     const pending = new Promise<typeof stream>((resolve) => {
       resolveStream = resolve
     })
-    vi.stubGlobal('MediaRecorder', FakeRecorder)
+    rs.stubGlobal('MediaRecorder', FakeRecorder)
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
-      value: { getUserMedia: vi.fn(() => pending) },
+      value: { getUserMedia: rs.fn(() => pending) },
     })
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
     render(
@@ -135,16 +136,16 @@ describe('phrase microphone', () => {
   })
 
   it('releases a microphone that starts after the next phrase', async () => {
-    const track = { stop: vi.fn() }
+    const track = { stop: rs.fn() }
     const stream = { getTracks: () => [track] }
     let resolveStream: (value: typeof stream) => void = () => undefined
     const pending = new Promise<typeof stream>((resolve) => {
       resolveStream = resolve
     })
-    vi.stubGlobal('MediaRecorder', FakeRecorder)
+    rs.stubGlobal('MediaRecorder', FakeRecorder)
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
-      value: { getUserMedia: vi.fn(() => pending) },
+      value: { getUserMedia: rs.fn(() => pending) },
     })
     render(
       <AppProviders>
@@ -167,16 +168,16 @@ describe('phrase microphone', () => {
   })
 
   it('drops a recording whose stop arrives after the phrase changed', async () => {
-    const track = { stop: vi.fn() }
+    const track = { stop: rs.fn() }
     const stream = { getTracks: () => [track] }
     const revoked: string[] = []
     let rejectDecode: (error: Error) => void = () => undefined
     let decoding = false
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mine')
-    vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => {
+    rs.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mine')
+    rs.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => {
       revoked.push(String(url))
     })
-    vi.stubGlobal(
+    rs.stubGlobal(
       'AudioContext',
       class {
         decodeAudioData(): Promise<AudioBuffer> {
@@ -190,10 +191,10 @@ describe('phrase microphone', () => {
         }
       },
     )
-    vi.stubGlobal('MediaRecorder', FakeRecorder)
+    rs.stubGlobal('MediaRecorder', FakeRecorder)
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
-      value: { getUserMedia: vi.fn(async () => stream) },
+      value: { getUserMedia: rs.fn(async () => stream) },
     })
     render(
       <AppProviders>

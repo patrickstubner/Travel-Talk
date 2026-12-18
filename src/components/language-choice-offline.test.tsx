@@ -1,31 +1,32 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import { useState } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, rs } from '@rstest/core'
 import { voiceProgress } from '../audio/offline'
 import { dictionaries } from '../i18n/dictionary'
 import { defaultSettings, type Settings } from '../storage/types'
 import { LanguageChoice } from './LanguageChoice'
 
-vi.mock('../audio/player', () => ({
-  playClip: vi.fn(async () => 'file'),
-  stopClip: vi.fn(),
+rs.mock('../audio/player', () => ({
+  playClip: rs.fn(async () => 'file'),
+  stopClip: rs.fn(),
 }))
 
-vi.mock('../audio/offline', () => ({
+rs.mock('../audio/offline', () => ({
   AUDIO_CHANGED: 'travel-talk-audio-changed',
-  dropOtherVoicesIfCached: vi.fn(async () => undefined),
-  loadVoiceOffline: vi.fn(async () => ({ status: 'full', missing: 0, added: ['/Travel-Talk/audio/vi/vivos-22/a.m4a'] })),
-  voiceProgress: vi.fn(async (_lang: string, voice: { id: string }) =>
+  dropOtherVoicesIfCached: rs.fn(async () => undefined),
+  loadVoiceOffline: rs.fn(async () => ({ status: 'full', missing: 0, added: ['/Travel-Talk/audio/vi/vivos-22/a.m4a'] })),
+  voiceProgress: rs.fn(async (_lang: string, voice: { id: string }) =>
     voice.id === 'vais1000' ? { have: 10, total: 10 } : { have: 2, total: 10 },
   ),
-  discardAdded: vi.fn(async () => undefined),
-  notifyAudioChanged: vi.fn(() => undefined),
+  discardAdded: rs.fn(async () => undefined),
+  notifyAudioChanged: rs.fn(() => undefined),
 }))
 
 afterEach(() => {
   cleanup()
-  vi.mocked(voiceProgress).mockImplementation(async (_lang: string, voice: { id: string }) =>
+  rs.mocked(voiceProgress).mockImplementation(async (_lang: string, voice: { id: string }) =>
     voice.id === 'vais1000' ? { have: 10, total: 10 } : { have: 2, total: 10 },
   )
 })
@@ -61,7 +62,7 @@ describe('keep the previous voice', () => {
   })
 
   it('hides the previous-voice button when that voice is incomplete', async () => {
-    vi.mocked(voiceProgress).mockResolvedValue({ have: 2, total: 10 })
+    rs.mocked(voiceProgress).mockResolvedValue({ have: 2, total: 10 })
     render(<Harness />)
     fireEvent.click(screen.getByRole('button', { name: 'Mann 1' }))
     fireEvent.click((await screen.findAllByRole('button', { name: 'Für offline laden' }))[0]!)

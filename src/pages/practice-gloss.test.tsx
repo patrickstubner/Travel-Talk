@@ -1,14 +1,13 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import 'fake-indexeddb/auto'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, rs } from '@rstest/core'
 import { seedPassedWords } from '../test-words'
+import { audioPlayerMock } from '../test/audio-fake' with { rstest: 'importActual' }
 import { renderWithApp } from '../test/render-with-app'
 
-vi.mock('../audio/player', async () => {
-  const { audioPlayerMock } = await import('../test/audio-fake')
-  return audioPlayerMock()
-})
+rs.mock('../audio/player', () => audioPlayerMock())
 
 afterEach(() => {
   cleanup()

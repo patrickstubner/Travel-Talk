@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { clipProblem, expectedClipSeconds, lengthProblem } from './clip-plausible'
 
 describe('clip plausibility', () => {

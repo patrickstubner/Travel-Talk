@@ -1,4 +1,4 @@
-import { vi } from 'vitest'
+import { rs } from '@rstest/core'
 
 export type AudioFake = {
   /** Files passed to play, in order. A failed play is not recorded. */
@@ -17,14 +17,14 @@ export type AudioFake = {
 type SharedAudio = AudioFake & { reset: () => void }
 
 /**
- * One fake for the test file. `vi.mock` has to live in the test file; point it at
+ * One fake for the test file. `rs.mock` has to live in the test file; point it at
  * {@link audioPlayerMock}. AppProvider does not take an audio port yet (R3).
  */
-const shared: SharedAudio = vi.hoisted(() => {
+const shared: SharedAudio = rs.hoisted(() => {
   const played: string[] = []
   let stopped = 0
   let fail = false
-  const playClip = vi.fn(async (file: string) => {
+  const playClip = rs.fn(async (file: string) => {
     if (fail) {
       fail = false
       return 'offline' as const
@@ -32,12 +32,12 @@ const shared: SharedAudio = vi.hoisted(() => {
     played.push(file)
     return 'file' as const
   })
-  const stopClip = vi.fn(() => {
+  const stopClip = rs.fn(() => {
     stopped += 1
   })
-  const decodeContourFile = vi.fn(async () => null)
-  const loadManifest = vi.fn(async () => new Set<string>())
-  const clearManifestCache = vi.fn()
+  const decodeContourFile = rs.fn(async () => null)
+  const loadManifest = rs.fn(async () => new Set<string>())
+  const clearManifestCache = rs.fn()
   const api: SharedAudio = {
     played,
     get stopped() {
@@ -70,7 +70,7 @@ export function fakeAudio(): AudioFake {
   return shared
 }
 
-/** Module shape for `vi.mock('../audio/player', async () => audioPlayerMock())`. */
+/** Module shape for `rs.mock('../audio/player', () => audioPlayerMock())`. */
 export function audioPlayerMock(): Pick<AudioFake, 'playClip' | 'stopClip' | 'decodeContourFile' | 'loadManifest' | 'clearManifestCache'> {
   return {
     playClip: shared.playClip,

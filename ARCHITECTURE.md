@@ -38,6 +38,8 @@ src/srs (FSRS-Planung, Sitzung, Wortschritte)  ▼
 
 Ausserhalb von `src/`: `content/` (Inhalte als TS-Daten), `public/audio/` (Clips), `tools/` (Python/TS-Werkzeuge für Audio, nicht im Bundle), `e2e/` (Playwright), `docs/` (audio.md, SECURITY.md, Screenshots).
 
+Unit tests run with Rstest (`@rstest/core`) and happy-dom. Playwright covers journeys, layout, and offline. The app build stays on Rsbuild.
+
 ## Routen (`src/app/router.tsx`)
 `/`, `lookup`, `situation/:situationId`, `phrase/:conceptId`, `practice`, `show`, `show/:conceptId`, `culture`, `culture/:noteId`, `settings`.
 

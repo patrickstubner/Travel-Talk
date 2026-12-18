@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { FILLERS, WORDS, spokenCitation, wordIds } from '../../content/words'
 import { tryLoadCatalog } from '../content/load'
 import { cardIdFor, orderedConcepts, usableConcepts } from './session'

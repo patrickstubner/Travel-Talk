@@ -3,7 +3,7 @@
 ## Projekt
 - Zweck: Reise-Sprachhilfe als Offline-PWA. Kurze Sätze hören, verstehen, nachsprechen. Mehrere Profile auf einem Gerät, Lernstand nur lokal.
 - **Nur Frontend:** kein Backend, kein Konto, kein Tracking, keine Uploads. Mikrofon nur nach Tippen. Neue Server oder Dienste nur mit Ja des Projektinhabers.
-- Stack: React 19, TypeScript, Rsbuild, React Router (Hash-Router), Dexie (IndexedDB), zod, ts-fsrs, pitchy, Workbox (`workbox-build` nach dem Build). Tests: Vitest (happy-dom, fake-indexeddb), Playwright. ESLint.
+- Stack: React 19, TypeScript, Rsbuild, React Router (Hash-Router), Dexie (IndexedDB), zod, ts-fsrs, pitchy, Workbox (`workbox-build` nach dem Build). Tests: Rstest (`@rstest/core`, happy-dom, fake-indexeddb), Playwright. ESLint.
 - Node 24 (`engines: >=24`, CI mit Node 24).
 - Architektur: ARCHITECTURE.md. Stand und Plan: STATUS.md. Audio: docs/audio.md. Sicherheit: docs/SECURITY.md.
 

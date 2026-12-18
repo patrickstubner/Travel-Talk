@@ -1,5 +1,5 @@
 import { State } from 'ts-fsrs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import type { StoredCard } from '../storage/types'
 import { keptShare, studyCounts } from './progress'
 
