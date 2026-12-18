@@ -1,17 +1,18 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core'
 import { AppProviders } from '../app/providers'
 import { seedActiveSettings } from '../test/seed-learner'
 import { PhrasePage } from './Phrase'
 
-vi.mock('../audio/player', () => ({
-  playClip: vi.fn(async () => 'file'),
-  stopClip: vi.fn(),
-  decodeContourFile: vi.fn(async () => null),
+rs.mock('../audio/player', () => ({
+  playClip: rs.fn(async () => 'file'),
+  stopClip: rs.fn(),
+  decodeContourFile: rs.fn(async () => null),
 }))
 
 beforeEach(async () => {

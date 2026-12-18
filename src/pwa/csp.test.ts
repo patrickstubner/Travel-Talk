@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { PAGE_CSP, VOSK_SCRIPT_CACHE, VOSK_WORKER_CSP, pageCspIsLoose, voskServiceWorkerPrelude } from './csp'
 
 describe('content security policy', () => {

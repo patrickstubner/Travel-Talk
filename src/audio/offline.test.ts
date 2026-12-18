@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, rs } from '@rstest/core'
 import { defaultSettings } from '../storage/types'
 import { voicesFor } from './voices'
 import { AUDIO_CACHE, HELP_CACHE, discardAdded, dropOtherVoices, dropReplacedClips, forgetVoiceIfUnused, loadVoiceOffline, startAudioMaintenance, voiceProgress } from './offline'
@@ -28,9 +28,9 @@ function installCaches(options?: {
   const stores = new Map<string, Store>()
   let fetches = 0
   let puts = 0
-  vi.stubGlobal(
+  rs.stubGlobal(
     'fetch',
-    vi.fn(async (url: string) => {
+    rs.fn(async (url: string) => {
       if (String(url).includes('manifest.json')) {
         return { ok: true, json: async () => FILES }
       }
@@ -41,7 +41,7 @@ function installCaches(options?: {
       return new Response('audio')
     }),
   )
-  vi.stubGlobal('caches', {
+  rs.stubGlobal('caches', {
     async open(name: string) {
       if (!stores.has(name)) stores.set(name, new Map())
       const store = stores.get(name)!
@@ -82,7 +82,7 @@ function voice(id: string) {
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals()
+  rs.unstubAllGlobals()
 })
 
 describe('offline voice loading', () => {
@@ -118,7 +118,7 @@ describe('offline voice loading', () => {
     expect(outcome.added).toEqual([])
     expect(stores.get(AUDIO_CACHE)?.has('/audio/vi/emergency.help__any__base.m4a')).toBe(true)
 
-    vi.unstubAllGlobals()
+    rs.unstubAllGlobals()
     const full = installCaches({ failPut: true })
     full.set(AUDIO_CACHE, new Map([['/audio/vi/emergency.help__any__base.m4a', 'old']]))
     const blocked = await loadVoiceOffline('vi', voice('vivos-22'), () => undefined, { dropOthers: () => true })
@@ -167,7 +167,7 @@ describe('offline voice loading', () => {
   it('tells the voice buttons to refresh after another voice is dropped', async () => {
     installCaches()
     const seen: string[] = []
-    vi.stubGlobal('window', {
+    rs.stubGlobal('window', {
       dispatchEvent(event: Event) {
         seen.push(event.type)
         return true
@@ -359,7 +359,7 @@ describe('offline voice loading', () => {
 
   it('scans the replaced names once per revision, and the start hook does that scan', async () => {
     const memory = new Map<string, string>()
-    vi.stubGlobal('localStorage', {
+    rs.stubGlobal('localStorage', {
       getItem: (key: string) => memory.get(key) ?? null,
       setItem: (key: string, value: string) => {
         memory.set(key, value)
@@ -378,7 +378,7 @@ describe('offline voice loading', () => {
     expect(stores.get(AUDIO_CACHE)?.has(stale)).toBe(true)
     const source = readFileSync(fileURLToPath(new URL('../main.tsx', import.meta.url)), 'utf8')
     expect(source).toContain('startAudioMaintenance()')
-    vi.unstubAllGlobals()
+    rs.unstubAllGlobals()
   })
 
   it('stores help clips for the app language only and leaves them out of the voice count', async () => {

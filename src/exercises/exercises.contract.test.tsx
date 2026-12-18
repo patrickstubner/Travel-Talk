@@ -1,6 +1,7 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { z } from 'zod'
 import { requireCatalog } from '../content/load'
 import { createQueries } from '../content/queries'

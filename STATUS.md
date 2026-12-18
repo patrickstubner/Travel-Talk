@@ -1,16 +1,28 @@
-# STATUS.md – Stand 11.12.2026, app version 1.2.1. Older notes below keep their original dates.
+# STATUS.md – Stand 18.12.2026, app version 1.2.1. Older notes below keep their original dates.
+
+## Addendum 18 Dec 2026: Rstest and semver advisories
+
+Based on main `efa55d17477378c93030d1cdc2b83f4fe2e5147d`. Not merged from this note.
+
+- Unit tests run with `@rstest/core` 0.12.6. Vitest and `vite` are gone. `pnpm-lock.yaml` has no `vite` entry, which closes GHSA-p4f5-76q4-ffq7. Clip tests use `rstest.clips.config.ts` with one worker.
+- `happy-dom` stays 21.0.4. The optional peer range on `@rstest/core` is `^20.8.3`. Rstest 0.12.6 prebundles happy-dom 20 and 21, and the unit suite passed, so 21.0.4 was kept. `pnpm.peerDependencyRules.allowedVersions` allows that major.
+- semver overrides pin 6.3.2 and 7.8.6 (GHSA-rfgr-cjwv-66j6). `pnpm audit --audit-level=moderate` reports no known vulnerabilities. `minimumReleaseAge` stays 5760 minutes.
+- `startServiceWorker` treats boolean `true` and the string `"true"` as a production build. Rsbuild still emits the boolean. The test runner stores the flag as a string.
+- Security review in `docs/SECURITY.md` (section "Test runner and semver advisories"). No new runtime dependency. No package removed from the app bundle.
+- Verification on Node 24: `pnpm run typecheck`, `pnpm run lint`, and `pnpm run depcheck` (0 errors, 31 existing warnings). `pnpm test`: 497 passed. `pnpm run test:clips`: 33 passed. `pnpm run build` succeeded. `pnpm run test:overflow`: 26 passed. `pnpm audit --audit-level=moderate`: no known vulnerabilities.
+- Tools: `rg`, Rstest, `tsc`, ESLint, dependency-cruiser, Playwright, `pnpm audit`. No paid service.
 
 ## Addendum 11 Dec 2026: R6 data-driven content (#64)
 
-Based on main `41d3e5d73d8c9cca0c4145041ca2960b0b047a77` (R5, merged as #106). Not merged from this note.
+Based on main `41d3e5d73d8c9cca0c4145041ca2960b0b047a77` (R5, merged as #106). Merged forward onto main `f8ecf4b8f211aea600a4122d0d29ee8c30a0fcec` (Rstest, #115). Not merged from this note.
 
 - `createQueries` in `src/content/queries.ts` is the read API. `useCatalog()` returns it. Words and word sounds are on `catalogSchema`, with reference checks (duplicate ids, situation and concept links, every word sentence, every word pronunciation). `tools/gen-content-index.ts` writes `content/index.generated.ts`. It runs in `predev`, `prebuild`, and `pretest`. CI runs `pnpm run check:index` so a stale index fails. `pnpm run check:content` prints counts and schema, RichText, source, and audio-name failures.
 - Situations are one file each under `content/situations/`. Words are `content/words/hand.ts` and `content/words/visa.ts`. Fillers stay in `content/words/fillers.ts`. A new phrase or word file is imported by the generator without a hand-written index entry. `content-index.test.ts` proves that with `tools/fixtures/content-index/`. Known phrase and word files keep today's order; any other file is appended by name.
 - Home, the word exercise, Settings, RepeatFeedback, KaraokeLine, and `srs/day.ts` read through the queries. `src/content/settings-lists.ts` is gone. Address lists stay outside the catalog until R7. `ui-no-content-data` is an error. `pnpm run depcheck` reports 0 errors. `components-are-dumb` stays a warning.
-- IndexedDB stays at schema versions 1–4. Export format stays 4. No new dependency. No package removed.
+- IndexedDB stays at schema versions 1–4. Export format stays 4. No new runtime dependency from this change. The unit tests use `@rstest/core`, the same runner as main.
 - Security review in `docs/SECURITY.md` (section R6). `pnpm audit` reports no known vulnerabilities.
 - Review follow-ups that stay open are not part of this change (#95–#107).
-- Tools: `rg`, Vitest, `tsc`, ESLint, dependency-cruiser, Playwright journeys, `pnpm audit`. Graphify listed the catalog load path; the call sites were read from the pages and `src/content`. No paid service.
+- Tools: `rg`, Rstest, `tsc`, ESLint, dependency-cruiser, Playwright, `pnpm audit`. Graphify listed the catalog load path; the call sites were read from the pages and `src/content`. No paid service.
 
 ## Addendum 10 Dec 2026: R5 practice split (#63)
 

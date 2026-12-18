@@ -1,6 +1,7 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, rs } from '@rstest/core'
 import { de } from '../i18n/dictionary'
 import { publicUrl } from '../public-url'
 import { SPEECH_MODELS, deleteSpeechModel } from './vosk'
@@ -8,12 +9,12 @@ import { SpeechModelStore } from './SpeechModelStore'
 
 afterEach(() => {
   cleanup()
-  vi.unstubAllGlobals()
+  rs.unstubAllGlobals()
 })
 
 describe('stored speech models', () => {
   it('shows each stored model with its size and deletes that one', () => {
-    const onDelete = vi.fn()
+    const onDelete = rs.fn()
     const { rerender } = render(
       <SpeechModelStore
         copy={de}
@@ -36,7 +37,7 @@ describe('stored speech models', () => {
     // happy-dom starts at about:blank, which cannot be the base of a path URL.
     ;(window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM.setURL('http://127.0.0.1:4173/Travel-Talk/')
     const store = new Map<string, Response>()
-    vi.stubGlobal('caches', {
+    rs.stubGlobal('caches', {
       open: async () => ({
         async match(url: string) {
           return store.get(url)

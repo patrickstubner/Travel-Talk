@@ -1,7 +1,8 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import 'fake-indexeddb/auto'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core'
 import { AppProviders } from '../app/providers'
 import { dictionaries } from '../i18n/dictionary'
 import { promptHomeScreen, resetHomeScreenCapture, startHomeScreenCapture } from '../pwa/home-screen-capture'
@@ -23,7 +24,7 @@ function setStandalone(value: boolean | undefined): void {
 }
 
 function stubDisplay(standalone: boolean): void {
-  vi.stubGlobal('matchMedia', (query: string) => ({
+  rs.stubGlobal('matchMedia', (query: string) => ({
     matches: query === '(display-mode: standalone)' && standalone,
     media: query,
     addEventListener: () => undefined,
@@ -35,12 +36,12 @@ function stubDisplay(standalone: boolean): void {
   }))
 }
 
-function installEvent(): Event & { prompt: ReturnType<typeof vi.fn> } {
+function installEvent(): Event & { prompt: ReturnType<typeof rs.fn> } {
   const event = new Event('beforeinstallprompt', { cancelable: true }) as Event & {
-    prompt: ReturnType<typeof vi.fn>
+    prompt: ReturnType<typeof rs.fn>
     userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
   }
-  event.prompt = vi.fn(async () => undefined)
+  event.prompt = rs.fn(async () => undefined)
   event.userChoice = Promise.resolve({ outcome: 'accepted' })
   return event
 }
@@ -56,7 +57,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   resetHomeScreenCapture()
-  vi.unstubAllGlobals()
+  rs.unstubAllGlobals()
 })
 
 describe('add to home screen', () => {
@@ -74,7 +75,7 @@ describe('add to home screen', () => {
   it('keeps the saved event when prompt() throws and discards it after success', async () => {
     startHomeScreenCapture()
     const event = installEvent()
-    event.prompt = vi.fn().mockRejectedValueOnce(new Error('prompt failed')).mockResolvedValueOnce(undefined)
+    event.prompt = rs.fn().mockRejectedValueOnce(new Error('prompt failed')).mockResolvedValueOnce(undefined)
     window.dispatchEvent(event)
     render(<AddToHomeScreen label={dictionaries.en.installHome} iosHint={dictionaries.en.installIos} />)
     const button = await screen.findByRole('button', { name: 'Add to Home Screen' })

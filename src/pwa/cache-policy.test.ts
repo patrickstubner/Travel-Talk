@@ -1,6 +1,6 @@
 import { readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { collectHelpLines } from '../audio/notes'
 import { HELP_CACHE_LIMIT, PRECACHE_BYTE_BUDGET, PRECACHE_ENTRY_BUDGET, precacheMatches } from './cache-policy'
 

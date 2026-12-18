@@ -6,7 +6,7 @@ import { createServer, type IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { rawCatalog } from '../../content'
 import { splitWords } from '../../content/gloss'
 import { alignmentFitsDuration, parseAlignment } from '../audio/align'
@@ -15,8 +15,6 @@ import { VOICES } from '../audio/voices'
 import { allSpeechLines, voiceFile } from '../content/resolve'
 import { requireCatalog } from '../content/load'
 import { wordAudioFile } from '../content/queries'
-
-const WORDS = requireCatalog().words
 import { analyzeModel, analyzeUser } from './analyze'
 import { clipProblem, lengthProblem } from './clip-plausible'
 import { contourFromSamples, frameEnergy } from './contour'
@@ -34,6 +32,8 @@ import {
   type RepeatScore,
 } from './feedback'
 import { bandDistance, bandShape } from './spectrum'
+
+const WORDS = requireCatalog().words
 
 /**
  * The shipped clips still decode, and the melody score still runs on each

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { bandDistance, bandShape, trimSilence } from './spectrum'
 
 function tone(hz: number, seconds = 0.5): Float32Array {

@@ -1,8 +1,36 @@
 # Sicherheitsprüfung Travel Talk 0.4.0
 
+## Test runner and semver advisories (18 Dec 2026)
+
+Reviewed on main `f8ecf4b8f211aea600a4122d0d29ee8c30a0fcec`, base `main` `efa55d17477378c93030d1cdc2b83f4fe2e5147d`. No new server, account, upload, or network target. The app bundle is still Rsbuild. Unit tests now run with `@rstest/core` 0.12.6 instead of Vitest. `vite` is not in `pnpm-lock.yaml`.
+
+| Area | What was checked | Result | Severity |
+|---|---|---|---|
+| Input validation | No new production parser. `startServiceWorker` still registers only when the production flag is on and `navigator.serviceWorker` exists. Rsbuild sets that flag to a boolean. The test runner stores env values as strings, so the check accepts boolean `true` and the string `"true"`. `"false"`, `false`, and a missing flag do not register. | Fail closed. | No finding. |
+| Injection | No `innerHTML`, `dangerouslySetInnerHTML`, `eval`, or `new Function`. Test mocks stay in test files. | No new injection path. | No finding. |
+| Secrets | No keys, tokens, or `.env`. | Nothing added to the repo. | No finding. |
+| Permissions | The microphone still starts only after a tap. Playwright still uses the existing fake-microphone flags. | No new permission. | No finding. |
+| Dependencies | `vitest` 5.1.2 removed. `@rstest/core` 0.12.6 added (dev only, published 2026-11-03). `happy-dom` stays 21.0.4 (published 2026-10-20). Its peer range on `@rstest/core` is optional `^20.8.3`. Rstest 0.12.6 prebundles happy-dom majors 20 and 21, and the unit suite passed on 21.0.4, so the package was not downgraded. `pnpm.peerDependencyRules.allowedVersions` records happy-dom 21 so install does not warn. semver overrides pin 6.3.2 and 7.8.6 (both published 2026-11-02). `minimumReleaseAge` stays 5760 minutes. No `minimumReleaseAgeExclude`. `pnpm install` accepted every added and updated version under that age rule. | See the table. | Fixed. No finding left above low. |
+| Error messages | A failed service-worker registration still logs the rejection and does not throw. The new production check does not add a message. | No new detail in the UI. | No finding. |
+| Attack surface | No new endpoint, redirect, CDN, header, or hash route. CSP is unchanged. The service worker is unchanged. `src/test-setup.ts` is loaded only by the test runner. | Same origin only. | No finding. |
+
+Advisories on the lockfile from `main` before this change (audit database of 18 Dec 2026):
+
+| Package | Severity | Advisory | Where | Fix |
+|---|---|---|---|---|
+| vite | critical | GHSA-p4f5-76q4-ffq7 | `vitest` → `vite` (dev) | Removed with Vitest. `vite` is absent from `pnpm-lock.yaml`. |
+| semver | moderate | GHSA-rfgr-cjwv-66j6 | `typescript-eslint` → `@typescript-eslint/typescript-estree` (7.8.5) | pnpm override to 7.8.6. |
+| semver | moderate | GHSA-rfgr-cjwv-66j6 | `eslint-plugin-react-hooks` → `@babel/core` (6.3.1) | pnpm override to 6.3.2. |
+
+`pnpm audit` and `pnpm audit --audit-level=moderate` after the lockfile update: no known vulnerabilities.
+
+The existing `terser@>=5.0.0 <5.51.3` override stays. `terser` 5.51.3 is still present through `@rollup/plugin-terser`, not through Vite. The audit reports nothing for it.
+
+Findings after this change: no critical, high, or moderate findings. Residual lows from 1.0.0 and 1.0.1 are unchanged (first-visit worker CSP, unmaintained `vosk-browser`).
+
 ## R6 data-driven content, issue #64 (11 Dec 2026)
 
-Reviewed on this branch, base `main` `41d3e5d73d8c9cca0c4145041ca2960b0b047a77`. No new server, account, upload, or network target. No new runtime or dev dependency. Nothing added to or removed from `package.json`. IndexedDB stays on schema versions 1–4. Export format stays 4.
+Reviewed on this branch, base `main` `41d3e5d73d8c9cca0c4145041ca2960b0b047a77`, then merged forward onto main `f8ecf4b8f211aea600a4122d0d29ee8c30a0fcec`. No new server, account, upload, or network target. No new runtime dependency. IndexedDB stays on schema versions 1–4. Export format stays 4.
 
 | Area | What was checked | Result | Severity |
 |---|---|---|---|
@@ -11,7 +39,7 @@ Reviewed on this branch, base `main` `41d3e5d73d8c9cca0c4145041ca2960b0b047a77`.
 | Secrets | No keys, tokens, or `.env`. The example fixture uses invented lines only. | Nothing added to the repo. | No finding. |
 | Personal data | Names, notes, and cards are not logged. `check:content` prints schema paths and file names, not profile data. | No new log of personal data. | No finding. |
 | Permissions | The microphone still starts only from the record button. This change does not touch recording. | No new permission. | No finding. |
-| Dependencies | No package added or removed. The lockfile is unchanged. `pnpm audit` and `pnpm audit --audit-level=moderate` on 11 Dec 2026: no known vulnerabilities. `minimumReleaseAge` stays 5760 minutes. No `minimumReleaseAgeExclude`. GitHub Actions pins are unchanged. The new CI steps are `check:index` and `check:content` in the existing lint job. | No advisory. | No finding. |
+| Dependencies | No runtime package added or removed by R6. The lockfile is the one from main `f8ecf4b` (Rstest, no `vite`, no `vitest`). `minimumReleaseAge` stays 5760 minutes. No `minimumReleaseAgeExclude`. The lint job keeps `actions/setup-node` v7.2.0 from main and adds `check:index` and `check:content`. | No advisory. | No finding. |
 | Error messages | A failed catalog load still shows the existing empty state. `requireCatalog` (tests and tools only) appends the schema path and message after `CATALOG_INVALID`. Those strings are content ids and field names, not profile data. | No new detail in the UI. | No finding. |
 | Attack surface | No new endpoint, redirect, CDN, header, or hash route. CSP is unchanged. The service worker is unchanged. Content is still the files shipped with the app. The generator is a dev and CI tool. It does not run in the browser. | Same origin only. | No finding. |
 

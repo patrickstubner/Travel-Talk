@@ -1,25 +1,27 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, rs } from '@rstest/core'
 import { loadAlignment } from '../audio/align'
 import { playClip, stopClip } from '../audio/player'
 import { requireCatalog } from '../content/load'
 import { renderWithApp } from '../test/render-with-app'
 import { usePhrasePlayback } from './use-phrase-playback'
+import * as alignActual from '../audio/align' with { rstest: 'importActual' }
 
-vi.mock('../audio/player', () => ({
-  playClip: vi.fn(async () => 'file' as const),
-  stopClip: vi.fn(),
-  decodeContourFile: vi.fn(async () => null),
-  loadManifest: vi.fn(async () => new Set<string>()),
-  clearManifestCache: vi.fn(),
+rs.mock('../audio/player', () => ({
+  playClip: rs.fn(async () => 'file' as const),
+  stopClip: rs.fn(),
+  decodeContourFile: rs.fn(async () => null),
+  loadManifest: rs.fn(async () => new Set<string>()),
+  clearManifestCache: rs.fn(),
 }))
 
-vi.mock('../audio/align', async () => {
-  const actual = await vi.importActual<typeof import('../audio/align')>('../audio/align')
-  return { ...actual, loadAlignment: vi.fn(async () => [{ start: 0.1, end: 0.4 }]) }
-})
+rs.mock('../audio/align', () => ({
+  ...alignActual,
+  loadAlignment: rs.fn(async () => [{ start: 0.1, end: 0.4 }]),
+}))
 
 const concept = requireCatalog().concepts.find((item) => item.id === 'emergency.help')
 
@@ -50,11 +52,11 @@ function Harness() {
 
 afterEach(() => {
   cleanup()
-  vi.mocked(playClip).mockReset()
-  vi.mocked(playClip).mockResolvedValue('file')
-  vi.mocked(stopClip).mockClear()
-  vi.mocked(loadAlignment).mockReset()
-  vi.mocked(loadAlignment).mockResolvedValue([{ start: 0.1, end: 0.4 }])
+  rs.mocked(playClip).mockReset()
+  rs.mocked(playClip).mockResolvedValue('file')
+  rs.mocked(stopClip).mockClear()
+  rs.mocked(loadAlignment).mockReset()
+  rs.mocked(loadAlignment).mockResolvedValue([{ start: 0.1, end: 0.4 }])
 })
 
 describe('usePhrasePlayback', () => {
@@ -64,7 +66,7 @@ describe('usePhrasePlayback', () => {
     expect(Number(screen.getByTestId('words').textContent)).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: 'play' }))
     await waitFor(() => expect(playClip).toHaveBeenCalled())
-    expect(String(vi.mocked(playClip).mock.calls[0]?.[0])).toMatch(/\.r70\.m4a$/)
+    expect(String(rs.mocked(playClip).mock.calls[0]?.[0])).toMatch(/\.r70\.m4a$/)
     expect(screen.getByTestId('status').textContent).toBe('playing')
     fireEvent.click(screen.getByRole('button', { name: 'stop' }))
     expect(stopClip).toHaveBeenCalled()
@@ -72,8 +74,8 @@ describe('usePhrasePlayback', () => {
   })
 
   it('drops timings that run past the clip', async () => {
-    vi.mocked(loadAlignment).mockResolvedValue([{ start: 0, end: 9 }])
-    vi.mocked(playClip).mockImplementation(async (_file, _speech, _lang, _rate, _onEnd, _onTime, onDuration) => {
+    rs.mocked(loadAlignment).mockResolvedValue([{ start: 0, end: 9 }])
+    rs.mocked(playClip).mockImplementation(async (_file, _speech, _lang, _rate, _onEnd, _onTime, onDuration) => {
       onDuration?.(1)
       return 'file'
     })

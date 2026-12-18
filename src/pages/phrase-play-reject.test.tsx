@@ -1,9 +1,10 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core'
 import { clearManifestCache } from '../audio/player'
 import { AppProviders } from '../app/providers'
 import { seedActiveSettings } from '../test/seed-learner'
@@ -17,14 +18,14 @@ beforeEach(async () => {
 
 afterEach(() => {
   cleanup()
-  vi.unstubAllGlobals()
+  rs.unstubAllGlobals()
   clearManifestCache()
 })
 
 describe('phrase playback refusal', () => {
   it('returns Anhören when a cached play() is refused', async () => {
     const created: string[] = []
-    vi.stubGlobal(
+    rs.stubGlobal(
       'Audio',
       class {
         playbackRate = 1
@@ -37,13 +38,13 @@ describe('phrase playback refusal', () => {
         }
       },
     )
-    vi.stubGlobal('caches', {
+    rs.stubGlobal('caches', {
       keys: async () => ['travel-talk-audio'],
       open: async () => ({ match: async () => new Response('audio') }),
     })
-    vi.stubGlobal(
+    rs.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => {
+      rs.fn(async (url: string) => {
         if (String(url).includes('manifest.json')) {
           return {
             ok: true,

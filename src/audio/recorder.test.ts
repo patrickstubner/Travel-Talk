@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, rs } from '@rstest/core'
 import * as player from './player'
 import { releaseCapture, startMicrophone } from './recorder'
 
@@ -6,7 +6,7 @@ class FakeRecorder {
   static last: FakeRecorder | null = null
   state = 'inactive'
   mimeType = 'audio/webm'
-  stream = { getTracks: () => [{ stop: vi.fn() }] }
+  stream = { getTracks: () => [{ stop: rs.fn() }] }
   private listeners = new Map<string, Array<() => void>>()
   constructor() {
     FakeRecorder.last = this
@@ -19,20 +19,20 @@ class FakeRecorder {
   start(): void {
     this.state = 'recording'
   }
-  stop = vi.fn(() => {
+  stop = rs.fn(() => {
     if (this.state === 'inactive') return
     this.state = 'inactive'
     for (const listener of this.listeners.get('stop') ?? []) listener()
   })
 }
 
-function installMicrophone(close: ReturnType<typeof vi.fn>): void {
+function installMicrophone(close: ReturnType<typeof rs.fn>): void {
   FakeRecorder.last = null
-  vi.stubGlobal('MediaRecorder', FakeRecorder)
-  vi.stubGlobal(
+  rs.stubGlobal('MediaRecorder', FakeRecorder)
+  rs.stubGlobal(
     'AudioContext',
     class {
-      decodeAudioData = vi.fn(async () => ({
+      decodeAudioData = rs.fn(async () => ({
         numberOfChannels: 1,
         length: 16,
         sampleRate: 16000,
@@ -41,9 +41,9 @@ function installMicrophone(close: ReturnType<typeof vi.fn>): void {
       close = close
     },
   )
-  vi.stubGlobal('navigator', {
+  rs.stubGlobal('navigator', {
     mediaDevices: {
-      getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: vi.fn() }] })),
+      getUserMedia: rs.fn(async () => ({ getTracks: () => [{ stop: rs.fn() }] })),
     },
   })
   const urlApi = URL as unknown as { createObjectURL?: (blob: Blob) => string; revokeObjectURL?: (value: string) => void }
@@ -52,19 +52,19 @@ function installMicrophone(close: ReturnType<typeof vi.fn>): void {
 }
 
 afterEach(() => {
-  vi.useRealTimers()
-  vi.unstubAllGlobals()
+  rs.useRealTimers()
+  rs.unstubAllGlobals()
 })
 
 describe('releaseCapture', () => {
   it('stops the recorder, stops every track and revokes the blob url', () => {
-    const track = { stop: vi.fn() }
+    const track = { stop: rs.fn() }
     const recorder = {
       state: 'recording',
-      stop: vi.fn(),
+      stop: rs.fn(),
       stream: { getTracks: () => [track] },
     }
-    const revoke = vi.fn()
+    const revoke = rs.fn()
     releaseCapture(recorder, 'blob:local', revoke)
     expect(recorder.stop).toHaveBeenCalledOnce()
     expect(track.stop).toHaveBeenCalledOnce()
@@ -72,32 +72,32 @@ describe('releaseCapture', () => {
   })
 
   it('stops leftover tracks when the recorder is already inactive', () => {
-    const track = { stop: vi.fn() }
+    const track = { stop: rs.fn() }
     const recorder = {
       state: 'inactive',
-      stop: vi.fn(),
+      stop: rs.fn(),
       stream: { getTracks: () => [track] },
     }
-    releaseCapture(recorder, null, vi.fn())
+    releaseCapture(recorder, null, rs.fn())
     expect(recorder.stop).not.toHaveBeenCalled()
     expect(track.stop).toHaveBeenCalledOnce()
   })
 
   it('stops the take on its own after about 15 seconds', async () => {
-    vi.useFakeTimers()
-    const close = vi.fn(async () => undefined)
+    rs.useFakeTimers()
+    const close = rs.fn(async () => undefined)
     installMicrophone(close)
     const session = await startMicrophone(() => undefined)
     expect(session).not.toBeNull()
-    await vi.advanceTimersByTimeAsync(14_999)
+    await rs.advanceTimersByTimeAsync(14_999)
     expect(FakeRecorder.last?.stop).not.toHaveBeenCalled()
-    await vi.advanceTimersByTimeAsync(1)
+    await rs.advanceTimersByTimeAsync(1)
     expect(FakeRecorder.last?.stop).toHaveBeenCalledOnce()
   })
 
   it('stops playback after the stream is open and before the recorder starts', async () => {
     const order: string[] = []
-    const stop = vi.spyOn(player, 'stopClip').mockImplementation(() => {
+    const stop = rs.spyOn(player, 'stopClip').mockImplementation(() => {
       order.push('stop')
     })
     const start = FakeRecorder.prototype.start
@@ -105,7 +105,7 @@ describe('releaseCapture', () => {
       order.push('start')
       start.call(this)
     }
-    const close = vi.fn(async () => undefined)
+    const close = rs.fn(async () => undefined)
     installMicrophone(close)
     try {
       const session = await startMicrophone(() => undefined)
@@ -118,22 +118,22 @@ describe('releaseCapture', () => {
   })
 
   it('asks for echo cancellation, and leaves noise suppression and automatic gain off', async () => {
-    const close = vi.fn(async () => undefined)
+    const close = rs.fn(async () => undefined)
     installMicrophone(close)
     const session = await startMicrophone(() => undefined)
     expect(session).not.toBeNull()
-    const getUserMedia = navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>
+    const getUserMedia = navigator.mediaDevices.getUserMedia as ReturnType<typeof rs.fn>
     expect(getUserMedia).toHaveBeenCalledWith({
       audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
     })
   })
 
   it('closes the audio context after the recording is decoded', async () => {
-    const close = vi.fn(async () => undefined)
+    const close = rs.fn(async () => undefined)
     installMicrophone(close)
     const session = await startMicrophone(() => undefined)
     expect(session).not.toBeNull()
     session?.recorder.stop()
-    await vi.waitFor(() => expect(close).toHaveBeenCalled())
+    await rs.waitFor(() => expect(close).toHaveBeenCalled())
   })
 })

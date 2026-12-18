@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, rs } from '@rstest/core'
 import { clearManifestCache } from './player'
 import {
   ALIGN_MAX_BYTES,
@@ -13,7 +13,7 @@ import {
 } from './align'
 
 afterEach(() => {
-  vi.unstubAllGlobals()
+  rs.unstubAllGlobals()
   clearManifestCache()
   clearAlignmentCache()
 })
@@ -42,9 +42,9 @@ describe('alignment files', () => {
 
   it('uses a cached timing file when the network is down', async () => {
     const body = JSON.stringify({ words: [{ start: 0.1, end: 0.5 }] })
-    vi.stubGlobal(
+    rs.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => {
+      rs.fn(async (url: string) => {
         if (String(url).includes('manifest.json')) {
           return {
             ok: true,
@@ -57,7 +57,7 @@ describe('alignment files', () => {
         throw new TypeError('offline')
       }),
     )
-    vi.stubGlobal('caches', {
+    rs.stubGlobal('caches', {
       async keys() {
         return ['travel-talk-audio']
       },
@@ -73,15 +73,15 @@ describe('alignment files', () => {
     })
     await expect(loadAlignment('vi/vivos-22/emergency.help__any__base.m4a', 'Giúp')).resolves.toEqual([{ start: 0.1, end: 0.5 }])
     await expect(loadAlignment('vi/vivos-22/emergency.look__any__base.m4a', 'Nhìn')).resolves.toBeNull()
-    expect(vi.mocked(fetch).mock.calls.every(([url]) => String(url).includes('manifest.json'))).toBe(true)
+    expect(rs.mocked(fetch).mock.calls.every(([url]) => String(url).includes('manifest.json'))).toBe(true)
   })
 
   it('refuses a timing file that is not listed, too large, or longer than the clip', async () => {
     const ok = JSON.stringify({ words: [{ start: 0.1, end: 0.4 }] })
     const bulky = `${ok.slice(0, -1)}${' '.repeat(ALIGN_MAX_BYTES)}}`
-    vi.stubGlobal(
+    rs.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => {
+      rs.fn(async (url: string) => {
         const name = String(url)
         if (name.includes('manifest.json')) {
           return {
@@ -96,7 +96,7 @@ describe('alignment files', () => {
         return new Response(ok)
       }),
     )
-    vi.stubGlobal('caches', {
+    rs.stubGlobal('caches', {
       async keys() {
         return []
       },
@@ -115,16 +115,16 @@ describe('alignment files', () => {
   it('fetches again after a timing file was missing', async () => {
     let status = 404
     let body = 'missing'
-    vi.stubGlobal(
+    rs.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => {
+      rs.fn(async (url: string) => {
         if (String(url).includes('manifest.json')) {
           return { ok: true, json: async () => ['vi/vivos-22/emergency.help__any__base.align.json'] }
         }
         return new Response(body, { status })
       }),
     )
-    vi.stubGlobal('caches', {
+    rs.stubGlobal('caches', {
       async keys() {
         return []
       },

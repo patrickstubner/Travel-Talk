@@ -1,6 +1,7 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import { renderHook, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, rs } from '@rstest/core'
 import { analyzeModel, analyzeUser } from '../pitch/analyze'
 import { useRepeatScore, type PitchAnalyzer } from './use-repeat-score'
 
@@ -24,8 +25,8 @@ const words = [
 
 /** Synchronous analyzer, as the plan asks: no worker, no timers. */
 const syncAnalyzer: PitchAnalyzer = {
-  model: vi.fn(analyzeModel),
-  user: vi.fn(analyzeUser),
+  model: rs.fn(analyzeModel),
+  user: rs.fn(analyzeUser),
 }
 
 describe('useRepeatScore', () => {
@@ -54,7 +55,7 @@ describe('useRepeatScore', () => {
   })
 
   it('adds the words bar from the injected recogniser', async () => {
-    const recognizer = vi.fn(async () => ({ text: 'Qua xin nha!', confidence: 0.9 }))
+    const recognizer = rs.fn(async () => ({ text: 'Qua xin nha!', confidence: 0.9 }))
     const { result } = renderHook(() => useRepeatScore({ ...base, recognizer }))
     await waitFor(() => expect(result.current.speech).toBe('ready'))
     await waitFor(() => expect(result.current.score).not.toBeNull())
@@ -66,7 +67,7 @@ describe('useRepeatScore', () => {
   })
 
   it('treats a throwing recogniser as failed', async () => {
-    const recognizer = vi.fn(async () => {
+    const recognizer = rs.fn(async () => {
       throw new Error('boom')
     })
     const { result } = renderHook(() => useRepeatScore({ ...base, recognizer }))

@@ -1,10 +1,11 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
 import type { ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core'
 import { AppProviders } from '../app/providers'
 import { seedActiveSettings } from '../test/seed-learner'
 import { splitWords } from '../../content/gloss'
@@ -13,20 +14,21 @@ import { decodeContourFile, stopClip } from '../audio/player'
 import { startMicrophone, type CaptureSession } from '../audio/recorder'
 import * as slice from '../audio/slice'
 import { PhrasePage } from './Phrase'
+import * as alignActual from '../audio/align' with { rstest: 'importActual' }
 
-vi.mock('../audio/player', () => ({
-  playClip: vi.fn(async () => 'file'),
-  stopClip: vi.fn(),
-  decodeContourFile: vi.fn(async () => null),
+rs.mock('../audio/player', () => ({
+  playClip: rs.fn(async () => 'file'),
+  stopClip: rs.fn(),
+  decodeContourFile: rs.fn(async () => null),
 }))
 
-vi.mock('../audio/align', async () => {
-  const actual = await vi.importActual<typeof import('../audio/align')>('../audio/align')
-  return { ...actual, loadAlignment: vi.fn(async () => null) }
-})
+rs.mock('../audio/align', () => ({
+  ...alignActual,
+  loadAlignment: rs.fn(async () => null),
+}))
 
-vi.mock('../audio/recorder', () => ({
-  startMicrophone: vi.fn(),
+rs.mock('../audio/recorder', () => ({
+  startMicrophone: rs.fn(),
 }))
 
 function sine(): Float32Array {
@@ -41,28 +43,28 @@ function sine(): Float32Array {
 
 beforeEach(() => {
   freshIndexedDb()
-  vi.mocked(startMicrophone).mockReset()
-  vi.mocked(decodeContourFile).mockReset()
-  vi.mocked(decodeContourFile).mockResolvedValue(null)
-  vi.mocked(loadAlignment).mockReset()
-  vi.mocked(loadAlignment).mockResolvedValue(null)
+  rs.mocked(startMicrophone).mockReset()
+  rs.mocked(decodeContourFile).mockReset()
+  rs.mocked(decodeContourFile).mockResolvedValue(null)
+  rs.mocked(loadAlignment).mockReset()
+  rs.mocked(loadAlignment).mockResolvedValue(null)
 })
 
 afterEach(() => {
   cleanup()
-  vi.unstubAllGlobals()
+  rs.unstubAllGlobals()
 })
 
 async function record(lang: 'en' | 'pt-BR' | 'de'): Promise<void> {
   const samples = sine()
-  vi.mocked(startMicrophone).mockImplementation(async (onStop) => {
+  rs.mocked(startMicrophone).mockImplementation(async (onStop) => {
     const session = {
       recorder: {
         stop: () => onStop({ url: 'blob:phrase-take', samples, sampleRate: 16000 }),
         state: 'recording',
         stream: { getTracks: () => [] },
       },
-      release: vi.fn(),
+      release: rs.fn(),
     }
     return session as unknown as CaptureSession
   })
@@ -100,20 +102,20 @@ function glide(seconds: number): Float32Array {
 describe('phrase repeat feedback', () => {
   it('keeps colours and both bars across three takes of Nochmal', async () => {
     const samples = glide(1.2)
-    vi.mocked(decodeContourFile).mockResolvedValue({ samples, sampleRate: 16000 })
-    vi.mocked(loadAlignment).mockImplementation(async (_file, speech) => {
+    rs.mocked(decodeContourFile).mockResolvedValue({ samples, sampleRate: 16000 })
+    rs.mocked(loadAlignment).mockImplementation(async (_file, speech) => {
       const count = Math.max(1, splitWords(speech).length)
       const width = 1.05 / count
       return Array.from({ length: count }, (_, index) => ({ start: 0.05 + index * width, end: 0.05 + (index + 1) * width - 0.02 }))
     })
-    vi.mocked(startMicrophone).mockImplementation(async (onStop) => {
+    rs.mocked(startMicrophone).mockImplementation(async (onStop) => {
       const session = {
         recorder: {
           stop: () => onStop({ url: 'blob:phrase-again', samples, sampleRate: 16000 }),
           state: 'recording',
           stream: { getTracks: () => [] },
         },
-        release: vi.fn(),
+        release: rs.fn(),
       }
       return session as unknown as CaptureSession
     })
@@ -156,14 +158,14 @@ describe('phrase repeat feedback', () => {
   it('passes the selected Vietnamese voice to the result', async () => {
     async function take(voice: string): Promise<void> {
       const samples = sine()
-      vi.mocked(startMicrophone).mockImplementation(async (onStop) => {
+      rs.mocked(startMicrophone).mockImplementation(async (onStop) => {
         const session = {
           recorder: {
             stop: () => onStop({ url: 'blob:phrase-take', samples, sampleRate: 16000 }),
             state: 'recording',
             stream: { getTracks: () => [] },
           },
-          release: vi.fn(),
+          release: rs.fn(),
         }
         return session as unknown as CaptureSession
       })
@@ -199,14 +201,14 @@ describe('phrase repeat feedback', () => {
       )
     }
     const samples = sine()
-    vi.mocked(startMicrophone).mockImplementation(async (onStop) => {
+    rs.mocked(startMicrophone).mockImplementation(async (onStop) => {
       const session = {
         recorder: {
           stop: () => onStop({ url: 'blob:phrase-take', samples, sampleRate: 16000 }),
           state: 'recording',
           stream: { getTracks: () => [] },
         },
-        release: vi.fn(),
+        release: rs.fn(),
       }
       return session as unknown as CaptureSession
     })
@@ -238,7 +240,7 @@ describe('phrase repeat feedback', () => {
   })
 
   it('shows a note when the microphone is refused and leaves the sentence up', async () => {
-    vi.mocked(startMicrophone).mockResolvedValue(null)
+    rs.mocked(startMicrophone).mockResolvedValue(null)
     freshIndexedDb()
     await seedActiveSettings({ appLang: 'de', targetLang: 'en', speed: 'auto' })
     render(
@@ -257,14 +259,14 @@ describe('phrase repeat feedback', () => {
 
   it('stops the model and disables listen and my recording while the microphone is open', async () => {
     const samples = sine()
-    vi.mocked(startMicrophone).mockImplementation(async (onStop) => {
+    rs.mocked(startMicrophone).mockImplementation(async (onStop) => {
       const session = {
         recorder: {
           stop: () => onStop({ url: 'blob:phrase-take', samples, sampleRate: 16000 }),
           state: 'recording',
           stream: { getTracks: () => [] },
         },
-        release: vi.fn(),
+        release: rs.fn(),
       }
       return session as unknown as CaptureSession
     })
@@ -280,13 +282,13 @@ describe('phrase repeat feedback', () => {
       </AppProviders>,
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Aufnehmen' }))
-    expect(vi.mocked(stopClip)).toHaveBeenCalled()
+    expect(rs.mocked(stopClip)).toHaveBeenCalled()
     await waitFor(() => expect((screen.getByRole('button', { name: 'Anhören' }) as HTMLButtonElement).disabled).toBe(true))
     fireEvent.click(await screen.findByRole('button', { name: 'Stopp' }))
     expect((await screen.findByRole('button', { name: 'Meine Aufnahme' }) as HTMLButtonElement).disabled).toBe(false)
-    vi.mocked(stopClip).mockClear()
+    rs.mocked(stopClip).mockClear()
     fireEvent.click(screen.getByRole('button', { name: 'Nochmal' }))
-    expect(vi.mocked(stopClip)).toHaveBeenCalled()
+    expect(rs.mocked(stopClip)).toHaveBeenCalled()
     await waitFor(() => {
       expect((screen.getByRole('button', { name: 'Anhören' }) as HTMLButtonElement).disabled).toBe(true)
       expect((screen.getByRole('button', { name: 'Meine Aufnahme' }) as HTMLButtonElement).disabled).toBe(true)
@@ -295,14 +297,14 @@ describe('phrase repeat feedback', () => {
 
   it('hides the feedback and stops a playing word when recording starts again', async () => {
     const samples = sine()
-    vi.mocked(startMicrophone).mockImplementation(async (onStop) => {
+    rs.mocked(startMicrophone).mockImplementation(async (onStop) => {
       const session = {
         recorder: {
           stop: () => onStop({ url: 'blob:phrase-take', samples, sampleRate: 16000 }),
           state: 'recording',
           stream: { getTracks: () => [] },
         },
-        release: vi.fn(),
+        release: rs.fn(),
       }
       return session as unknown as CaptureSession
     })
@@ -320,9 +322,9 @@ describe('phrase repeat feedback', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Aufnehmen' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Stopp' }))
     expect(await screen.findByTestId('repeat-feedback')).toBeTruthy()
-    const stopWords = vi.spyOn(slice, 'stopSlices').mockImplementation(() => undefined)
+    const stopWords = rs.spyOn(slice, 'stopSlices').mockImplementation(() => undefined)
     let releaseMic: (session: CaptureSession) => void = () => undefined
-    vi.mocked(startMicrophone).mockImplementation(
+    rs.mocked(startMicrophone).mockImplementation(
       () =>
         new Promise((resolve) => {
           releaseMic = resolve
@@ -332,8 +334,8 @@ describe('phrase repeat feedback', () => {
     expect(stopWords).toHaveBeenCalled()
     await waitFor(() => expect(screen.queryByTestId('repeat-feedback')).toBeNull())
     releaseMic({
-      recorder: { stop: vi.fn(), state: 'recording', stream: { getTracks: () => [] } },
-      release: vi.fn(),
+      recorder: { stop: rs.fn(), state: 'recording', stream: { getTracks: () => [] } },
+      release: rs.fn(),
     } as unknown as CaptureSession)
     expect(await screen.findByRole('button', { name: 'Stopp' })).toBeTruthy()
     expect(screen.queryByTestId('repeat-feedback')).toBeNull()
@@ -342,7 +344,7 @@ describe('phrase repeat feedback', () => {
 
   it('disables listen while the microphone is still starting', async () => {
     let releaseMic: (session: CaptureSession | null) => void = () => undefined
-    vi.mocked(startMicrophone).mockImplementation(
+    rs.mocked(startMicrophone).mockImplementation(
       () =>
         new Promise((resolve) => {
           releaseMic = resolve
@@ -364,8 +366,8 @@ describe('phrase repeat feedback', () => {
     await waitFor(() => expect((screen.getByRole('button', { name: 'Anhören' }) as HTMLButtonElement).disabled).toBe(true))
     expect(screen.queryByRole('button', { name: 'Stopp' })).toBeNull()
     releaseMic({
-      recorder: { stop: vi.fn(), state: 'recording', stream: { getTracks: () => [] } },
-      release: vi.fn(),
+      recorder: { stop: rs.fn(), state: 'recording', stream: { getTracks: () => [] } },
+      release: rs.fn(),
     } as unknown as CaptureSession)
     expect(await screen.findByRole('button', { name: 'Stopp' })).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Anhören' }) as HTMLButtonElement).disabled).toBe(true)
@@ -373,27 +375,27 @@ describe('phrase repeat feedback', () => {
 
   it('pauses and resets my recording when a new take starts', async () => {
     const samples = sine()
-    vi.mocked(startMicrophone).mockImplementation(async (onStop) => {
+    rs.mocked(startMicrophone).mockImplementation(async (onStop) => {
       const session = {
         recorder: {
           stop: () => onStop({ url: 'blob:phrase-take', samples, sampleRate: 16000 }),
           state: 'recording',
           stream: { getTracks: () => [] },
         },
-        release: vi.fn(),
+        release: rs.fn(),
       }
       return session as unknown as CaptureSession
     })
-    const played: Array<{ src: string; currentTime: number; pause: ReturnType<typeof vi.fn>; play: ReturnType<typeof vi.fn> }> = []
+    const played: Array<{ src: string; currentTime: number; pause: ReturnType<typeof rs.fn>; play: ReturnType<typeof rs.fn> }> = []
     class MineAudio {
       currentTime = 0
-      pause = vi.fn()
-      play = vi.fn(async () => undefined)
+      pause = rs.fn()
+      play = rs.fn(async () => undefined)
       constructor(public src: string) {
         played.push(this)
       }
     }
-    vi.stubGlobal('Audio', MineAudio)
+    rs.stubGlobal('Audio', MineAudio)
     freshIndexedDb()
     await seedActiveSettings({ appLang: 'de', targetLang: 'en', speed: 'auto' })
     render(
@@ -414,7 +416,7 @@ describe('phrase repeat feedback', () => {
     if (!mine) throw new Error('missing playback')
     mine.currentTime = 1.4
     let releaseMic: (session: CaptureSession) => void = () => undefined
-    vi.mocked(startMicrophone).mockImplementation(
+    rs.mocked(startMicrophone).mockImplementation(
       () =>
         new Promise((resolve) => {
           releaseMic = resolve
@@ -425,8 +427,8 @@ describe('phrase repeat feedback', () => {
     expect(mine.currentTime).toBe(0)
     expect(played).toHaveLength(1)
     releaseMic({
-      recorder: { stop: vi.fn(), state: 'recording', stream: { getTracks: () => [] } },
-      release: vi.fn(),
+      recorder: { stop: rs.fn(), state: 'recording', stream: { getTracks: () => [] } },
+      release: rs.fn(),
     } as unknown as CaptureSession)
     expect(await screen.findByRole('button', { name: 'Stopp' })).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Meine Aufnahme' }) as HTMLButtonElement).disabled).toBe(true)

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import type { Lang } from '../../content/phrase'
 import { SPEECH_MODELS } from './vosk'
 

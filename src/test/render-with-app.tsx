@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { fireEvent, render, type RenderResult } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { RouterProvider, createMemoryRouter, type RouteObject } from 'react-router-dom'
-import { vi } from 'vitest'
+import { rs } from '@rstest/core'
 import { router as hashRouter } from '../app/router'
 import { AppProviders } from '../app/providers'
 import type { Catalog } from '../domain/schema'
@@ -33,7 +33,7 @@ export type RenderWithAppOptions = {
   audio?: AudioFake
   /** Accepted for the plan. The repeat hook does not take an analyzer yet (R3). */
   analyzer?: unknown
-  /** Fixes `Date` for SRS. Restored by the test with `vi.useRealTimers()`. */
+  /** Fixes `Date` for SRS. Restored by the test with `rs.useRealTimers()`. */
   now?: Date
   /** Default true. Pass false to render again against the database the previous call left. */
   fresh?: boolean
@@ -111,7 +111,7 @@ export async function renderWithApp(
   opts: RenderWithAppOptions = {},
 ): Promise<RenderResult & { repository: ProgressRepository; audio: AudioFake; user: TestUser }> {
   if (opts.analyzer) throw new Error('analyzer injection waits for the repeat hook to take one (R3).')
-  if (opts.now) vi.useFakeTimers({ now: opts.now, toFake: ['Date'] })
+  if (opts.now) rs.useFakeTimers({ now: opts.now, toFake: ['Date'] })
 
   let repository: ProgressRepository
   if (opts.repository) {

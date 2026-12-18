@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { rawCatalog } from '../../content'
 import { GLOSS, GLOSS_CHECKED, expandTokens, linkWords, splitWords } from '../../content/gloss'
 import type { Lang } from '../../content/phrase'

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { rawCatalog } from '../../content/index'
 import { wordAudioFile } from './queries'
 import { collectHelpLines } from '../audio/notes'

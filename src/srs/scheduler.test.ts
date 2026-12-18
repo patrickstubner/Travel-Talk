@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { requireCatalog } from '../content/load'
 import { DUE_LIMIT_DAYS, Rating, capDueIso, emptyCard, previewDue, reviewCard, toStored, fromStored, type Grade } from './scheduler'
 import { buildSession, dueConcepts } from './session'

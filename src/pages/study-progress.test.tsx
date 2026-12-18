@@ -1,13 +1,12 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { State } from 'ts-fsrs'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from '@rstest/core'
 import { requireCatalog } from '../content/load'
-
-const WORDS = requireCatalog().words
 import { AppProviders } from '../app/providers'
 import { seedActiveSettings } from '../test/seed-learner'
 import { DexieProgressRepository } from '../storage/dexie-repository'
@@ -15,6 +14,8 @@ import { defaultSettings, type StoredCard } from '../storage/types'
 import { seedPassedWords } from '../test-words'
 import { HomePage } from './Home'
 import { PracticePage } from './Practice'
+
+const WORDS = requireCatalog().words
 
 function card(cardId: string, at: Date, state: number, elapsed: number): StoredCard {
   return {

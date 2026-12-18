@@ -35,7 +35,7 @@ content/
 ```
 
 - `content/index.generated.ts` wird von `tools/gen-content-index.ts` erzeugt. Das Script läuft bei `prebuild`, `pretest` und in der CI. Eine neue Datei braucht dann keinen Import-Eintrag von Hand.
-- Warum ein generierter Index statt `import.meta.webpackContext` (Rsbuild) oder `import.meta.glob` (Vitest/Vite): Rsbuild und Vitest verstehen nicht dieselbe Glob-Syntax, der erzeugte Index funktioniert in beiden. In der CI schlägt `git diff --exit-code` fehl, wenn der Index veraltet ist.
+- Warum ein generierter Index statt `import.meta.webpackContext` (Rsbuild) oder `import.meta.glob` (Vitest/Vite): Rsbuild und Vitest verstehen nicht dieselbe Glob-Syntax, der erzeugte Index funktioniert in beiden. In der CI schlägt `git diff --exit-code` fehl, wenn der Index veraltet ist. The test runner is now Rstest. The generated index is unchanged.
 - **Alles läuft durch ein Schema:** `catalogSchema` wird erweitert um `words`, `wordSounds`, `addressForms` (beziehungsweise `langOptions`), `dialogs` und `exercises`.
 - **Referenzen werden geprüft:**
   - `situationIds` der Phrasen und Dialoge existieren.

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@rstest/core'
 import { extraPhrases } from '../../tools/fixtures/content-index/phrases/extra'
 import { words as extraWords } from '../../tools/fixtures/content-index/words/extra'
 import { renderContentIndex } from '../../tools/gen-content-index'

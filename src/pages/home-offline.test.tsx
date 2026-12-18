@@ -1,30 +1,31 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import 'fake-indexeddb/auto'
 import { freshIndexedDb } from '../test-idb'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, rs } from '@rstest/core'
 import { loadVoiceOffline, voiceProgress } from '../audio/offline'
 import { AppProviders } from '../app/providers'
 import { DexieProgressRepository } from '../storage/dexie-repository'
 import { defaultSettings } from '../storage/types'
 import { HomePage } from './Home'
 
-vi.mock('../audio/offline', () => ({
+rs.mock('../audio/offline', () => ({
   AUDIO_CHANGED: 'travel-talk-audio-changed',
-  voiceProgress: vi.fn(async () => ({ have: 0, total: 10 })),
-  loadVoiceOffline: vi.fn(),
-  discardAdded: vi.fn(async () => undefined),
-  forgetVoiceIfUnused: vi.fn(async () => undefined),
-  notifyAudioChanged: vi.fn(() => {
+  voiceProgress: rs.fn(async () => ({ have: 0, total: 10 })),
+  loadVoiceOffline: rs.fn(),
+  discardAdded: rs.fn(async () => undefined),
+  forgetVoiceIfUnused: rs.fn(async () => undefined),
+  notifyAudioChanged: rs.fn(() => {
     window.dispatchEvent(new Event('travel-talk-audio-changed'))
   }),
 }))
 
 beforeEach(() => {
   freshIndexedDb()
-  vi.mocked(voiceProgress).mockReset()
-  vi.mocked(loadVoiceOffline).mockReset()
+  rs.mocked(voiceProgress).mockReset()
+  rs.mocked(loadVoiceOffline).mockReset()
 })
 
 afterEach(() => {
@@ -52,12 +53,12 @@ async function renderHome(voices: { vi: string }): Promise<void> {
 
 describe('start page voice', () => {
   it('switches back to a fully cached voice when storage is full', async () => {
-    vi.mocked(voiceProgress).mockImplementation(async (_lang, voice) => {
+    rs.mocked(voiceProgress).mockImplementation(async (_lang, voice) => {
       if (voice.id === 'vais1000') return { have: 10, total: 10 }
       return { have: 0, total: 10 }
     })
     let finish: (outcome: { status: 'full'; missing: number; added: string[] }) => void = () => undefined
-    vi.mocked(loadVoiceOffline).mockImplementation(
+    rs.mocked(loadVoiceOffline).mockImplementation(
       () =>
         new Promise((resolve) => {
           finish = resolve
@@ -71,9 +72,9 @@ describe('start page voice', () => {
   })
 
   it('hides keep-previous when no other voice is fully cached', async () => {
-    vi.mocked(voiceProgress).mockResolvedValue({ have: 0, total: 10 })
+    rs.mocked(voiceProgress).mockResolvedValue({ have: 0, total: 10 })
     let finish: (outcome: { status: 'full'; missing: number; added: string[] }) => void = () => undefined
-    vi.mocked(loadVoiceOffline).mockImplementation(
+    rs.mocked(loadVoiceOffline).mockImplementation(
       () =>
         new Promise((resolve) => {
           finish = resolve

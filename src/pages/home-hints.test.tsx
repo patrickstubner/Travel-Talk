@@ -1,11 +1,19 @@
-// @vitest-environment happy-dom
+// @rstest-environment happy-dom
+// @rstest-environment-options {"url":"about:blank"}
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { freshIndexedDb } from '../test-idb'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from '@rstest/core'
 import { tryLoadCatalog } from '../content/load'
+import { AppProviders } from '../app/providers'
+import { dictionaries } from '../i18n/dictionary'
+import { DexieProgressRepository } from '../storage/dexie-repository'
+import { defaultSettings, type StoredCard } from '../storage/types'
+import { orderedConcepts, usableConcepts } from '../srs/session'
+import { emptyCard, reviewCard, toStored, Rating } from '../srs/scheduler'
+import { HomePage } from './Home'
 
 function loadedWords() {
   const loaded = tryLoadCatalog()
@@ -14,13 +22,6 @@ function loadedWords() {
 }
 
 const WORDS = loadedWords()
-import { AppProviders } from '../app/providers'
-import { dictionaries } from '../i18n/dictionary'
-import { DexieProgressRepository } from '../storage/dexie-repository'
-import { defaultSettings, type StoredCard } from '../storage/types'
-import { orderedConcepts, usableConcepts } from '../srs/session'
-import { emptyCard, reviewCard, toStored, Rating } from '../srs/scheduler'
-import { HomePage } from './Home'
 
 beforeEach(() => {
   freshIndexedDb()

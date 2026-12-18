@@ -84,7 +84,7 @@ export function AppProviders({ repository, catalog, children }: {
 **Fertig, wenn:**
 - kein Import von `app/state` mehr existiert,
 - `rg "stopClip|forgetVoiceIfUnused" src/app` nur `audio-lifecycle.tsx` findet,
-- alle Vitest- und Playwright-Journeys grün sind.
+- alle Rstest- und Playwright-Journeys grün sind.
 
 ## Folgen
 
