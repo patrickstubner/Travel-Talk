@@ -36,7 +36,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.2",
-    "@rsbuild/core": "2.3.8",
+    "@rsbuild/core": "2.3.10",
     "@rsbuild/plugin-react": "2.1.1",
     "@rstest/core": "0.12.6",
     "@testing-library/react": "16.3.3",
