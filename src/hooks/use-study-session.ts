@@ -10,7 +10,7 @@ import type { ExerciseContext, ExerciseItem, ExerciseModule, ExerciseResult } fr
 import { newSentenceIds, newlyOpenSentences, type DayItem } from '../srs/day'
 import { Rating, emptyCard, fromStored, reviewCard, toStored, type Grade } from '../srs/scheduler'
 import { cardIdFor, currentDirection, sessionCanDo, type SessionKind } from '../srs/session'
-import type { StoredCard } from '../storage/types'
+import { regionFromSettings, type StoredCard } from '../storage/types'
 import { usePhrasePlayback, type PlaybackClip } from './use-phrase-playback'
 import { usePlaybackPrefs } from './use-playback-prefs'
 import { useRepeatTake } from './use-repeat-take'
@@ -144,7 +144,7 @@ export function useStudySession(): StudySession {
         const target = settingsRef.current.targetLang
         if (!append || current.exerciseType !== 'word' || !book || !app || !target) return
         const cardsNow = [...cardsRef.current.filter((card) => card.cardId !== expected), next]
-        const usable = conceptsFor(book, app, target, settingsRef.current.viRegion)
+        const usable = conceptsFor(book, app, target, regionFromSettings(settingsRef.current, settingsRef.current.targetLang ?? 'de'))
         const queued = newSentenceIds(asDay(queueRef.current))
         const open = newlyOpenSentences(usable, cardsNow, activeDirection, queued, sentenceSlots.current, now)
         if (open.length === 0) return
@@ -223,7 +223,7 @@ export function useStudySession(): StudySession {
     catalog: catalog ?? emptyQueries(),
     app: app ?? 'en',
     target: target ?? 'en',
-    region: settings.viRegion,
+    region: regionFromSettings(settings, settings.targetLang ?? 'de'),
     settings,
     prefs,
     playback,

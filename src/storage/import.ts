@@ -2,6 +2,8 @@ import '../zod-setup'
 import { z } from 'zod'
 import { PAIRS } from '../domain/pairs'
 import { directionLangs, legacyDirection } from '../domain/direction'
+import { LANG_CODES } from '../domain/languages'
+import { cleanLangOptions, migrateLangOptions } from '../domain/lang-options'
 import { migrateCardList, migrateProgressKey } from '../domain/profile'
 import { isSpeedStep } from '../domain/speed'
 import { capDueIso } from '../srs/scheduler'
@@ -23,10 +25,10 @@ export const IMPORT_FUTURE = 'IMPORT_FUTURE'
 const DAY_MS = 86_400_000
 
 const pairIds = PAIRS.map((pair) => pair.id) as [string, ...string[]]
-const lang = z.enum(['de', 'en', 'pt-BR', 'vi'])
+const lang = z.enum(LANG_CODES)
 const speedChoice = z.union([z.literal('auto'), z.literal(0.7), z.literal(0.85), z.literal(1)])
 
-const sharedFields = {
+const legacySharedFields = {
   viRegion: z.enum(['south', 'north']),
   addressVi: z.enum(['anh', 'chi', 'em', 'co', 'chu', 'bac', 'ong', 'ba']),
   addressPt: z.enum(['voce', 'senhor', 'senhora']),
@@ -37,10 +39,20 @@ const sharedFields = {
   personalNote: z.string().max(500).refine((value) => !/[^\P{C}\n\t]/u.test(value)),
 }
 
+const langOptionsSchema = z
+  .record(z.string(), z.record(z.string().regex(/^[a-z][a-z0-9-]{0,31}$/), z.string().regex(/^[a-z0-9-]{1,40}$/)))
+  .optional()
+
+const sharedFields = {
+  langOptions: langOptionsSchema,
+  retention: z.number().finite().min(0.8).max(0.97),
+  personalNote: z.string().max(500).refine((value) => !/[^\P{C}\n\t]/u.test(value)),
+}
+
 const legacyFields = {
   pairId: z.enum(pairIds).nullable(),
   uiLang: z.enum(['de', 'source']),
-  ...sharedFields,
+  ...legacySharedFields,
 }
 
 /** Format 1, unchanged: optional `slow` from 0.1.0, optional `speed`, `pairId` and `uiLang`. */
@@ -57,25 +69,20 @@ const settingsSchemaV2 = z.strictObject({
 })
 
 const voicesSchema = z
-  .strictObject({
-    de: z.string().regex(VOICE_ID).optional(),
-    en: z.string().regex(VOICE_ID).optional(),
-    'pt-BR': z.string().regex(VOICE_ID).optional(),
-    vi: z.string().regex(VOICE_ID).optional(),
-  })
+  .strictObject(Object.fromEntries(LANG_CODES.map((code) => [code, z.string().regex(VOICE_ID).optional()])))
   .optional()
 
 /** Format 3 stores the two languages. `pairId` and `uiLang` are not fields. */
 const settingsSchemaV3 = z.strictObject({
   appLang: lang,
   targetLang: lang,
-  ...sharedFields,
+  ...legacySharedFields,
   speed: speedChoice,
   voices: voicesSchema,
 })
 
-/** Format 4 adds other learning languages. Highlighting stays off the file. Word tempo is optional. */
-const settingsSchemaV4 = z.strictObject({
+/** Format 4 writes `langOptions`. Older format-4 files with the previous fields stay readable. */
+const settingsSchemaV4New = z.strictObject({
   appLang: lang,
   targetLang: lang,
   ...sharedFields,
@@ -84,6 +91,18 @@ const settingsSchemaV4 = z.strictObject({
   moreTargets: z.array(lang).max(3).optional(),
   wordSpeed: z.union([z.literal(0.7), z.literal(0.85), z.literal(1)]).optional(),
 })
+
+const settingsSchemaV4Old = z.strictObject({
+  appLang: lang,
+  targetLang: lang,
+  ...legacySharedFields,
+  speed: speedChoice,
+  voices: voicesSchema,
+  moreTargets: z.array(lang).max(3).optional(),
+  wordSpeed: z.union([z.literal(0.7), z.literal(0.85), z.literal(1)]).optional(),
+})
+
+const settingsSchemaV4 = z.union([settingsSchemaV4New, settingsSchemaV4Old])
 
 const personName = z.string().refine((value) => cleanPersonName(value) === value)
 
@@ -315,20 +334,45 @@ function settingsFromV4(settings: z.infer<typeof settingsSchemaV4>): Settings {
   if (new Set(more).size !== more.length) throw new Error('IMPORT_REJECTED')
   if (more.some((entry) => entry === settings.appLang || entry === settings.targetLang)) throw new Error('IMPORT_REJECTED')
   const voices = cleanVoices(settings.voices)
-  const { voices: _voices, moreTargets: _more, wordSpeed, ...rest } = settings
+  const langOptions = 'langOptions' in settings ? cleanLangOptions(settings.langOptions) : migrateLangOptions(settings)
+  if ('langOptions' in settings && settings.langOptions) {
+    const cleaned = cleanLangOptions(settings.langOptions)
+    const raw = settings.langOptions
+    for (const [code, row] of Object.entries(raw)) {
+      if (!LANG_CODES.includes(code as (typeof LANG_CODES)[number])) throw new Error('IMPORT_REJECTED')
+      for (const [optionId, choiceId] of Object.entries(row)) {
+        if (cleaned[code as keyof typeof cleaned]?.[optionId] !== choiceId) throw new Error('IMPORT_REJECTED')
+      }
+    }
+  }
   return {
-    ...rest,
+    appLang: settings.appLang,
+    targetLang: settings.targetLang,
+    langOptions,
+    retention: settings.retention,
+    personalNote: settings.personalNote,
+    speed: settings.speed,
     ...(voices ? { voices } : {}),
     ...(more.length > 0 ? { moreTargets: more } : {}),
-    ...(isSpeedStep(wordSpeed) ? { wordSpeed } : {}),
+    ...(isSpeedStep(settings.wordSpeed) ? { wordSpeed: settings.wordSpeed } : {}),
   }
 }
 
 function settingsFromBundle(data: Exclude<z.infer<typeof bundleSchema>, { format: 4 }>): { settings: Settings; uiNotRelabeled: boolean } {
   if (data.format === 3) {
     const voices = cleanVoices(data.settings.voices)
-    const { voices: _voices, ...rest } = data.settings
-    return { uiNotRelabeled: false, settings: voices ? { ...rest, voices } : rest }
+    return {
+      uiNotRelabeled: false,
+      settings: {
+        appLang: data.settings.appLang,
+        targetLang: data.settings.targetLang,
+        langOptions: migrateLangOptions(data.settings),
+        retention: data.settings.retention,
+        personalNote: data.settings.personalNote,
+        speed: data.settings.speed,
+        ...(voices ? { voices } : {}),
+      },
+    }
   }
   const legacy = legacyDirection(data.settings.pairId)
   const uiNotRelabeled = data.settings.uiLang === 'de' && legacy != null && legacy.app !== 'de'
@@ -340,9 +384,11 @@ function settingsFromBundle(data: Exclude<z.infer<typeof bundleSchema>, { format
   return {
     uiNotRelabeled,
     settings: {
-      ...shared,
       appLang: legacy?.app ?? null,
       targetLang: legacy?.target ?? null,
+      langOptions: migrateLangOptions(shared),
+      retention: shared.retention,
+      personalNote: shared.personalNote,
       speed,
     },
   }
@@ -380,12 +426,7 @@ function exportSettings(settings: Settings, includeNote: boolean): Record<string
   return {
     appLang: settings.appLang,
     targetLang: settings.targetLang,
-    viRegion: settings.viRegion,
-    addressVi: settings.addressVi,
-    addressPt: settings.addressPt,
-    addressDe: settings.addressDe,
-    ptSpeaker: settings.ptSpeaker,
-    viContact: settings.viContact,
+    langOptions: cleanLangOptions(settings.langOptions),
     retention: settings.retention,
     personalNote: includeNote ? settings.personalNote : '',
     speed: settings.speed,

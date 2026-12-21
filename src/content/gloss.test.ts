@@ -5,19 +5,21 @@ import type { Lang } from '../../content/phrase'
 import { resolvePlayback } from './resolve'
 import { defaultSettings, prefsFromSettings } from '../storage/types'
 import { addressInsert, linksFor } from './word-links'
+import { withOption } from '../domain/lang-options'
+import { vi } from '../domain/languages/vi'
 
 const LANGS: Lang[] = ['de', 'en', 'pt-BR', 'vi']
 
 function misses(conceptId: string, lang: Lang, region: 'south' | 'north'): string[] {
   const concept = rawCatalog.concepts.find((item) => item.id === conceptId)
   if (!concept) return [`missing concept ${conceptId}`]
-  const settings = { ...defaultSettings, viRegion: region }
+  const settings = { ...defaultSettings, langOptions: withOption(defaultSettings.langOptions, vi.code, 'region', region) }
   const line = resolvePlayback(concept, lang, region, prefsFromSettings(lang, settings))
   if (!line) return []
   const words = splitWords(line.speech)
   const problems: string[] = []
   for (const group of GLOSS[conceptId] ?? []) {
-    const key = lang === 'pt-BR' ? 'pt' : lang === 'vi' && region === 'north' ? 'viN' : lang
+    const key = lang === 'pt-BR' ? 'pt' : lang === 'vi' && region === 'north' ? 'viN' : lang === 'de' || lang === 'en' || lang === 'vi' ? lang : 'en'
     const raw = key === 'viN' ? (group.viN ?? group.vi) : group[key]
     if (!raw || raw.length === 0) continue
     const pattern = expandTokens(raw, addressInsert(lang, settings))
@@ -64,7 +66,7 @@ describe('word gloss', () => {
   it('uses the northern word and expands a two-word address', () => {
     const north = linksFor('emergency.peanut', 'vi', 'de', 'Tôi bị dị ứng với lạc.', 'Ich bin allergisch gegen Erdnüsse.', {
       ...defaultSettings,
-      viRegion: 'north',
+      langOptions: withOption(defaultSettings.langOptions, vi.code, 'region', 'north'),
     })
     expect(north.some((link) => link.target.length === 1)).toBe(true)
     const formal = linkWords(

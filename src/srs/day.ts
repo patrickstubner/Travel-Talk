@@ -65,13 +65,13 @@ export function missingKeyword(
   cards: readonly StoredCard[],
   direction: string,
   app: Lang,
-  viRegion: 'south' | 'north',
+  region: string,
   source?: CatalogQueries,
 ): string | null {
   const words = wordList(source)
   const missing = keywords(conceptId, words).find((word) => !wordPassed(cardFor(cards, direction, word.id)))
   if (!missing) return null
-  return (source ?? catalogQueries()).spokenCitation(missing, app, viRegion)
+  return (source ?? catalogQueries()).spokenCitation(missing, app, region)
 }
 
 function introducedCount(cards: readonly StoredCard[], now: Date): number {
@@ -289,13 +289,13 @@ export function meaningChoices(
   correctId: string,
   blockIds: readonly string[],
   lang: Lang,
-  viRegion: 'south' | 'north',
+  region: string,
   source?: CatalogQueries,
 ): string[] {
   const queries = source ?? catalogQueries()
   const pool = [...blockIds, ...queries.words.map((word) => word.id)]
   return meaningChoiceIds(correctId, pool, (id) => {
     const word = queries.word(id)
-    return word ? queries.spokenCitation(word, lang, viRegion) : undefined
+    return word ? queries.spokenCitation(word, lang, region) : undefined
   })
 }

@@ -1,13 +1,12 @@
-import { DE_ADDRESS, PT_ADDRESS, VI_ADDRESS } from '../../content/address'
+import { addressForms } from '../../content/address'
 import { linkWords, type WordLink } from '../../content/gloss'
 import type { Lang } from '../../content/phrase'
+import { optionValue, regionFor } from '../domain/lang-options'
 import type { Settings } from '../storage/types'
 
 export function addressInsert(lang: Lang, settings: Settings): string {
-  if (lang === 'vi') return VI_ADDRESS.find((form) => form.id === settings.addressVi)?.insert ?? 'anh'
-  if (lang === 'pt-BR') return PT_ADDRESS.find((form) => form.id === settings.addressPt)?.insert ?? 'você'
-  if (lang === 'de') return DE_ADDRESS.find((form) => form.id === settings.addressDe)?.insert ?? 'Sie'
-  return ''
+  const chosen = optionValue(settings.langOptions, lang, 'address')
+  return addressForms(lang).find((form) => form.id === chosen)?.insert ?? addressForms(lang)[0]?.insert ?? ''
 }
 
 export function linksFor(
@@ -21,11 +20,11 @@ export function linksFor(
   return linkWords(
     conceptId,
     targetLang,
-    settings.viRegion,
+    regionFor(settings.langOptions, targetLang),
     targetSpeech,
     addressInsert(targetLang, settings),
     sourceLang,
-    settings.viRegion,
+    regionFor(settings.langOptions, sourceLang),
     sourceSpeech,
     addressInsert(sourceLang, settings),
   )

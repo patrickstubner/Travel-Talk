@@ -1,3 +1,4 @@
+import { defaultLangOptions, type LangOptions } from './lang-options'
 import type { Lang } from './languages'
 import type { SpeedChoice, SpeedStep } from './speed'
 import { defaultVoice, voicesFor } from './voices'
@@ -16,13 +17,12 @@ export type TargetPrefs = {
   learnTempo?: SpeedStep
   wordSpeed?: SpeedStep
   voice?: string
-  region?: 'south' | 'north'
+  region?: string
 }
 
 export type Settings = {
   appLang: Lang | null
   targetLang: Lang | null
-  viRegion: 'south' | 'north'
   /**
    * Optional voice id per language.
    * Missing means the voice shipped before 0.4.0.
@@ -33,11 +33,8 @@ export type Settings = {
   voiceHintSeen?: boolean
   /** Local only. Missing means the word mark is on. `false` turns it off. */
   highlightWords?: boolean
-  addressVi: string
-  addressPt: string
-  addressDe: string
-  ptSpeaker: 'obrigado' | 'obrigada'
-  viContact: 'phone' | 'zalo'
+  /** Per-language choices declared in the registry. Values are choice ids, never free text. */
+  langOptions: LangOptions
   retention: number
   personalNote: string
   /** `auto` follows the card on the phrase page. A number is kept until automatic is chosen again. */
@@ -87,12 +84,7 @@ export type Settings = {
 export const defaultSettings: Settings = {
   appLang: null,
   targetLang: null,
-  viRegion: 'south',
-  addressVi: 'anh',
-  addressPt: 'voce',
-  addressDe: 'sie',
-  ptSpeaker: 'obrigado',
-  viContact: 'phone',
+  langOptions: defaultLangOptions(),
   retention: 0.9,
   personalNote: '',
   speed: 'auto',
@@ -114,6 +106,7 @@ export function completeSettings(settings: Settings): Settings {
   const voices = { ...settings.voices }
   for (const lang of [settings.appLang, settings.targetLang]) {
     if (!lang) continue
+    if (voicesFor(lang).length === 0) continue
     if (voices[lang] && voicesFor(lang).some((voice) => voice.id === voices[lang])) continue
     voices[lang] = defaultVoice(lang).id
   }

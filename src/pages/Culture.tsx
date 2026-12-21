@@ -1,8 +1,8 @@
 import { Link, useParams } from 'react-router-dom'
-import type { Lang } from '../domain/languages'
 import { interfaceLang } from '../app/labels'
 import { useCatalog } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
+import { uiText } from '../content/ui-text'
 
 export function CulturePage() {
   const { noteId } = useParams()
@@ -21,7 +21,7 @@ export function CulturePage() {
           {catalog.cultureNotes.map((item) => (
             <li key={item.id} className="card">
               <Link to={`/culture/${item.id}`}>
-                <strong>{item.title[ui]}</strong>
+                <strong>{uiText(item.title, ui)}</strong>
                 <span>{item.regions.join(', ')}</span>
               </Link>
             </li>
@@ -35,9 +35,9 @@ export function CulturePage() {
       <p>
         <Link to="/culture">{copy.back}</Link>
       </p>
-      <h1>{note.title[ui]}</h1>
+      <h1>{uiText(note.title, ui)}</h1>
       <p className="hint">{note.regions.join(' · ')}</p>
-      <p className="prose">{note.body[ui as Lang]}</p>
+      <p className="prose">{uiText(note.body, ui)}</p>
       <p className="hint">{copy.uncheckedCalm}</p>
       <h2>{copy.sources}</h2>
       <ul>

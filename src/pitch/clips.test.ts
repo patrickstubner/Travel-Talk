@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from '@rstest/core'
 import { rawCatalog } from '../../content'
+import type { Lang } from '../../content/phrase'
 import { splitWords } from '../../content/gloss'
 import { alignmentFitsDuration, parseAlignment } from '../audio/align'
 import { tempoFile } from '../audio/speed'
@@ -386,7 +387,7 @@ describe('shipped clips', () => {
   function expectReversed(
     samples: Float32Array,
     words: Array<{ text: string; start: number; end: number }>,
-    lang: 'de' | 'en' | 'pt-BR' | 'vi',
+    lang: Lang,
     region: 'south' | 'north',
     duration: number,
     file: string,
@@ -848,7 +849,7 @@ describe('shipped clips', () => {
     modelFile: string,
     userSamples: Float32Array,
     text: string,
-    lang: 'de' | 'en' | 'pt-BR' | 'vi',
+    lang: Lang,
   ): RepeatScore {
     const rate = 48000
     const texts = splitWords(text)
@@ -1289,7 +1290,7 @@ describe('shipped clips', () => {
     60_000,
   )
 
-  function lineByFile(lang: 'de' | 'en' | 'pt-BR' | 'vi', file: string) {
+  function lineByFile(lang: Lang, file: string) {
     return allSpeechLines(rawCatalog.concepts).find((line) => line.lang === lang && line.file === file) ?? null
   }
 

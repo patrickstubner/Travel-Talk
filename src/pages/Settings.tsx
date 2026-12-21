@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { addressLists } from '../content/queries'
 import { AddToHomeScreen } from '../components/AddToHomeScreen'
 import { LanguageChoice } from '../components/LanguageChoice'
 import { interfaceLang } from '../app/labels'
-import type { Lang } from '../domain/languages'
+import { languagesWithOptions, optionValue, withOption } from '../domain/lang-options'
+import { languageDef, type Lang } from '../domain/languages'
+import { uiText } from '../content/ui-text'
 import { useAllCards, useCatalog, useProfileTransfer, useProfiles, useSaveSettings } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
 import { publicUrl } from '../public-url'
@@ -21,7 +22,6 @@ import {
   previewImport,
   retainLocalNote,
   toExport,
-  usesLang,
   type ImportPreview,
   type ImportedPerson,
   type ProgressSnapshot,
@@ -45,7 +45,6 @@ type PendingImport = {
 
 export function SettingsPage() {
   const catalog = useCatalog()
-  const address = catalog?.address ?? addressLists()
   const cards = useAllCards()
   const { people, activePersonId, ready } = useProfiles()
   const { replaceAll, importPerson, importAll, everyone } = useProfileTransfer()
@@ -165,71 +164,34 @@ export function SettingsPage() {
         {copy.skipWordsSetting}
       </label>
       <p className="hint">{copy.skipWordsHint}</p>
-      {usesLang(settings, 'vi') ? (
-        <fieldset>
-          <legend>{copy.addressTitle}</legend>
-          <label>
-            {copy.addressTitle}
-            <select value={settings.addressVi} onChange={(event) => update({ addressVi: event.target.value })}>
-              {address.vi.map((form) => (
-                <option key={form.id} value={form.id}>
-                  {form.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="hint">{address.vi.find((form) => form.id === settings.addressVi)?.note[ui]}</p>
-          <label>
-            Zalo
-            <select value={settings.viContact} onChange={(event) => update({ viContact: event.target.value as Settings['viContact'] })}>
-              <option value="phone">số điện thoại</option>
-              <option value="zalo">Zalo</option>
-            </select>
-          </label>
-        </fieldset>
-      ) : null}
-      {usesLang(settings, 'pt-BR') ? (
-        <fieldset>
-          <legend>{copy.addressTitle}</legend>
-          <label>
-            você
-            <select value={settings.addressPt} onChange={(event) => update({ addressPt: event.target.value })}>
-              {address.pt.map((form) => (
-                <option key={form.id} value={form.id}>
-                  {form.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="hint">{address.pt.find((form) => form.id === settings.addressPt)?.note[ui]}</p>
-          <label>
-            obrigado
-            <select value={settings.ptSpeaker} onChange={(event) => update({ ptSpeaker: event.target.value as Settings['ptSpeaker'] })}>
-              {address.ptSpeaker.map((form) => (
-                <option key={form.id} value={form.id}>
-                  {form.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </fieldset>
-      ) : null}
-      {usesLang(settings, 'de') ? (
-        <fieldset>
-          <legend>{copy.addressTitle}</legend>
-          <label>
-            Sie
-            <select value={settings.addressDe} onChange={(event) => update({ addressDe: event.target.value })}>
-              {address.de.map((form) => (
-                <option key={form.id} value={form.id}>
-                  {form.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="hint">{address.de.find((form) => form.id === settings.addressDe)?.note[ui]}</p>
-        </fieldset>
-      ) : null}
+      {languagesWithOptions([settings.appLang, settings.targetLang, ...(settings.moreTargets ?? [])]).map((lang) => {
+        const def = languageDef(lang)
+        return (
+          <fieldset key={lang}>
+            <legend>{def.endonym}</legend>
+            {(def.options ?? []).map((option) => {
+              const value = optionValue(settings.langOptions, lang, option.id)
+              const choice = option.choices.find((item) => item.id === value)
+              return (
+                <label key={option.id}>
+                  {uiText(option.label, ui)}
+                  <select
+                    value={value}
+                    onChange={(event) => update({ langOptions: withOption(settings.langOptions, lang, option.id, event.target.value) })}
+                  >
+                    {option.choices.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                  {choice?.note ? <p className="hint">{uiText(choice.note, ui)}</p> : null}
+                </label>
+              )
+            })}
+          </fieldset>
+        )
+      })}
       <label>
         {copy.retention}
         <select value={String(settings.retention)} onChange={(event) => update({ retention: Number(event.target.value) })}>

@@ -6,7 +6,11 @@ import { useCatalog } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
 import { usePlaybackPrefs } from '../hooks/use-playback-prefs'
 import { currentDirection } from '../srs/session'
+import { sourceLang } from '../domain/languages'
 import { RichText } from '../components/RichText'
+import { AutoText, TargetText } from '../components/TargetText'
+import { regionFromSettings } from '../domain/lang-options'
+import { uiText } from '../content/ui-text'
 
 export function LookupPage() {
   const catalog = useCatalog()
@@ -20,9 +24,9 @@ export function LookupPage() {
     if (!catalog || !settings.appLang || !settings.targetLang || !query.trim()) return []
     const needle = query.trim().toLocaleLowerCase()
     return catalog.concepts.filter((concept) => {
-      const source = resolvePlayback(concept, settings.appLang ?? 'de', settings.viRegion, prefs.tags(settings.appLang ?? 'de'))
-      const target = resolvePlayback(concept, settings.targetLang ?? 'vi', settings.viRegion, prefs.tags(settings.targetLang ?? 'vi'))
-      const blob = `${source?.text ?? ''} ${target?.text ?? ''} ${concept.context[ui]}`.toLocaleLowerCase()
+      const source = resolvePlayback(concept, sourceLang(settings.appLang ?? 'de'), regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(sourceLang(settings.appLang ?? 'de')))
+      const target = resolvePlayback(concept, settings.targetLang ?? settings.appLang ?? 'de', regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(settings.targetLang ?? settings.appLang ?? 'de'))
+      const blob = `${source?.text ?? ''} ${target?.text ?? ''} ${uiText(concept.context, ui)}`.toLocaleLowerCase()
       return blob.includes(needle)
     })
     // `prefs.tags` reads the same settings object this memo already depends on.
@@ -39,22 +43,26 @@ export function LookupPage() {
       <p>{copy.lookupHint}</p>
       <label>
         {copy.search}
-        <input value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} />
       </label>
       {query.trim() && hits.length === 0 ? <p>{copy.noResults}</p> : null}
       {hits.length > 0 ? (
         <ul className="phrase-list">
           {hits.map((concept) => {
-            const target = resolvePlayback(concept, targetLang, settings.viRegion, prefs.tags(targetLang))
-            const source = resolvePlayback(concept, app, settings.viRegion, prefs.tags(app))
+            const target = resolvePlayback(concept, targetLang, regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(targetLang))
+            const source = resolvePlayback(concept, sourceLang(app), regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(sourceLang(app)))
             return (
               <li key={concept.id}>
                 <Link to={`/phrase/${concept.id}`}>
                   <strong>
-                    <RichText text={target?.text ?? concept.id} />
+                    <TargetText lang={targetLang}>
+                      <RichText text={target?.text ?? concept.id} />
+                    </TargetText>
                   </strong>
                   <span>
-                    <RichText text={source?.text ?? ''} />
+                    <AutoText>
+                      <RichText text={source?.text ?? ''} />
+                    </AutoText>
                   </span>
                 </Link>
               </li>
@@ -66,8 +74,8 @@ export function LookupPage() {
         {catalog.situations.map((situation) => (
           <li key={situation.id} className="card">
             <Link to={`/situation/${situation.id}`}>
-              <strong>{situation.title[ui]}</strong>
-              <span>{situation.summary[ui]}</span>
+              <strong>{uiText(situation.title, ui)}</strong>
+              <span>{uiText(situation.summary, ui)}</span>
             </Link>
           </li>
         ))}

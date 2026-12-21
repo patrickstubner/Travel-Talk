@@ -3,6 +3,8 @@ import { builtDay } from './day-plan'
 import type { ExerciseItem, ExerciseModule, PlanInput } from './types'
 import type { Catalog } from '../domain/schema'
 import type { Settings, StoredCard } from '../storage/types'
+import { regionFromSettings } from '../storage/types'
+import { sourceLang } from '../domain/languages'
 import type { SessionKind } from '../srs/session'
 
 export type PlanDayInput = {
@@ -25,9 +27,9 @@ function baseInput(input: PlanDayInput): Omit<PlanInput, 'budget'> | null {
     direction: input.direction,
     now: input.now,
     kind: input.kind,
-    app,
+    app: sourceLang(app),
     target,
-    region: input.settings.viRegion,
+    region: regionFromSettings(input.settings, target),
     skipWords: input.settings.skipWords === true,
   }
 }

@@ -164,4 +164,31 @@ describe('language completeness', () => {
     if (bucket.warnings.length > 0) console.error(bucket.warnings.join('\n'))
     expect(bucket.failures).toEqual([])
   })
+
+  it('reports gaps for a probe language without touching pages', () => {
+    const probe: LanguageDef = {
+      code: 'xx',
+      short: 'xx',
+      roles: { app: true, target: true },
+      label: { de: 'Probe', en: 'Probe', 'pt-BR': 'Probe', vi: 'Probe' },
+      endonym: 'Probe',
+      dir: 'rtl',
+      script: 'latin',
+      melody: { green: 1.5, yellow: 3 },
+      spectralDistanceMax: 0.5,
+      fallback: ['en'],
+      status: 'live',
+    }
+    const bucket: Bucket = { failures: [], warnings: [] }
+    const copy = dictionaries[probe.code as keyof typeof dictionaries] as Dictionary | undefined
+    if (!copy) report(probe, 'missing dictionary', bucket)
+    for (const situation of catalog.situations) {
+      requireText(probe, situation.title, `situation ${situation.id} title`, bucket)
+    }
+    const rows = catalog.concepts[0]?.realizations.filter((row) => row.lang === probe.code) ?? []
+    if (rows.length === 0) report(probe, `concept ${catalog.concepts[0]?.id} has no realization`, bucket)
+    expect(bucket.failures.some((line) => line.startsWith('xx: missing dictionary'))).toBe(true)
+    expect(bucket.failures.some((line) => line.includes('empty text'))).toBe(true)
+    expect(bucket.failures.some((line) => line.includes('has no realization'))).toBe(true)
+  })
 })

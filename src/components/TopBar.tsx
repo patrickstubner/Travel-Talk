@@ -4,7 +4,8 @@ import { LANG_LABEL, interfaceLang } from '../app/labels'
 import { useActiveTarget, useProfiles, useSaveSettings } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
 import { APP_LANGS } from '../domain/direction'
-import { shortLang } from '../domain/languages'
+import { languageDef, shortLang } from '../domain/languages'
+import { optionValue, regionFor, withOption } from '../domain/lang-options'
 import { PERSON_LIMIT, cleanPersonName, type Settings } from '../storage/types'
 
 export function withTarget(settings: Settings, lang: Lang): Settings {
@@ -92,12 +93,16 @@ export function TopBar({
   }, [open, active?.id, active?.name, unnamed])
 
   const target = settings.targetLang
-  const variant = target === 'vi' ? (settings.viRegion === 'north' ? copy.regionNorth : copy.regionSouth) : ''
+  const regionLang = [target, settings.appLang].find((lang) => lang && languageDef(lang).regions) ?? null
+  const regionId = regionLang ? regionFor(settings.langOptions, regionLang) : ''
+  const variant = regionLang
+    ? (languageDef(regionLang).regions?.find((region) => region.id === regionId)?.label[ui] ?? '')
+    : ''
   const targetText = target ? LANG_LABEL[target][ui] : copy.notSelected
   const personName = active?.name ?? ''
   const personText = personName || copy.whoTitle
   const personButtonLabel = personName ? `${copy.whoTitle}: ${personName}` : copy.whoTitle
-  const showRegion = settings.appLang === 'vi' || target === 'vi'
+  const showRegion = regionLang != null
 
   function close(): void {
     setOpen(null)
@@ -325,22 +330,23 @@ export function TopBar({
               )}
             </div>
           ) : null}
-          {showRegion ? (
+          {showRegion && regionLang ? (
             <div className="choice-grid" role="group" aria-label={copy.viRegion}>
-              <button
-                type="button"
-                aria-pressed={settings.viRegion === 'south'}
-                onClick={() => void saveSettings({ ...settings, viRegion: 'south' })}
-              >
-                {copy.regionSouth}
-              </button>
-              <button
-                type="button"
-                aria-pressed={settings.viRegion === 'north'}
-                onClick={() => void saveSettings({ ...settings, viRegion: 'north' })}
-              >
-                {copy.regionNorth}
-              </button>
+              {(languageDef(regionLang).regions ?? []).map((region) => (
+                <button
+                  key={region.id}
+                  type="button"
+                  aria-pressed={optionValue(settings.langOptions, regionLang, 'region') === region.id}
+                  onClick={() =>
+                    void saveSettings({
+                      ...settings,
+                      langOptions: withOption(settings.langOptions, regionLang, 'region', region.id),
+                    })
+                  }
+                >
+                  {region.label[ui] ?? region.id}
+                </button>
+              ))}
             </div>
           ) : null}
         </div>

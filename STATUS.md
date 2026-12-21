@@ -1,4 +1,16 @@
-# STATUS.md – Stand 18.12.2026, app version 1.2.1. Older notes below keep their original dates.
+# STATUS.md – Stand 21.12.2026, app version 1.2.1. Older notes below keep their original dates.
+
+## Addendum 21 Dec 2026: R7 generic languages (#65)
+
+Based on main `5b5279aa26242823ace62713f8e7f57f308b2784`. Not merged from this note.
+
+- `Settings.langOptions` replaces `addressVi`, `addressPt`, `addressDe`, `ptSpeaker`, `viContact`, and `viRegion`. Old rows and format 3 files migrate on load. Export format 4 writes `langOptions`. Format 3 stays importable. Older format 4 files with the previous fields still import. Values are checked against registry choices.
+- UI strings live in `src/i18n/<code>.ts`. `dictionaries` follows the registry. Hidden `ar-XB` is generated from German for RTL tests and is never chosen from the browser.
+- Every language has a required `dir`. The shell sets `<html lang dir>` from the active UI language. Target lines use `TargetText`. CSS uses logical properties. `pnpm run lint:css` runs in CI.
+- `splitWords` uses `Intl.Segmenter` when the runtime provides it. `resolveInitialUiLang` still picks the first supported app language. `effectiveUiLang` keeps a manual choice.
+- Checklist: `docs/new-language.md`. Security review: `docs/SECURITY.md` (section R7).
+- Verification on Node 24: `pnpm run lint`, `pnpm run lint:css`, `pnpm run depcheck` (0 errors, 23 existing warnings), `pnpm run typecheck`, `pnpm test` (509 passed), `pnpm run check:index`, `pnpm run check:content`, `pnpm run build`, `pnpm run test:overflow` (27 passed, including J5 with a format 3 file and J9), `pnpm audit --audit-level=moderate` (no known vulnerabilities). The language-literal check returned 0 matches.
+- Tools: `rg`, Rstest, `tsc`, ESLint, Stylelint, dependency-cruiser, Playwright, `pnpm audit`. No paid service.
 
 ## Addendum 18 Dec 2026: Rstest and semver advisories
 

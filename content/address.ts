@@ -1,10 +1,10 @@
-import type { Lang } from './phrase'
+import type { ContentLang, Lang } from './phrase'
 
 export type AddressForm = {
   id: string
   label: string
   insert: string
-  note: Record<Lang, string>
+  note: Record<ContentLang, string>
 }
 
 export const VI_ADDRESS: AddressForm[] = [
@@ -182,7 +182,7 @@ export const PT_SPEAKER = [
   },
 ] as const
 
-const BY_LANG: Record<Lang, AddressForm[]> = {
+const BY_LANG: Record<string, AddressForm[]> = {
   vi: VI_ADDRESS,
   'pt-BR': PT_ADDRESS,
   de: DE_ADDRESS,

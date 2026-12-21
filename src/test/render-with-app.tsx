@@ -6,6 +6,7 @@ import { rs } from '@rstest/core'
 import { router as hashRouter } from '../app/router'
 import { AppProviders } from '../app/providers'
 import type { Catalog } from '../domain/schema'
+import { vi } from '../domain/languages/vi'
 import { freshIndexedDb } from '../test-idb'
 import { DexieProgressRepository } from '../storage/dexie-repository'
 import { defaultSettings, type ProgressRepository, type Settings, type StoredCard } from '../storage/types'
@@ -43,7 +44,7 @@ export type RenderWithAppOptions = {
 
 const onboardedLearner = {
   name: 'A',
-  settings: { appLang: 'de' as const, targetLang: 'vi' as const, onboarded: true },
+  settings: { appLang: 'de' as const, targetLang: vi.code, onboarded: true },
 }
 
 function routeEntry(route: string | undefined): string {

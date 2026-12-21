@@ -1,3 +1,4 @@
+import { vi } from '../domain/languages/vi'
 import { completeSettings } from '../domain/settings'
 import { DexieProgressRepository } from '../storage/dexie-repository'
 import { defaultSettings, type Settings } from '../storage/types'
@@ -10,7 +11,7 @@ export async function seedActiveSettings(patch: Partial<Settings> = {}): Promise
   const next = {
     ...defaultSettings,
     appLang: 'de' as const,
-    targetLang: 'vi' as const,
+    targetLang: vi.code,
     ...patch,
   }
   await repository.saveSettings(id, next.appLang && next.targetLang ? completeSettings(next) : next)

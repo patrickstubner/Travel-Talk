@@ -1,4 +1,8 @@
-import type { Lang } from './languages'
+import { languageDef, type Lang } from './languages'
+import { ptBR } from './languages/pt-BR'
+import { vi } from './languages/vi'
+import { de } from './languages/de'
+import { en } from './languages/en'
 
 /**
  * A bundled voice, or a later paid voice that is not in the repo yet.
@@ -30,7 +34,7 @@ export const SHIP_CLARIBEL = true
 
 const CLARIBEL: CatalogVoice = {
   id: 'claribel-dervla',
-  lang: 'pt-BR',
+  lang: ptBR.code,
   gender: 'female',
   provider: 'xtts',
   bundled: true,
@@ -40,23 +44,23 @@ const CLARIBEL: CatalogVoice = {
 }
 
 export const VOICES: readonly CatalogVoice[] = [
-  { id: 'thorsten-high', lang: 'de', gender: 'male', provider: 'piper', bundled: true, legacy: false, defaultNew: true, order: 1 },
-  { id: 'thorsten', lang: 'de', gender: 'male', provider: 'piper', bundled: true, legacy: true, defaultNew: false, order: 2 },
+  { id: 'thorsten-high', lang: de.code, gender: 'male', provider: 'piper', bundled: true, legacy: false, defaultNew: true, order: 1 },
+  { id: 'thorsten', lang: de.code, gender: 'male', provider: 'piper', bundled: true, legacy: true, defaultNew: false, order: 2 },
   // MLS speaker 4576, Piper id 153. Optional. CC BY 4.0, trained from scratch. Not the default.
-  { id: 'mls-4576', lang: 'de', gender: 'female', provider: 'piper', bundled: true, legacy: false, defaultNew: false, order: 3 },
-  { id: 'joe', lang: 'en', gender: 'male', provider: 'piper', bundled: true, legacy: false, defaultNew: true, order: 1 },
-  { id: 'ljspeech', lang: 'en', gender: 'female', provider: 'piper', bundled: true, legacy: true, defaultNew: false, order: 2 },
-  { id: 'cadu', lang: 'pt-BR', gender: 'male', provider: 'piper', bundled: true, legacy: false, defaultNew: true, order: 1 },
+  { id: 'mls-4576', lang: de.code, gender: 'female', provider: 'piper', bundled: true, legacy: false, defaultNew: false, order: 3 },
+  { id: 'joe', lang: en.code, gender: 'male', provider: 'piper', bundled: true, legacy: false, defaultNew: true, order: 1 },
+  { id: 'ljspeech', lang: en.code, gender: 'female', provider: 'piper', bundled: true, legacy: true, defaultNew: false, order: 2 },
+  { id: 'cadu', lang: ptBR.code, gender: 'male', provider: 'piper', bundled: true, legacy: false, defaultNew: true, order: 1 },
   // The Piper model card does not state a gender. The dataset description calls the speaker male:
   // https://mozilladatacollective.com/datasets/cmiupazq801ftnv079bo1zu4h
-  { id: 'faber', lang: 'pt-BR', gender: 'male', provider: 'piper', bundled: true, legacy: true, defaultNew: false, order: 2 },
-  { id: 'daisy-studious', lang: 'pt-BR', gender: 'female', provider: 'xtts', bundled: true, legacy: false, defaultNew: false, order: 3 },
-  { id: 'gracie-wise', lang: 'pt-BR', gender: 'female', provider: 'xtts', bundled: true, legacy: false, defaultNew: false, order: 4 },
-  { id: 'tammie-ema', lang: 'pt-BR', gender: 'female', provider: 'xtts', bundled: true, legacy: false, defaultNew: false, order: 5 },
+  { id: 'faber', lang: ptBR.code, gender: 'male', provider: 'piper', bundled: true, legacy: true, defaultNew: false, order: 2 },
+  { id: 'daisy-studious', lang: ptBR.code, gender: 'female', provider: 'xtts', bundled: true, legacy: false, defaultNew: false, order: 3 },
+  { id: 'gracie-wise', lang: ptBR.code, gender: 'female', provider: 'xtts', bundled: true, legacy: false, defaultNew: false, order: 4 },
+  { id: 'tammie-ema', lang: ptBR.code, gender: 'female', provider: 'xtts', bundled: true, legacy: false, defaultNew: false, order: 5 },
   ...(SHIP_CLARIBEL ? [CLARIBEL] : []),
-  { id: 'vivos-22', lang: 'vi', gender: 'male', provider: 'piper', bundled: true, legacy: false, defaultNew: true, order: 1 },
-  { id: 'vivos-32', lang: 'vi', gender: 'male', provider: 'piper', bundled: true, legacy: false, defaultNew: false, order: 2 },
-  { id: 'vais1000', lang: 'vi', gender: 'female', provider: 'piper', bundled: true, legacy: true, defaultNew: false, order: 3 },
+  { id: 'vivos-22', lang: vi.code, gender: 'male', provider: 'piper', bundled: true, legacy: false, defaultNew: true, order: 1 },
+  { id: 'vivos-32', lang: vi.code, gender: 'male', provider: 'piper', bundled: true, legacy: false, defaultNew: false, order: 2 },
+  { id: 'vais1000', lang: vi.code, gender: 'female', provider: 'piper', bundled: true, legacy: true, defaultNew: false, order: 3 },
 ]
 
 /**
@@ -78,7 +82,7 @@ export function voicesFor(lang: Lang): CatalogVoice[] {
  * references. No other language has this set.
  */
 export function melodyReferenceVoices(lang: Lang, selectedId: string): CatalogVoice[] {
-  if (lang !== 'pt-BR') return []
+  if (!languageDef(lang).melodyReferences) return []
   return voicesFor(lang).filter((voice) => voice.provider === 'piper' && voice.gender === 'male' && voice.id !== selectedId)
 }
 

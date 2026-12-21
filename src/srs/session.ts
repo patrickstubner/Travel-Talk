@@ -1,7 +1,9 @@
 import type { Concept, Lang } from '../../content/phrase'
 import { pickRealization } from '../content/resolve'
+import { sourceLang } from '../domain/languages'
 import { directionId } from '../domain/direction'
 import { canonicalCardId, cardBelongs } from '../domain/profile'
+import { uiText } from '../content/ui-text'
 import type { Catalog } from '../domain/schema'
 import type { StoredCard } from '../storage/types'
 
@@ -70,8 +72,9 @@ export function targetTextVisible(step: LearnStep, isNew: boolean, answered: boo
   return true
 }
 
-export function usableConcepts(concepts: readonly Concept[], app: Lang, target: Lang, viRegion: 'south' | 'north'): Concept[] {
-  return concepts.filter((concept) => pickRealization(concept, app, viRegion) && pickRealization(concept, target, viRegion))
+export function usableConcepts(concepts: readonly Concept[], app: Lang, target: Lang, region: string): Concept[] {
+  const source = sourceLang(app)
+  return concepts.filter((concept) => pickRealization(concept, source, region) && pickRealization(concept, target, region))
 }
 
 export function orderedConcepts(catalog: Catalog): Concept[] {
@@ -144,7 +147,8 @@ export function sessionCanDo(catalog: Catalog, conceptIds: readonly string[], la
       highest = count
     }
   }
-  return catalog.situations.find((situation) => situation.id === best)?.canDo[lang] ?? ''
+  const canDo = catalog.situations.find((situation) => situation.id === best)?.canDo
+  return canDo ? uiText(canDo, lang) : ''
 }
 
 export function gapLabel(due: Date, now: Date): { kind: 'minutes' | 'hours' | 'days' | 'tomorrow'; count: number } {
@@ -159,7 +163,7 @@ export function gapLabel(due: Date, now: Date): { kind: 'minutes' | 'hours' | 'd
 
 export function currentDirection(app: Lang | null, target: Lang | null): string | null {
   if (!app || !target) return null
-  return directionId(app, target)
+  return directionId(sourceLang(app), target)
 }
 
 export function distractorConcepts(correctId: string, concepts: readonly { id: string }[], count: number): { id: string }[] {

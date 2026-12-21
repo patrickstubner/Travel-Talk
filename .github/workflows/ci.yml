@@ -27,6 +27,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm run lint
+      - run: pnpm run lint:css
       - run: pnpm run depcheck
       - run: pnpm run check:index
       - run: pnpm run check:content

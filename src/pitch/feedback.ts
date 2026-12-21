@@ -1,4 +1,4 @@
-import { MELODY_LIMITS, SPECTRAL_DISTANCE_MAX, type Lang, type MelodyLimits } from '../domain/languages'
+import { MELODY_LIMITS, RHYTHM_STAR_WEIGHT, SPECTRAL_DISTANCE_MAX, languageDef, type Lang, type MelodyLimits } from '../domain/languages'
 import { centerSlackFrames, describeShape, voicedValues, type Contour, type ShapeName } from './contour'
 import { bandDistance } from './spectrum'
 import { CONTENT_WER_CORRECT, CONTENT_WER_GIBBERISH } from '../speech/text-match'
@@ -236,7 +236,7 @@ export function toneOf(text: string): ToneId {
   return 'ngang'
 }
 
-function acceptedShapes(tone: ToneId, region: 'south' | 'north'): ShapeName[] {
+function acceptedShapes(tone: ToneId, region: string): ShapeName[] {
   if (region === 'south' && (tone === 'hoi' || tone === 'nga')) return ['level', 'rising', 'falling', 'dipping']
   if (tone === 'ngang') return ['level']
   if (tone === 'huyen' || tone === 'nang') return ['falling']
@@ -252,8 +252,8 @@ function shouldShape(tone: ToneId): ToneShape {
   return 'dipping'
 }
 
-export function toneSentence(text: string, shape: ShapeName, lang: Lang, region: 'south' | 'north'): ToneSentence | null {
-  if (lang !== 'vi' || shape === 'unknown') return null
+export function toneSentence(text: string, shape: ShapeName, lang: Lang, region: string): ToneSentence | null {
+  if (!languageDef(lang).tonal || shape === 'unknown') return null
   const tone = toneOf(text)
   if (acceptedShapes(tone, region).includes(shape)) return null
   if (shape !== 'level' && shape !== 'rising' && shape !== 'falling' && shape !== 'dipping') return null
@@ -1148,7 +1148,7 @@ export const VERDICT_DANEBEN_CORR_VI = 0.2
 
 export function danebenCorrelation(lang: Lang): number {
   if (lang === 'en') return VERDICT_DANEBEN_CORR_EN
-  if (lang === 'vi') return VERDICT_DANEBEN_CORR_VI
+  if (languageDef(lang).tonal) return VERDICT_DANEBEN_CORR_VI
   return VERDICT_DANEBEN_CORR
 }
 /** joe «wifi» against itself marks half its words opposed. Proposed. */
@@ -1320,12 +1320,7 @@ export type StarCount = 0 | 1 | 2 | 3 | 4 | 5
  * Vietnamese is 0.3. The contrast is the tone, scored here as melody,
  * and the language has no lexical stress (Brunelle 2017).
  */
-export const RHYTHM_STAR_WEIGHT: Record<Lang, number> = {
-  de: 1,
-  en: 1,
-  'pt-BR': 0.5,
-  vi: 0.3,
-}
+export { RHYTHM_STAR_WEIGHT }
 
 /**
  * Pulls a 4 or a 5 down by RHYTHM_STAR_WEIGHT. The result stays at least
@@ -1383,7 +1378,7 @@ export function starsFromVerdict(
 ): StarCount {
   const weighted = applyRhythmWeight(starsBeforeRhythm(verdict, melody, rhythm, backwards, lang, genders, pitch, content), rhythm, lang)
   const wer = content?.wer
-  if (lang !== 'pt-BR' && typeof wer === 'number' && Number.isFinite(wer) && weighted > 4) return 4
+  if (!languageDef(lang).portugueseSpeech && typeof wer === 'number' && Number.isFinite(wer) && weighted > 4) return 4
   return weighted
 }
 
@@ -1416,7 +1411,7 @@ export function starsBeforeRhythm(
     else if (strict && green === 0) raw = 2
     else raw = 3
   }
-  if (lang !== 'pt-BR') return raw
+  if (!languageDef(lang).portugueseSpeech) return raw
   const wer = content?.wer
   const hasWer = typeof wer === 'number' && Number.isFinite(wer)
   if (hasWer && wer <= CONTENT_WER_CORRECT) {
@@ -1427,7 +1422,7 @@ export function starsBeforeRhythm(
   if (hasWer && wer >= CONTENT_WER_GIBBERISH) return raw > 1 ? 1 : raw
   const bands = content?.bands
   const hasBands = typeof bands === 'number' && Number.isFinite(bands)
-  const offScript = hasBands && bands > SPECTRAL_DISTANCE_MAX['pt-BR']
+  const offScript = hasBands && bands > SPECTRAL_DISTANCE_MAX[lang]
   const prosody = content?.prosody
   let scored = raw
   if (prosody === true && scored < 4) scored = 4
@@ -1462,7 +1457,7 @@ export function sentenceMelodyBar(
   takeCorr: number | null,
   bands: number | null,
 ): BarState | null {
-  if (bar == null || lang !== 'pt-BR') return bar
+  if (bar == null || !languageDef(lang).portugueseSpeech) return bar
   if (bands != null && bands > SENTENCE_SAME && bands <= SENTENCE_IMPOSTOR) return 'daneben'
   const onFile = bands == null || bands <= SENTENCE_SAME
   let next = bar
@@ -1486,7 +1481,7 @@ export function scoreRepeat(input: {
   userHop: number
   words: Array<{ text: string; start: number; end: number }> | null
   lang: Lang
-  region: 'south' | 'north'
+  region: string
   userDuration: number
   /** Loudness per contour frame. Absent in the synthetic fixtures. */
   modelEnergy?: readonly number[] | null
@@ -1645,7 +1640,7 @@ export function scoreRepeat(input: {
   // then the untrimmed distance is the lower one. The sentence uses the lower.
   const takeBands = fullBands == null ? spokenBands : spokenBands == null ? fullBands : Math.min(fullBands, spokenBands)
   const wrongWords = takeBands != null && takeBands > SPECTRAL_DISTANCE_MAX[input.lang]
-  const referenceContours = input.lang === 'pt-BR' && !wrongWords ? (input.references ?? []).filter((item) => item.contour.length > 0) : []
+  const referenceContours = languageDef(input.lang).portugueseSpeech && !wrongWords ? (input.references ?? []).filter((item) => item.contour.length > 0) : []
   const acceptsReference = (userSlice: Contour, frame: number, frameEnd: number, wordIndex: number): boolean => {
     if (referenceContours.length === 0 || model.length === 0) return false
     const modelSlice = model.slice(frame, frameEnd)
@@ -1654,7 +1649,7 @@ export function scoreRepeat(input: {
       if (timed && timed.end > timed.start) return sliceTimes(reference.contour, reference.hop, timed.start, timed.end)
       return sliceFraction(reference.contour, frame / model.length, frameEnd / model.length)
     })
-    return wordMatchesReferences(userSlice, others, MELODY_LIMITS['pt-BR'].green, [modelSlice, ...others])
+    return wordMatchesReferences(userSlice, others, MELODY_LIMITS[input.lang].green, [modelSlice, ...others])
   }
   const words = input.words.map((word, wordIndex) => {
     const frame = Math.max(0, Math.min(model.length - 1, Math.floor(word.start / modelHop)))
@@ -1701,7 +1696,7 @@ export function scoreRepeat(input: {
       modelFrameEnd: frameEnd,
       userFrame,
       userFrameEnd,
-      tone: input.lang === 'vi' ? toneOf(word.text) : null,
+      tone: languageDef(input.lang).tonal ? toneOf(word.text) : null,
       userShape: 'unknown',
       sentence: null,
       scorable,
@@ -1738,7 +1733,7 @@ export function scoreRepeat(input: {
     // pt-BR reads direction on the DTW path, so a pause in a different place
     // does not flip the sign. de, en and vi keep the linear path and the
     // first-version cutoff: a mild opposite contour is already red there.
-    const pitchPath = input.lang === 'pt-BR' ? (rhythmAlign ?? path) : path
+    const pitchPath = languageDef(input.lang).portugueseSpeech ? (rhythmAlign ?? path) : path
     const pitchCorr = wordCorrelation(model, heard, pitchPath, frame, frameEnd)
     const modelShape = describeShape(model.slice(frame, frameEnd))
     const userSlice = heard.slice(Math.min(userFrame, heard.length), Math.min(heard.length, userFrameEnd))
@@ -1750,7 +1745,7 @@ export function scoreRepeat(input: {
     // A null correlation is too little movement to judge.
     const follows = pitchCorr != null && pitchCorr >= DIRECTION_MIN && userRange >= MOVING_RANGE
     let melody = melodyBand(matched.mean, input.lang)
-    if (input.lang === 'pt-BR') {
+    if (languageDef(input.lang).portugueseSpeech) {
       // Wide word colours. Red from direction only for a clear turn.
       const clearTurn = pitchCorr != null && pitchCorr < DIRECTION_CLEAR && modelRange >= DIRECTION_RANGE
       if (clearTurn) melody = 'red'
@@ -1892,7 +1887,7 @@ export function scoreRepeat(input: {
     otherSentence: false,
     sentenceCheck,
     verdict: hasColour ? verdict : null,
-    melodyFit: input.lang === 'pt-BR' && hasColour ? melodyColours === 'passt' : null,
+    melodyFit: languageDef(input.lang).portugueseSpeech && hasColour ? melodyColours === 'passt' : null,
     reason: hasColour && !fewWords ? null : 'few',
   }
 }

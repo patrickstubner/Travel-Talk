@@ -343,14 +343,26 @@ export const GLOSS: Record<string, readonly GlossSide[]> = {
 
 type SideKey = 'de' | 'en' | 'pt' | 'vi' | 'viN'
 
-export function splitWords(text: string): string[] {
-  return text.split(/\s+/).filter((word) => word.length > 0)
+export function splitWords(text: string, lang?: string): string[] {
+  const trimmed = text.trim()
+  if (!trimmed) return []
+  if (lang && typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    try {
+      const segmenter = new Intl.Segmenter(lang, { granularity: 'word' })
+      const words = [...segmenter.segment(trimmed)].filter((part) => part.isWordLike).map((part) => part.segment)
+      if (words.length > 0) return words
+    } catch {
+      // Fall back to spaces when the runtime rejects the language tag.
+    }
+  }
+  return trimmed.split(/\s+/).filter((word) => word.length > 0)
 }
 
-function sideKey(lang: Lang, region: 'south' | 'north'): SideKey {
+function sideKey(lang: Lang, region: string): SideKey {
   if (lang === 'pt-BR') return 'pt'
   if (lang === 'vi' && region === 'north') return 'viN'
-  return lang
+  if (lang === 'de' || lang === 'en' || lang === 'vi') return lang
+  return 'en'
 }
 
 export function expandTokens(tokens: readonly string[], insert: string): string[] {
@@ -396,11 +408,11 @@ function findFree(words: readonly string[], pattern: readonly string[], used: Re
 export function linkWords(
   conceptId: string,
   targetLang: Lang,
-  targetRegion: 'south' | 'north',
+  targetRegion: string,
   targetSpeech: string,
   targetInsert: string,
   sourceLang: Lang,
-  sourceRegion: 'south' | 'north',
+  sourceRegion: string,
   sourceSpeech: string,
   sourceInsert: string,
 ): WordLink[] {

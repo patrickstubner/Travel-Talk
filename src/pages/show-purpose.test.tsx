@@ -21,7 +21,7 @@ describe('show purpose', () => {
     expect(dictionaries.vi.showPurpose).toBe(
       'Chế độ Đưa hiển thị một câu lớn trên màn hình để bạn đưa cho người khác xem, ví dụ khi cấp cứu hoặc ở nhà thuốc, và có thể phát âm thanh.',
     )
-    expect(new Set(Object.values(dictionaries).map((copy) => copy.showPurpose)).size).toBe(4)
+    expect(new Set(Object.values(dictionaries).map((copy) => copy.showPurpose)).size).toBe(5)
   })
 
   it('places the purpose under the line for the other person', async () => {

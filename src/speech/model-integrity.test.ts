@@ -11,7 +11,7 @@ describe('speech model archives', () => {
   it('pins one Apache small model for every language', () => {
     expect(Object.keys(SPEECH_MODELS).sort()).toEqual([...LANGS].sort())
     for (const lang of LANGS) {
-      const spec = SPEECH_MODELS[lang]
+      const spec = SPEECH_MODELS[lang]!
       const bytes = readFileSync(fileURLToPath(new URL(`../../public/${spec.file}`, import.meta.url)))
       expect(bytes.byteLength, lang).toBe(spec.bytes)
       expect(createHash('sha256').update(bytes).digest('hex'), lang).toBe(spec.sha256)

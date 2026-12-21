@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { LANG_CODES, TARGET_LANGS } from './languages'
+import { CONTENT_LANG_CODES, LANG_CODES, TARGET_LANGS } from './languages'
 
 z.config({ jitless: true })
 
@@ -9,9 +9,9 @@ const lang = langSchema
 
 const textValue = z.string().min(1).max(5000)
 
-/** One non-empty string per registered language. Unknown keys are rejected. */
+/** One non-empty string per content language. Pseudo-languages copy from `pseudoFrom`. */
 export const textAll = z.strictObject(
-  Object.fromEntries(LANG_CODES.map((code) => [code, textValue])) as Record<(typeof LANG_CODES)[number], typeof textValue>,
+  Object.fromEntries(CONTENT_LANG_CODES.map((code) => [code, textValue])) as Record<(typeof CONTENT_LANG_CODES)[number], typeof textValue>,
 )
 
 const text4 = textAll
@@ -107,10 +107,7 @@ const soundForm = z.strictObject({
  */
 export const wordSoundSchema = z.strictObject({
   id: z.string().regex(/^w\.[a-z0-9-]+$/),
-  de: soundForm,
-  en: soundForm,
-  'pt-BR': soundForm,
-  vi: soundForm,
+  ...Object.fromEntries(CONTENT_LANG_CODES.map((code) => [code, soundForm])),
   north: soundForm.optional(),
 })
 

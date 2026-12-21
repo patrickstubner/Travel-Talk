@@ -5,7 +5,7 @@ import { buildDay, type DayPlan } from '../srs/day'
 import { orderedConcepts, usableConcepts } from '../srs/session'
 import type { PlanInput } from './types'
 
-export function conceptsFor(catalog: Catalog, app: Lang, target: Lang, region: 'south' | 'north') {
+export function conceptsFor(catalog: Catalog, app: Lang, target: Lang, region: string) {
   return usableConcepts(orderedConcepts(catalog), app, target, region)
 }
 

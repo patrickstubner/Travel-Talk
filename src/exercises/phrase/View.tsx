@@ -9,6 +9,7 @@ import { TempoSwitch } from '../../components/TempoSwitch'
 import { fixedPart, lineContext } from '../../hooks/explain-parts'
 import { useModelClip } from '../../hooks/use-model-clip'
 import { storedLearnTempo, type SpeedStep } from '../../domain/speed'
+import { uiText } from '../../content/ui-text'
 import { Rating, emptyCard, fromStored, previewDue, type Grade } from '../../srs/scheduler'
 import { cardIdFor, distractorConcepts, gapLabel, stepsFor, targetTextVisible, type LearnStep } from '../../srs/session'
 import { SpeechModelStatus } from '../../speech/SpeechModelStatus'
@@ -184,7 +185,7 @@ export function PhraseView({ item, ctx, onDone }: Props) {
         <RichText text={source.text} />
       </p>
     ) : null
-  const contextNote = lineContext(ctx.copy, ctx.app, current.id, current.context[ctx.app])
+  const contextNote = lineContext(ctx.copy, ctx.app, current.id, uiText(current.context, ctx.app))
   const glossNote = followWords ? [fixedPart(ctx.app, 'ui.gloss', ctx.copy.glossUnchecked), { text: ctx.copy.wordDots, clip: null }] : []
   const sentenceNotes =
     step === 'slow' || step === 'normal'

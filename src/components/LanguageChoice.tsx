@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Lang } from '../domain/languages'
+import { languageDef, type Lang } from '../domain/languages'
 import { dropOtherVoicesIfCached, voiceProgress } from '../audio/offline'
 import { playClip } from '../audio/player'
 import { previewFile, selectedVoice, voicesFor } from '../audio/voices'
@@ -9,7 +9,7 @@ import { APP_LANGS } from '../domain/direction'
 import type { Dictionary } from '../i18n/dictionary'
 import type { Settings } from '../storage/types'
 
-export type LanguagePatch = Pick<Settings, 'appLang' | 'targetLang' | 'viRegion' | 'voices'>
+export type LanguagePatch = Pick<Settings, 'appLang' | 'targetLang' | 'langOptions' | 'voices'>
 
 function voiceLabel(id: string, copy: Dictionary): string {
   if (id === 'vivos-22') return copy.voiceMann1
@@ -27,9 +27,9 @@ function voiceLabel(id: string, copy: Dictionary): string {
 }
 
 function voiceNote(target: Lang, copy: Dictionary): string {
-  if (target === 'vi') return copy.voiceViNote
-  if (target === 'en') return copy.voiceEnNote
-  if (target === 'pt-BR') return copy.voicePtNote
+  if (languageDef(target).tonal) return copy.voiceViNote
+  if (languageDef(target).portugueseSpeech) return copy.voicePtNote
+  if (languageDef(target).htmlLang === 'en-US') return copy.voiceEnNote
   return copy.voiceDeNote
 }
 
@@ -68,7 +68,7 @@ export function LanguageChoice({
     onChange({
       appLang: settings.appLang,
       targetLang: settings.targetLang,
-      viRegion: settings.viRegion,
+      langOptions: settings.langOptions,
       voices: settings.voices,
       ...patch,
     })

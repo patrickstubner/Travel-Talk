@@ -1,5 +1,10 @@
 import { publicUrl } from '../public-url'
 import type { Lang } from '../../content/phrase'
+import { languageDef } from '../domain/languages'
+import { de } from '../domain/languages/de'
+import { en } from '../domain/languages/en'
+import { ptBR } from '../domain/languages/pt-BR'
+import { vi } from '../domain/languages/vi'
 import {
   fetchVerifiedBytes,
   isCancelOrSwitchAbort,
@@ -24,29 +29,29 @@ export type SpeechModelFile = {
   readonly zipBytes: number
 }
 
-export const SPEECH_MODELS: Record<Lang, SpeechModelFile> = {
-  de: {
+export const SPEECH_MODELS: Partial<Record<Lang, SpeechModelFile>> = {
+  [de.code]: {
     file: 'models/vosk-model-small-de-0.15.tar.gz',
     sha256: '96239a97c3ea21a5e10dc98a64ca90b33b321174fdaf1bf23330100cee318eae',
     bytes: 46501380,
     zipSha256: 'b7e53c90b1f0a38456f4cd62b366ecd58803cd97cd42b06438e2c131713d5e43',
     zipBytes: 46499967,
   },
-  en: {
+  [en.code]: {
     file: 'models/vosk-model-small-en-us-0.15.tar.gz',
     sha256: 'c047d1aadfde789344ba10c5b7eb05665f77bdbc71e14fa17d138d66ae2bb6d6',
     bytes: 41206105,
     zipSha256: '30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498',
     zipBytes: 41205931,
   },
-  'pt-BR': {
+  [ptBR.code]: {
     file: 'models/vosk-model-small-pt-0.3.tar.gz',
     sha256: 'b0dba777c534e3adfce4c72340225182962dfc62d6dc4b4bf67dccd1bb4694dd',
     bytes: 32454947,
     zipSha256: '6e1ce909032e1afa7a88e68a3d628ecafff302bdf195befab308826c395e93b7',
     zipBytes: 32453112,
   },
-  vi: {
+  [vi.code]: {
     file: 'models/vosk-model-small-vn-0.4.tar.gz',
     sha256: '28942c7bb5cc1ec7acc8937f56817ed08a6f935c0d9adfb68804e72736932d40',
     bytes: 33657483,
@@ -147,20 +152,25 @@ export function speechMegabytes(bytes: number): number {
   return Math.max(1, Math.round(bytes / 1_000_000))
 }
 
+function speechModelSpec(lang: Lang): SpeechModelFile | undefined {
+  return SPEECH_MODELS[lang]
+}
+
 /** Checked archives already on the device. This does not fetch. */
 export async function cachedSpeechModels(): Promise<Array<{ lang: Lang; bytes: number }>> {
   const found: Array<{ lang: Lang; bytes: number }> = []
   for (const lang of Object.keys(SPEECH_MODELS) as Lang[]) {
-    if (await speechModelCached(lang)) found.push({ lang, bytes: SPEECH_MODELS[lang].bytes })
+    const spec = speechModelSpec(lang)
+    if (spec && (await speechModelCached(lang))) found.push({ lang, bytes: spec.bytes })
   }
   return found
 }
 
 /** Drops one stored archive and the worker that was reading it. This does not fetch. */
 export async function deleteSpeechModel(lang: Lang): Promise<void> {
-  const spec = SPEECH_MODELS[lang]
+  const spec = speechModelSpec(lang)
   const cache = await browserCache()
-  if (cache) await cache.drop(modelUrl(spec.file))
+  if (cache && spec) await cache.drop(modelUrl(spec.file))
   accepted.delete(lang)
   abortSlot(lang, 'cancel')
   if (active === lang) active = null
@@ -169,9 +179,9 @@ export async function deleteSpeechModel(lang: Lang): Promise<void> {
 
 /** True when the checked archive for this language is already on the device. This does not fetch. */
 export async function speechModelCached(lang: Lang): Promise<boolean> {
-  const spec = SPEECH_MODELS[lang]
+  const spec = speechModelSpec(lang)
   const cache = await browserCache()
-  if (!cache) return false
+  if (!cache || !spec) return false
   const url = modelUrl(spec.file)
   const hit = await cache.match(url)
   if (!hit) return false
@@ -209,7 +219,8 @@ export function cancelSpeechModel(lang: Lang): void {
 }
 
 async function loadModel(lang: Lang): Promise<VoskModel | null> {
-  const spec = SPEECH_MODELS[lang]
+  const spec = speechModelSpec(lang)
+  if (!spec) return null
   const url = modelUrl(spec.file)
   const slot = slotFor(lang)
   const controller = new AbortController()
@@ -308,7 +319,7 @@ export async function recognizeSpeech(
   const ready = await ensureSpeechModel(lang)
   if (!ready) return null
   const free = await ready.recognize(samples, sampleRate, null)
-  if (!free || lang !== 'pt-BR') return free
+  if (!free || !languageDef(lang).portugueseSpeech) return free
   const grammarText = portugueseGrammar(expected)
   const rate = portugueseContentRate(expected, free.text, free.confidence)
   const partial = Math.abs(rate - CONTENT_WER_PARTIAL) < 1e-9

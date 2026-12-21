@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { splitWords } from '../content/queries'
-import type { Lang } from '../domain/languages'
+import { languageDef, type Lang } from '../domain/languages'
 import type { WordTime } from '../audio/align'
 import { playSequence, stopSlices } from '../audio/slice'
 import { useRepeatScore, type PitchAnalyzer, type SpeechRecognizer } from '../hooks/use-repeat-score'
@@ -129,7 +129,7 @@ export function RepeatFeedback({
 }: {
   copy: Dictionary
   lang: Lang
-  region: 'south' | 'north'
+  region: string
   speech: string
   words: WordTime[] | null
   modelSamples: Float32Array | null
@@ -264,7 +264,7 @@ export function RepeatFeedback({
               {feedback.you[word.sentence.you]} {feedback.should[word.sentence.should]}
             </p>
           ) : null}
-          {lang === 'vi' && word.tone ? (
+          {languageDef(lang).tonal && word.tone ? (
             <button type="button" className="button wide" onClick={() => setView('tones')}>
               {feedback.toneTap}
             </button>
@@ -438,7 +438,7 @@ function Result({
           {wordsBar ? <ScoreBar label={feedback.words} state={wordsBar} copy={copy} testId="words-bar" /> : null}
         </div>
       ) : null}
-      {lang === 'vi' && voiceId === 'vais1000' ? <p className="hint">{feedback.northern}</p> : null}
+      {languageDef(lang).tonal && voiceId === 'vais1000' ? <p className="hint">{feedback.northern}</p> : null}
       {score?.words?.map((word) =>
         word.sentence ? (
           <p key={`${word.text}-${word.start}-tone`} data-testid="tone-sentence">

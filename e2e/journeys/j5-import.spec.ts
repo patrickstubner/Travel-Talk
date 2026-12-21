@@ -36,6 +36,34 @@ test('J5 restores an export and rejects a file that is not one', async ({ page }
   await expect(page.getByRole('button', { name: /Sprache, die du lernen willst/ })).toHaveCount(0)
   await expect(page.getByRole('status').filter({ hasText: 'Import gespeichert.' })).toHaveCount(0)
 
+  const format3 = {
+    app: 'travel-talk',
+    format: 3,
+    exportedAt: '2026-10-10T00:00:00.000Z',
+    settings: {
+      appLang: 'de',
+      targetLang: 'vi',
+      viRegion: 'south',
+      addressVi: 'anh',
+      addressPt: 'voce',
+      addressDe: 'sie',
+      ptSpeaker: 'obrigado',
+      viContact: 'phone',
+      retention: 0.9,
+      personalNote: '',
+      speed: 'auto',
+    },
+    cards: [],
+  }
+  await page.getByLabel('Fortschritt importieren').setInputFiles({
+    name: 'format3.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(format3)),
+  })
+  const format3Dialog = page.getByRole('dialog', { name: 'Importieren' })
+  await expect(format3Dialog).toBeVisible()
+  await format3Dialog.getByRole('button', { name: 'Abbrechen' }).click()
+
   await page.getByLabel('Fortschritt importieren').setInputFiles(file!)
   const dialog = page.getByRole('dialog', { name: 'Importieren' })
   await expect(dialog).toBeVisible()

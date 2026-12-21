@@ -1,5 +1,6 @@
 import { directionLangs } from './direction'
-import { LANGUAGES, isLang, shortLang, type Lang } from './languages'
+import { regionFor } from './lang-options'
+import { LANGUAGES, isLang, languageDef, shortLang, type Lang } from './languages'
 import { isSpeedStep, type SpeedChoice } from './speed'
 import { completeSettings, type Settings, type TargetPrefs, type UiLangSource } from './settings'
 import { defaultVoice, isBundledVoiceId, voicesFor } from './voices'
@@ -171,7 +172,7 @@ export function captureTargetPrefs(settings: Settings): TargetPrefs {
     ...(settings.learnTempo ? { learnTempo: settings.learnTempo } : {}),
     ...(settings.wordSpeed ? { wordSpeed: settings.wordSpeed } : {}),
     ...(voice ? { voice } : {}),
-    ...(target === 'vi' ? { region: settings.viRegion } : {}),
+    ...(target && languageDef(target).regions ? { region: regionFor(settings.langOptions, target) } : {}),
   }
 }
 
@@ -191,7 +192,15 @@ function applyPrefs(settings: Settings, target: Lang, prefs: TargetPrefs | undef
   next = prefs.learnTempo ? { ...next, learnTempo: prefs.learnTempo } : withoutOptional(next, 'learnTempo')
   next = prefs.wordSpeed ? { ...next, wordSpeed: prefs.wordSpeed } : withoutOptional(next, 'wordSpeed')
   if (prefs.voice) next = { ...next, voices: { ...next.voices, [target]: prefs.voice } }
-  if (target === 'vi' && prefs.region) next = { ...next, viRegion: prefs.region }
+  if (languageDef(target).regions && prefs.region) {
+    next = {
+      ...next,
+      langOptions: {
+        ...next.langOptions,
+        [target]: { ...next.langOptions[target], region: prefs.region },
+      },
+    }
+  }
   return ensureTargetVoice(next, target)
 }
 
@@ -246,11 +255,7 @@ export function commitSettings(previous: Settings, incoming: Settings): Settings
     next = {
       ...moved,
       appLang: incoming.appLang,
-      addressVi: incoming.addressVi,
-      addressPt: incoming.addressPt,
-      addressDe: incoming.addressDe,
-      ptSpeaker: incoming.ptSpeaker,
-      viContact: incoming.viContact,
+      langOptions: incoming.langOptions,
       retention: incoming.retention,
       personalNote: incoming.personalNote,
       highlightWords: incoming.highlightWords,
@@ -283,7 +288,15 @@ export function presentSettings(settings: Settings): Settings {
   if (prefs.learnTempo && isSpeedStep(prefs.learnTempo)) next = { ...next, learnTempo: prefs.learnTempo }
   if (prefs.wordSpeed && isSpeedStep(prefs.wordSpeed)) next = { ...next, wordSpeed: prefs.wordSpeed }
   if (prefs.voice) next = { ...next, voices: { ...next.voices, [target]: prefs.voice } }
-  if (target === 'vi' && (prefs.region === 'south' || prefs.region === 'north')) next = { ...next, viRegion: prefs.region }
+  if (languageDef(target).regions && prefs.region && languageDef(target).regions?.some((region) => region.id === prefs.region)) {
+    next = {
+      ...next,
+      langOptions: {
+        ...next.langOptions,
+        [target]: { ...next.langOptions[target], region: prefs.region },
+      },
+    }
+  }
   return next
 }
 

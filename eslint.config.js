@@ -36,6 +36,18 @@ export default tseslint.config(
           selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
           message: 'dangerouslySetInnerHTML ist verboten.',
         },
+        {
+          selector: "Property[key.name='marginLeft'], Property[key.name='marginRight'], Property[key.name='paddingLeft'], Property[key.name='paddingRight']",
+          message: 'Use logical inline properties instead of physical left/right styles.',
+        },
+        {
+          selector: "JSXAttribute[name.name='style'] Property[key.name='left'], JSXAttribute[name.name='style'] Property[key.name='right']",
+          message: 'Use logical inline properties instead of physical left/right styles.',
+        },
+        {
+          selector: "Property[key.name='textAlign'][value.value='left'], Property[key.name='textAlign'][value.value='right']",
+          message: "Use textAlign: 'start' or 'end' instead of left or right.",
+        },
       ],
     },
   },

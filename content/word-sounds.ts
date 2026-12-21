@@ -1,4 +1,5 @@
-import type { Lang } from './phrase'
+import type { ContentLang, Lang } from './phrase'
+import { languageDef } from '../src/domain/languages'
 
 /**
  * Learner pronunciation for the nineteen checked words.
@@ -26,7 +27,7 @@ export const TONE_CHAO: Record<Tone, string> = {
   ngang: '˧',
 }
 
-const TONE_LABEL: Record<Tone, Record<Lang, string>> = {
+const TONE_LABEL: Record<Tone, Record<ContentLang, string>> = {
   ngang: { de: 'eben', en: 'level', 'pt-BR': 'plano', vi: 'ngang' },
   huyen: { de: 'fallend', en: 'falling', 'pt-BR': 'caindo', vi: 'huyền' },
   sac: { de: 'steigend', en: 'rising', 'pt-BR': 'subindo', vi: 'sắc' },
@@ -35,13 +36,13 @@ const TONE_LABEL: Record<Tone, Record<Lang, string>> = {
   nang: { de: 'schwer', en: 'heavy', 'pt-BR': 'pesado', vi: 'nặng' },
 }
 
-type Reads = Record<Lang, string>
+type Reads = Record<ContentLang, string>
 
 type FormSound = { ipa: string; read: Reads }
 
 const de = (ipa: string, read: Reads): FormSound => ({ ipa, read })
 
-const SOUNDS: Record<string, Record<Lang, FormSound> & { north?: FormSound }> = {
+const SOUNDS: Record<string, Record<ContentLang, FormSound> & { north?: FormSound }> = {
   'w.i': {
     de: de('/ɪç/', { de: 'ich', en: 'ikh', 'pt-BR': 'ikh', vi: 'ích' }),
     en: de('/aɪ/', { de: 'ai', en: 'I', 'pt-BR': 'ái', vi: 'ai' }),
@@ -217,28 +218,30 @@ export function chaoTones(ipa: string): Tone[] {
   return found
 }
 
-function withTones(body: string, tones: readonly Tone[], app: Lang): string {
+function withTones(body: string, tones: readonly Tone[], app: ContentLang): string {
   const parts = body.split(' · ')
   return parts.map((part, index) => `${part}, ${TONE_LABEL[tones[index] ?? 'ngang'][app]}`).join(' · ')
 }
 
-type SpokenWord = { id: string; citation: Record<Lang, string>; north?: string }
+type SpokenWord = { id: string; citation: Record<ContentLang, string>; north?: string }
 
 export function applySound(
   entry: SoundRow,
   word: SpokenWord,
   target: Lang,
   app: Lang,
-  region: 'south' | 'north',
+  region: string,
 ): { ipa: string; read: string } {
-  const form = target === 'vi' && region === 'north' && entry.north ? entry.north : entry[target]
-  if (target !== 'vi') return { ipa: form.ipa, read: form.read[app] }
-  const spoken = region === 'north' && word.north ? word.north : word.citation.vi
+  const targetKey = (target in entry ? target : 'en') as ContentLang
+  const appKey = (app in TONE_LABEL.ngang ? app : 'en') as ContentLang
+  const form = region === 'north' && entry.north && word.north ? entry.north : entry[targetKey]
+  if (!languageDef(target).tonal) return { ipa: form.ipa, read: form.read[appKey] }
+  const spoken = region === 'north' && word.north ? word.north : word.citation[targetKey]
   const tones = syllableTones(spoken)
-  return { ipa: form.ipa, read: withTones(form.read[app], tones, app) }
+  return { ipa: form.ipa, read: withTones(form.read[appKey], tones, appKey) }
 }
 
-export function wordSound(word: SpokenWord, target: Lang, app: Lang, region: 'south' | 'north'): { ipa: string; read: string } {
+export function wordSound(word: SpokenWord, target: Lang, app: Lang, region: string): { ipa: string; read: string } {
   const entry = wordSounds.find((row) => row.id === word.id)
   if (!entry) throw new Error('WORD_SOUND')
   return applySound(entry, word, target, app, region)
