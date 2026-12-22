@@ -45,7 +45,7 @@ export type PlanInput = {
   kind: SessionKind
   app: Lang
   target: Lang
-  region: 'south' | 'north'
+  region: string
   skipWords: boolean
 }
 
@@ -53,7 +53,7 @@ export type ExerciseContext = {
   catalog: CatalogQueries
   app: Lang
   target: Lang
-  region: 'south' | 'north'
+  region: string
   settings: Settings
   prefs: PlaybackPrefs
   playback: PhrasePlaybackApi

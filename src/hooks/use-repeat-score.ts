@@ -7,6 +7,7 @@ import { analyzeModelCached, analyzeUserOnce, pitchWorker } from '../pitch/analy
 import { analysisHop, type Contour } from '../pitch/contour'
 import { scoreRepeat, type BarState, type RepeatScore } from '../pitch/feedback'
 import { fiveStars, wordsBar, type Stars } from '../pitch/stars'
+import { languageDef } from '../domain/languages'
 import { portugueseContentRate, wordErrorRate } from '../speech/text-match'
 import { recognizeSpeech, speechModelsInThisRun, speechState, subscribeSpeech, type HeardSpeech } from '../speech/vosk'
 
@@ -44,7 +45,7 @@ export type RepeatScoreApi = {
 
 export type RepeatScoreInput = {
   lang: Lang
-  region: 'south' | 'north'
+  region: string
   speech: string
   words: WordTime[] | null
   modelSamples: Float32Array | null
@@ -171,7 +172,7 @@ export function useRepeatScore(input: RepeatScoreInput): RepeatScoreApi {
 
   const score = useMemo<RepeatScore | null>(() => {
     if (!modelFeatures || !userFeatures || modelRate <= 0 || userRate <= 0) return null
-    const labels = splitWords(speech)
+    const labels = splitWords(speech, lang)
     const timed = words && words.length === labels.length ? words.map((word, index) => ({ ...word, text: labels[index] ?? '' })) : null
     return scoreRepeat({
       model: modelFeatures.contour,
@@ -202,7 +203,7 @@ export function useRepeatScore(input: RepeatScoreInput): RepeatScoreApi {
   const wer =
     heardText == null
       ? null
-      : lang === 'pt-BR'
+      : languageDef(lang).portugueseSpeech
         ? portugueseContentRate(speech, heardText, heard?.confidence)
         : wordErrorRate(speech, heardText)
   const speechStatus: SpeechStatus = !recognizer ? 'off' : speechKnown ? (heardText == null ? 'failed' : 'ready') : 'pending'

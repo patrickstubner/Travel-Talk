@@ -1,4 +1,5 @@
 import { matchAppLang, type Lang } from '../domain/languages'
+import type { UiLangSource } from '../domain/settings'
 
 /** Browsers send a handful of tags. A longer list is ignored past this point. */
 const MAX_LIST = 32
@@ -35,6 +36,18 @@ export function resolveInitialUiLang(languages: unknown, fallback?: unknown): La
   const fromFallback = classify(fallback)
   if (fromFallback === 'junk' || fromFallback === 'unsupported') return 'en'
   return fromFallback
+}
+
+/** Manual choice wins. Detected profiles follow the browser again on the next start. */
+export function effectiveUiLang(
+  stored: Lang | null,
+  source: UiLangSource | undefined,
+  languages: unknown,
+  fallback?: unknown,
+): Lang {
+  if (source === 'manual' && stored) return stored
+  if (source === 'detected' || !stored) return resolveInitialUiLang(languages, fallback)
+  return stored
 }
 
 /** Reads `languages`, then `language`. A missing object or a throwing getter is a missing list. */

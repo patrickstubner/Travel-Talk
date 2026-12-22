@@ -9,10 +9,12 @@ import { TempoSwitch } from '../../components/TempoSwitch'
 import { fixedPart, lineContext } from '../../hooks/explain-parts'
 import { useModelClip } from '../../hooks/use-model-clip'
 import { storedLearnTempo, type SpeedStep } from '../../domain/speed'
+import { uiText } from '../../content/ui-text'
 import { Rating, emptyCard, fromStored, previewDue, type Grade } from '../../srs/scheduler'
 import { cardIdFor, distractorConcepts, gapLabel, stepsFor, targetTextVisible, type LearnStep } from '../../srs/session'
 import { SpeechModelStatus } from '../../speech/SpeechModelStatus'
 import { heardFile, phraseMedia, practiceRate } from '../media'
+import { sourceLang } from '../../domain/languages'
 import type { ExerciseContext, ExerciseItem, ExerciseResult } from '../types'
 
 type Props = {
@@ -41,6 +43,7 @@ export function PhraseView({ item, ctx, onDone }: Props) {
     enabled: step === 'repeat' && Boolean(take?.samples) && Boolean(media?.targetLine),
     file: media?.modelFile ?? '',
     speech: practiceSpeech,
+    lang: ctx.target,
     referenceFiles: media?.referenceFiles ?? [],
   })
   const { play, forget, stop, yield: yieldPlayback } = ctx.playback
@@ -133,11 +136,13 @@ export function PhraseView({ item, ctx, onDone }: Props) {
   const showTarget = targetTextVisible(step, item.isNew, answered)
   const followWords = ctx.settings.highlightWords !== false
   const revealGloss = step !== 'understand' || answered
-  const links = followWords && revealGloss ? linksFor(concept.id, ctx.target, ctx.app, target.speech, source.speech, ctx.settings) : []
+  const appContent = sourceLang(ctx.app)
+  const links = followWords && revealGloss ? linksFor(concept.id, ctx.target, appContent, target.speech, source.speech, ctx.settings) : []
   const chosen = media.tempo
   const spoken = followWords ? (
     <KaraokeLine
       lang={ctx.target}
+      glossLang={appContent}
       speech={target.speech}
       gloss={revealGloss ? source.speech : null}
       links={links}
@@ -184,7 +189,7 @@ export function PhraseView({ item, ctx, onDone }: Props) {
         <RichText text={source.text} />
       </p>
     ) : null
-  const contextNote = lineContext(ctx.copy, ctx.app, current.id, current.context[ctx.app])
+  const contextNote = lineContext(ctx.copy, ctx.app, current.id, uiText(current.context, ctx.app))
   const glossNote = followWords ? [fixedPart(ctx.app, 'ui.gloss', ctx.copy.glossUnchecked), { text: ctx.copy.wordDots, clip: null }] : []
   const sentenceNotes =
     step === 'slow' || step === 'normal'

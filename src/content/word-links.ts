@@ -1,13 +1,15 @@
-import { DE_ADDRESS, PT_ADDRESS, VI_ADDRESS } from '../../content/address'
+import { addressForms } from '../../content/address'
 import { linkWords, type WordLink } from '../../content/gloss'
 import type { Lang } from '../../content/phrase'
+import { optionValue, regionFor } from '../domain/lang-options'
+import { contentLang } from '../domain/languages'
 import type { Settings } from '../storage/types'
 
 export function addressInsert(lang: Lang, settings: Settings): string {
-  if (lang === 'vi') return VI_ADDRESS.find((form) => form.id === settings.addressVi)?.insert ?? 'anh'
-  if (lang === 'pt-BR') return PT_ADDRESS.find((form) => form.id === settings.addressPt)?.insert ?? 'você'
-  if (lang === 'de') return DE_ADDRESS.find((form) => form.id === settings.addressDe)?.insert ?? 'Sie'
-  return ''
+  const code = contentLang(lang)
+  const chosen = optionValue(settings.langOptions, code, 'address')
+  const forms = addressForms(code)
+  return forms.find((form) => form.id === chosen)?.insert ?? forms[0]?.insert ?? ''
 }
 
 export function linksFor(
@@ -18,15 +20,17 @@ export function linksFor(
   sourceSpeech: string,
   settings: Settings,
 ): WordLink[] {
+  const target = contentLang(targetLang)
+  const source = contentLang(sourceLang)
   return linkWords(
     conceptId,
-    targetLang,
-    settings.viRegion,
+    target,
+    regionFor(settings.langOptions, target),
     targetSpeech,
-    addressInsert(targetLang, settings),
-    sourceLang,
-    settings.viRegion,
+    addressInsert(target, settings),
+    source,
+    regionFor(settings.langOptions, source),
     sourceSpeech,
-    addressInsert(sourceLang, settings),
+    addressInsert(source, settings),
   )
 }

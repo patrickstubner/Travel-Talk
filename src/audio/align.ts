@@ -84,11 +84,11 @@ export function scaleTimes(words: readonly WordTime[], scale: number): WordTime[
   return parseAlignment({ words: scaled }, words.length)
 }
 
-export async function loadAlignment(file: string, speech: string): Promise<WordTime[] | null> {
+export async function loadAlignment(file: string, speech: string, lang?: string): Promise<WordTime[] | null> {
   const name = alignmentName(file)
   if (!name) return null
   if (!cache.has(name)) {
-    const fetched = await fetchAlignment(name, splitWords(speech).length)
+    const fetched = await fetchAlignment(name, splitWords(speech, lang).length)
     if (!fetched) return null
     cache.set(name, fetched)
   }

@@ -6,7 +6,7 @@ import { useSettings } from '../app/use-copy'
 import type { Lang } from '../domain/languages'
 import type { SpeedChoice, SpeedStep } from '../domain/speed'
 import type { CatalogVoice } from '../domain/voices'
-import { prefsFromSettings } from '../storage/types'
+import { prefsFromSettings, regionFromSettings } from '../storage/types'
 
 /**
  * What the learner hears a line with.
@@ -16,7 +16,7 @@ import { prefsFromSettings } from '../storage/types'
 export type PlaybackPrefs = {
   appLang: Lang | null
   target: Lang | null
-  region: 'south' | 'north'
+  region: string
   voice: CatalogVoice | null
   speed: SpeedChoice
   wordSpeed: SpeedStep
@@ -39,7 +39,7 @@ export function usePlaybackPrefs(): PlaybackPrefs {
   return {
     appLang: settings.appLang,
     target,
-    region: settings.viRegion,
+    region: regionFromSettings(settings),
     voice: target ? selectedVoice(settings, target) : null,
     speed: settings.speed,
     wordSpeed: wordTempo(settings),

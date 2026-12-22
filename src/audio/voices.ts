@@ -21,11 +21,8 @@ export function withDefaultVoices(settings: Settings): Settings {
   return completeSettings(settings)
 }
 
-const PREVIEW: Record<Lang, string> = {
-  de: 'de/emergency.help__any__base.m4a',
-  en: 'en/emergency.help__any__base.m4a',
-  'pt-BR': 'pt-BR/emergency.help__any__base.m4a',
-  vi: 'vi/emergency.help__any__base.m4a',
+function previewPath(lang: Lang): string {
+  return `${lang}/emergency.help__any__base.m4a`
 }
 
 /** Voice ids other people still learn with. The active person's own choice is not included. */
@@ -65,7 +62,7 @@ export function spokenWordFile(settings: Settings, lang: Lang, file: string): st
 }
 
 export function previewFile(lang: Lang, voice: CatalogVoice): string {
-  if (voice.provider === 'xtts') return voiceFile(PREVIEW[lang], voice.id, voice.legacy)
+  if (voice.provider === 'xtts') return voiceFile(previewPath(lang), voice.id, voice.legacy)
   return voiceFile(`${lang}/${VOICE_SAMPLE}`, voice.id, voice.legacy)
 }
 

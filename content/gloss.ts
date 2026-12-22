@@ -1,6 +1,7 @@
 import { transportGloss } from './gloss-transport'
 import type { GlossSide, WordLink } from './gloss-side'
 import type { Lang } from './phrase'
+import { contentLang, isLang, languageDef } from '../src/domain/languages'
 
 export type { GlossSide, WordLink }
 
@@ -343,14 +344,28 @@ export const GLOSS: Record<string, readonly GlossSide[]> = {
 
 type SideKey = 'de' | 'en' | 'pt' | 'vi' | 'viN'
 
-export function splitWords(text: string): string[] {
-  return text.split(/\s+/).filter((word) => word.length > 0)
+export function splitWords(text: string, lang?: string): string[] {
+  const trimmed = text.trim()
+  if (!trimmed) return []
+  const useSegmenter = Boolean(lang && isLang(lang) && languageDef(lang).wordSplit === 'segmenter')
+  if (useSegmenter && lang && typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    try {
+      const segmenter = new Intl.Segmenter(lang, { granularity: 'word' })
+      const words = [...segmenter.segment(trimmed)].filter((part) => part.isWordLike).map((part) => part.segment)
+      if (words.length > 0) return words
+    } catch {
+      // Fall back to spaces when the runtime rejects the language tag.
+    }
+  }
+  return trimmed.split(/\s+/).filter((word) => word.length > 0)
 }
 
-function sideKey(lang: Lang, region: 'south' | 'north'): SideKey {
-  if (lang === 'pt-BR') return 'pt'
-  if (lang === 'vi' && region === 'north') return 'viN'
-  return lang
+function sideKey(lang: Lang, region: string): SideKey {
+  const code = contentLang(lang)
+  if (code === 'pt-BR') return 'pt'
+  if (code === 'vi' && region === 'north') return 'viN'
+  if (code === 'de' || code === 'en' || code === 'vi') return code
+  return 'de'
 }
 
 export function expandTokens(tokens: readonly string[], insert: string): string[] {
@@ -396,18 +411,18 @@ function findFree(words: readonly string[], pattern: readonly string[], used: Re
 export function linkWords(
   conceptId: string,
   targetLang: Lang,
-  targetRegion: 'south' | 'north',
+  targetRegion: string,
   targetSpeech: string,
   targetInsert: string,
   sourceLang: Lang,
-  sourceRegion: 'south' | 'north',
+  sourceRegion: string,
   sourceSpeech: string,
   sourceInsert: string,
 ): WordLink[] {
   const groups = GLOSS[conceptId]
   if (!groups) return []
-  const targetWords = splitWords(targetSpeech)
-  const sourceWords = splitWords(sourceSpeech)
+  const targetWords = splitWords(targetSpeech, targetLang)
+  const sourceWords = splitWords(sourceSpeech, sourceLang)
   const usedTarget = new Set<number>()
   const usedSource = new Set<number>()
   const links: WordLink[] = []

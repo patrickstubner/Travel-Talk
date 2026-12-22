@@ -1,4 +1,5 @@
-import { isLang, type Lang } from '../domain/languages'
+import { isLang, languageDef, type Lang } from '../domain/languages'
+import { migrateLangOptions, optionValue, regionFromSettings } from '../domain/lang-options'
 import { legacyDirection } from '../domain/direction'
 import { isSpeedChoice } from '../domain/profile'
 import { defaultSettings, isOnboarded, type Settings, type TargetPrefs, type VoiceMap } from '../domain/settings'
@@ -53,10 +54,6 @@ export type ImportedPerson = {
   settings: Settings
   cards: StoredCard[]
 }
-
-const ADDRESS_VI = new Set(['anh', 'chi', 'em', 'co', 'chu', 'bac', 'ong', 'ba'])
-const ADDRESS_PT = new Set(['voce', 'senhor', 'senhora'])
-const ADDRESS_DE = new Set(['sie', 'du'])
 
 /**
  * A stored `speed` is a deliberate choice and wins.
@@ -132,7 +129,19 @@ export function cleanPersonalNote(value: unknown): string {
  * Before 0.3.0 the row had `pairId` and `uiLang`. The app language becomes the
  * old source language, not a German interface laid over another source.
  */
-export function coerceSettings(raw: Partial<Settings> & { slow?: boolean; pairId?: string | null; uiLang?: string }): Settings {
+export function coerceSettings(
+  raw: Partial<Settings> & {
+    slow?: boolean
+    pairId?: string | null
+    uiLang?: string
+    viRegion?: unknown
+    addressVi?: unknown
+    addressPt?: unknown
+    addressDe?: unknown
+    ptSpeaker?: unknown
+    viContact?: unknown
+  },
+): Settings {
   const legacy = legacyDirection(raw.pairId)
   const appLang = isLang(raw.appLang) ? raw.appLang : (legacy?.app ?? null)
   let targetLang = isLang(raw.targetLang) ? raw.targetLang : (legacy?.target ?? null)
@@ -141,15 +150,10 @@ export function coerceSettings(raw: Partial<Settings> & { slow?: boolean; pairId
   return {
     appLang,
     targetLang,
-    viRegion: raw.viRegion === 'north' ? 'north' : 'south',
+    langOptions: migrateLangOptions(raw),
     ...(cleanVoices(raw.voices) ? { voices: cleanVoices(raw.voices) } : {}),
     ...(raw.voiceHintSeen === true ? { voiceHintSeen: true } : {}),
     ...(raw.highlightWords === false ? { highlightWords: false } : {}),
-    addressVi: typeof raw.addressVi === 'string' && ADDRESS_VI.has(raw.addressVi) ? raw.addressVi : defaultSettings.addressVi,
-    addressPt: typeof raw.addressPt === 'string' && ADDRESS_PT.has(raw.addressPt) ? raw.addressPt : defaultSettings.addressPt,
-    addressDe: typeof raw.addressDe === 'string' && ADDRESS_DE.has(raw.addressDe) ? raw.addressDe : defaultSettings.addressDe,
-    ptSpeaker: raw.ptSpeaker === 'obrigada' ? 'obrigada' : 'obrigado',
-    viContact: raw.viContact === 'zalo' ? 'zalo' : 'phone',
     retention: typeof raw.retention === 'number' && raw.retention >= 0.8 && raw.retention <= 0.97 ? raw.retention : defaultSettings.retention,
     personalNote: cleanPersonalNote(raw.personalNote),
     speed: normalizeSpeed(raw.speed, raw.slow),
@@ -183,7 +187,9 @@ function cleanPerTarget(value: unknown): Settings['perTarget'] | undefined {
       ...(isSpeedStep(raw.learnTempo) ? { learnTempo: raw.learnTempo } : {}),
       ...(isSpeedStep(raw.wordSpeed) ? { wordSpeed: raw.wordSpeed } : {}),
       ...(voice ? { voice } : {}),
-      ...(key === 'vi' && (raw.region === 'south' || raw.region === 'north') ? { region: raw.region } : {}),
+      ...(typeof raw.region === 'string' && languageDef(key).regions?.some((region) => region.id === raw.region)
+        ? { region: raw.region }
+        : {}),
     }
   }
   return Object.keys(perTarget).length > 0 ? perTarget : undefined
@@ -221,8 +227,12 @@ export interface ProgressRepository {
 }
 
 export function prefsFromSettings(lang: string, settings: Settings): string[] {
-  if (lang === 'vi') return [settings.addressVi, settings.viContact]
-  if (lang === 'pt-BR') return [settings.addressPt, settings.ptSpeaker]
-  if (lang === 'de') return [settings.addressDe]
-  return []
+  if (!isLang(lang)) return []
+  const options = languageDef(lang).options ?? []
+  return options
+    .filter((option) => option.id !== 'region')
+    .map((option) => optionValue(settings.langOptions, lang, option.id))
+    .filter((value) => value.length > 0)
 }
+
+export { regionFromSettings }

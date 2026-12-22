@@ -6,8 +6,12 @@ import { useCatalog } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
 import { infoCardParts } from '../hooks/explain-parts'
 import { usePlaybackPrefs } from '../hooks/use-playback-prefs'
+import { sourceLang } from '../domain/languages'
 import { InfoButton } from '../components/InfoButton'
 import { RichText } from '../components/RichText'
+import { AutoText, TargetText } from '../components/TargetText'
+import { regionFromSettings } from '../domain/lang-options'
+import { uiText } from '../content/ui-text'
 
 export function SituationPage() {
   const { situationId = '' } = useParams()
@@ -27,9 +31,9 @@ export function SituationPage() {
   const needle = query.trim().toLocaleLowerCase()
   const visible = concepts.filter((concept) => {
     if (!needle) return true
-    const source = resolvePlayback(concept, app, settings.viRegion, prefs.tags(app))
-    const target = resolvePlayback(concept, targetLang, settings.viRegion, prefs.tags(targetLang))
-    const blob = `${source?.text ?? ''} ${target?.text ?? ''} ${concept.context[ui]}`.toLocaleLowerCase()
+    const source = resolvePlayback(concept, sourceLang(app), regionFromSettings(settings, sourceLang(app)), prefs.tags(sourceLang(app)))
+    const target = resolvePlayback(concept, targetLang, regionFromSettings(settings, targetLang), prefs.tags(targetLang))
+    const blob = `${source?.text ?? ''} ${target?.text ?? ''} ${uiText(concept.context, ui)}`.toLocaleLowerCase()
     return blob.includes(needle)
   })
   const notes = catalog.cultureNotes.filter((note) => note.situationIds.includes(situationId))
@@ -40,25 +44,29 @@ export function SituationPage() {
       <p>
         <Link to="/lookup">{copy.back}</Link>
       </p>
-      <h1>{situation.title[ui]}</h1>
-      <p>{situation.summary[ui]}</p>
+      <h1>{uiText(situation.title, ui)}</h1>
+      <p>{uiText(situation.summary, ui)}</p>
       <label>
         {copy.search}
-        <input value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} />
       </label>
       {visible.length === 0 ? <p>{copy.noResults}</p> : null}
       <ul className="phrase-list">
         {visible.map((concept) => {
-          const target = resolvePlayback(concept, targetLang, settings.viRegion, prefs.tags(targetLang))
-          const source = resolvePlayback(concept, app, settings.viRegion, prefs.tags(app))
+          const target = resolvePlayback(concept, targetLang, regionFromSettings(settings, targetLang), prefs.tags(targetLang))
+          const source = resolvePlayback(concept, sourceLang(app), regionFromSettings(settings, sourceLang(app)), prefs.tags(sourceLang(app)))
           return (
             <li key={concept.id}>
               <Link to={`/phrase/${concept.id}`}>
                 <strong>
-                  <RichText text={target?.text ?? concept.id} />
+                  <TargetText lang={targetLang} testId="target-line">
+                    <RichText text={target?.text ?? concept.id} />
+                  </TargetText>
                 </strong>
                 <span>
-                  <RichText text={source?.text ?? ''} />
+                  <AutoText>
+                    <RichText text={source?.text ?? ''} />
+                  </AutoText>
                 </span>
               </Link>
             </li>
@@ -71,7 +79,7 @@ export function SituationPage() {
           <ul>
             {notes.map((note) => (
               <li key={note.id}>
-                <Link to={`/culture/${note.id}`}>{note.title[ui]}</Link>
+                <Link to={`/culture/${note.id}`}>{uiText(note.title, ui)}</Link>
               </li>
             ))}
           </ul>
@@ -80,10 +88,10 @@ export function SituationPage() {
       {cards.map((card) => (
         <article key={card.id} className="card info-card">
           <div className="info-card-head">
-            <h2>{card.title[ui]}</h2>
+            <h2>{uiText(card.title, ui)}</h2>
             <InfoButton
               label={copy.infoOpen}
-              title={card.title[ui]}
+              title={uiText(card.title, ui)}
               closeLabel={copy.infoClose}
               readLabel={copy.readAloud}
               stopLabel={copy.readAloudStop}

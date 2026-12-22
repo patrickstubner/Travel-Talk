@@ -1,4 +1,5 @@
 import { APP_LANGS, LANGUAGES, shortLang, type Lang } from './languages'
+import { LEGACY_DIRECTIONS as LEGACY } from './languages/legacy'
 import type { LanguageDef } from './languages/type'
 
 function isListed(language: LanguageDef): boolean {
@@ -40,16 +41,6 @@ export function allDirectionIds(): string[] {
 }
 
 /** Pairs shipped before 0.3.0. Used only to read old settings and old files. */
-const LEGACY: Record<string, { app: Lang; target: Lang }> = {
-  'de-vi': { app: 'de', target: 'vi' },
-  'de-pt': { app: 'de', target: 'pt-BR' },
-  'pt-de': { app: 'pt-BR', target: 'de' },
-  'en-pt': { app: 'en', target: 'pt-BR' },
-  'pt-en': { app: 'pt-BR', target: 'en' },
-  'pt-vi': { app: 'pt-BR', target: 'vi' },
-  'vi-pt': { app: 'vi', target: 'pt-BR' },
-}
-
 export function legacyDirection(pairId: string | null | undefined): { app: Lang; target: Lang } | null {
   if (!pairId) return null
   return LEGACY[pairId] ?? null

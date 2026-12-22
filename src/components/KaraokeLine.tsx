@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { splitWords, type WordLink } from '../content/queries'
 import { currentWordIndex, type WordTime } from '../audio/align'
 import { hasPlaceholder, RichText } from './RichText'
+import { dirOf, htmlLang, isLang } from '../domain/languages'
 
 function indexesFor(links: readonly WordLink[], side: 'target' | 'gloss', index: number): number | null {
   const found = links.findIndex((link) => link[side].includes(index))
@@ -66,6 +67,7 @@ export function KaraokeLine({
   seconds,
   note,
   lang,
+  glossLang,
   heading = false,
   template,
 }: {
@@ -76,14 +78,17 @@ export function KaraokeLine({
   seconds: number | null
   note?: string
   lang?: string
+  glossLang?: string
   heading?: boolean
   /** Written line with a slot such as [tên]. The spoken line stays above it. */
   template?: string
 }) {
   const [active, setActive] = useState<number | null>(null)
-  const words = splitWords(speech)
-  const glossWords = gloss ? splitWords(gloss) : []
+  const words = splitWords(speech, lang)
+  const glossWords = gloss ? splitWords(gloss, glossLang ?? lang) : []
   const now = currentWordIndex(times, seconds)
+  const targetDir = lang && isLang(lang) ? dirOf(lang) : undefined
+  const targetLangAttr = lang && isLang(lang) ? htmlLang(lang) : lang
   const row = (
     <WordRow
       words={words}
@@ -97,16 +102,16 @@ export function KaraokeLine({
   return (
     <div className="karaoke-block" data-testid="karaoke">
       {heading ? (
-        <h1 aria-label={speech} lang={lang} data-testid="target-line">
+        <h1 aria-label={speech} lang={targetLangAttr} dir={targetDir} data-testid="target-line">
           {row}
         </h1>
       ) : (
-        <p className="target-line" lang={lang} data-testid="target-line">
+        <p className="target-line" lang={targetLangAttr} dir={targetDir} data-testid="target-line">
           {row}
         </p>
       )}
       {template && hasPlaceholder(template) ? (
-        <p className="placeholder-line" data-testid="placeholder-line" lang={lang}>
+        <p className="placeholder-line" data-testid="placeholder-line" lang={targetLangAttr} dir={targetDir}>
           <RichText text={template} />
         </p>
       ) : null}

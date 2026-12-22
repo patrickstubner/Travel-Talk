@@ -10,8 +10,10 @@ import { spokenFile } from '../audio/voices'
 import { useCards } from '../app/providers'
 import { useSettings } from '../app/use-copy'
 import { directionId } from '../domain/direction'
+import { sourceLang } from '../domain/languages'
 import { cardIdFor } from '../srs/session'
 import { prefsFromSettings, type StoredCard } from '../storage/types'
+import { regionFromSettings } from '../storage/types'
 
 export type PlaybackClip = {
   file: string
@@ -74,14 +76,14 @@ export function usePhrasePlayback(concept: Concept | undefined, opts?: PlaybackO
   const settings = useSettings()
   const app = settings.appLang
   const target = settings.targetLang
-  const direction = app && target ? directionId(app, target) : null
+  const direction = app && target ? directionId(sourceLang(app), target) : null
   const stored =
     opts?.card ??
     (direction && concept ? cards.find((card) => card.cardId === cardIdFor(direction, concept.id)) : undefined)
   const speed = effectiveSpeed(settings.speed, stored)
   const tags = target ? prefsFromSettings(target, settings) : []
   const variantTags = opts?.variant ? [...tags, opts.variant] : tags
-  const resolved = concept && target ? resolvePlayback(concept, target, settings.viRegion, variantTags) : undefined
+  const resolved = concept && target ? resolvePlayback(concept, target, regionFromSettings(settings, target), variantTags) : undefined
   const spoken = resolved && target ? spokenFile(settings, target, resolved.file) : ''
   const resolvedFile = spoken ? tempoFile(spoken, speed) : ''
   const clip = opts?.clip
@@ -202,7 +204,7 @@ export function usePhrasePlayback(concept: Concept | undefined, opts?: PlaybackO
     }
     let live = true
     setAligning(true)
-    void loadAlignment(timingFile, idleSpeech).then((value) => {
+    void loadAlignment(timingFile, idleSpeech, target ?? undefined).then((value) => {
       if (!live) return
       setRawTimes(value)
       setAligning(false)
@@ -210,11 +212,11 @@ export function usePhrasePlayback(concept: Concept | undefined, opts?: PlaybackO
     return () => {
       live = false
     }
-  }, [followWords, idleSpeech, timingFile])
+  }, [followWords, idleSpeech, target, timingFile])
 
   const times =
     rawTimes && (duration == null || alignmentFitsDuration(rawTimes, duration, alignmentScale(timingFile))) ? rawTimes : null
-  const words = idleSpeech ? splitWords(idleSpeech) : []
+  const words = idleSpeech ? splitWords(idleSpeech, target ?? undefined) : []
   let status: PhrasePlaybackApi['status'] = 'idle'
   if (failed) status = 'error'
   else if (playing) status = 'playing'

@@ -2,7 +2,7 @@ import { DE_ADDRESS, PT_ADDRESS, PT_SPEAKER, VI_ADDRESS } from '../../content/ad
 import { splitWords as splitLine } from '../../content/gloss'
 import type { WordLink } from '../../content/gloss'
 import { applySound } from '../../content/word-sounds'
-import type { Lang } from '../domain/languages'
+import { contentLang, languageDef, type Lang } from '../domain/languages'
 import type { Catalog, Word } from '../domain/schema'
 
 export type { Word }
@@ -23,16 +23,22 @@ export function addressLists(): AddressLists {
   return { vi: VI_ADDRESS, pt: PT_ADDRESS, ptSpeaker: PT_SPEAKER, de: DE_ADDRESS }
 }
 
-/** Northern Vietnamese citation when it differs. Every other language uses `citation`. */
-export function spokenCitation(word: Word, lang: Lang, region: 'south' | 'north'): string {
-  if (lang === 'vi' && region === 'north' && word.north) return word.north
-  return word.citation[lang]
+/** Regional citation when the language declares regions and a northern form exists. */
+export function spokenCitation(word: Word, lang: Lang, region: string): string {
+  const code = contentLang(lang)
+  if (languageHasRegions(code) && region === 'north' && word.north) return word.north
+  return word.citation[code] ?? word.citation.de
 }
 
 /** `{lang}/{id}__region__base.m4a`. The voice folder is added later by `voiceFile`. */
-export function wordAudioFile(word: Word, lang: Lang, region: 'south' | 'north'): string {
-  const area = lang === 'vi' && word.north ? region : 'any'
-  return `${lang}/${word.id}__${area}__base.m4a`
+export function wordAudioFile(word: Word, lang: Lang, region: string): string {
+  const code = contentLang(lang)
+  const area = languageHasRegions(code) && word.north ? region : 'any'
+  return `${code}/${word.id}__${area}__base.m4a`
+}
+
+function languageHasRegions(lang: Lang): boolean {
+  return Boolean(languageDef(lang).regions)
 }
 
 export type CatalogQueries = Catalog & {
@@ -41,11 +47,11 @@ export type CatalogQueries = Catalog & {
   concept(id: string): Catalog['concepts'][number] | undefined
   word(id: string): Word | undefined
   wordIds(): string[]
-  spokenCitation(word: Word, lang: Lang, region: 'south' | 'north'): string
-  wordAudioFile(word: Word, lang: Lang, region: 'south' | 'north'): string
-  wordSound(word: Word, target: Lang, app: Lang, region: 'south' | 'north'): { ipa: string; read: string }
+  spokenCitation(word: Word, lang: Lang, region: string): string
+  wordAudioFile(word: Word, lang: Lang, region: string): string
+  wordSound(word: Word, target: Lang, app: Lang, region: string): { ipa: string; read: string }
   keywordsOf(conceptId: string): Word[]
-  splitWords(text: string): string[]
+  splitWords(text: string, lang?: string): string[]
   address: AddressLists
 }
 
@@ -87,13 +93,13 @@ export function createQueries(catalog: Catalog): CatalogQueries {
     wordSound(word, target, app, region) {
       const entry = bySound.get(word.id)
       if (!entry) throw new Error('WORD_SOUND')
-      return applySound(entry, word, target, app, region)
+      return applySound(entry as Parameters<typeof applySound>[0], word, target, app, region)
     },
     keywordsOf(conceptId) {
       return data.words.filter((word) => word.sentences.includes(conceptId))
     },
-    splitWords(text) {
-      return splitLine(text)
+    splitWords(text, lang) {
+      return splitLine(text, lang)
     },
     address: addressLists(),
   }

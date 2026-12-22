@@ -1,6 +1,6 @@
-import type { Lang } from '../src/domain/languages'
+import type { ContentLang, Lang } from '../src/domain/languages'
 
-export type { Lang }
+export type { ContentLang, Lang }
 export { LANGS } from '../src/domain/languages'
 export type Region = 'south' | 'north'
 export type Register = 'formal' | 'neutral' | 'informal'
@@ -29,7 +29,7 @@ export type Concept = {
   priority: number
   register: Register
   tags: string[]
-  context: Record<Lang, string>
+  context: Record<ContentLang, string>
   realizations: Realization[]
 }
 
@@ -37,10 +37,10 @@ export type Situation = {
   id: string
   order: number
   depth: Depth
-  title: Record<Lang, string>
-  summary: Record<Lang, string>
+  title: Record<ContentLang, string>
+  summary: Record<ContentLang, string>
   /** One plain sentence about what the learner can say after this situation. */
-  canDo: Record<Lang, string>
+  canDo: Record<ContentLang, string>
 }
 
 export type Source = {
@@ -53,8 +53,8 @@ export type CultureNote = {
   id: string
   situationIds: string[]
   regions: Array<'VN' | 'BR' | 'DE-CH' | 'EN'>
-  title: Record<Lang, string>
-  body: Record<Lang, string>
+  title: Record<ContentLang, string>
+  body: Record<ContentLang, string>
   sources: Source[]
   geprueft: boolean
 }
@@ -64,8 +64,8 @@ export type InfoCard = {
   situationId: string
   country: 'VN' | 'BR' | 'DE-CH' | 'EN'
   checkedAt: string
-  title: Record<Lang, string>
-  body: Record<Lang, string>
+  title: Record<ContentLang, string>
+  body: Record<ContentLang, string>
   sources: Source[]
   geprueft: boolean
 }
@@ -75,7 +75,7 @@ export type PairNote = {
   sourceLang: Lang
   targetLang: Lang
   conceptId?: string
-  text: Record<Lang, string>
+  text: Record<ContentLang, string>
 }
 
 type Side =
@@ -106,7 +106,7 @@ export function phrase(input: {
   priority?: number
   register?: Register
   tags?: string[]
-  context: Record<Lang, string>
+  context: Record<ContentLang, string>
   de: Side
   en: Side
   pt: Side

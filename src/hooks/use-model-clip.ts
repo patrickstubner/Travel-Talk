@@ -20,8 +20,8 @@ const EMPTY: ModelClip = { model: null, missing: false, times: null, references:
  * Decodes the model clip and the other voices of the same line.
  * Samples stay in memory. Nothing is stored or uploaded.
  */
-export function useModelClip(input: { enabled: boolean; file: string; speech: string; referenceFiles: readonly string[] }): ModelClip {
-  const { enabled, file, speech, referenceFiles } = input
+export function useModelClip(input: { enabled: boolean; file: string; speech: string; lang?: string; referenceFiles: readonly string[] }): ModelClip {
+  const { enabled, file, speech, lang, referenceFiles } = input
   const [clip, setClip] = useState<ModelClip>(EMPTY)
   const referenceKey = referenceFiles.join('\n')
 
@@ -35,7 +35,7 @@ export function useModelClip(input: { enabled: boolean; file: string; speech: st
     setClip((current) => ({ ...current, pending: true }))
     void decodeContourFile(file).then(async (decoded) => {
       if (!live) return
-      const aligned = await loadAlignment(file, speech)
+      const aligned = await loadAlignment(file, speech, lang)
       if (!live) return
       const length = decoded ? decoded.samples.length / decoded.sampleRate : 0
       const times = decoded && aligned && alignmentFitsDuration(aligned, length, alignmentScale(file)) ? aligned : null
@@ -43,7 +43,7 @@ export function useModelClip(input: { enabled: boolean; file: string; speech: st
         names.map(async (name) => {
           const reference = await decodeContourFile(name)
           if (!reference) return null
-          const referenceAligned = await loadAlignment(name, speech)
+          const referenceAligned = await loadAlignment(name, speech, lang)
           const referenceLength = reference.samples.length / reference.sampleRate
           const words = referenceAligned && alignmentFitsDuration(referenceAligned, referenceLength, alignmentScale(name)) ? referenceAligned : null
           return { samples: reference.samples, sampleRate: reference.sampleRate, words }
@@ -61,7 +61,7 @@ export function useModelClip(input: { enabled: boolean; file: string; speech: st
     return () => {
       live = false
     }
-  }, [enabled, file, referenceKey, speech])
+  }, [enabled, file, lang, referenceKey, speech])
 
   return clip
 }

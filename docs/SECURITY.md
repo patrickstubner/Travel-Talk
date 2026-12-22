@@ -1,5 +1,21 @@
 # Sicherheitsprüfung Travel Talk 0.4.0
 
+## R7 generic languages, issue #65 (21 Dec 2026)
+
+Reviewed on this branch, base `main` `5b5279aa26242823ace62713f8e7f57f308b2784`. No new server, account, upload, or network target. Dev dependencies added: `stylelint` 18.2.0 (published 2026-12-02) and `stylelint-plugin-logical-css` 2.1.1 (published 2026-11-17). Both are older than four days. They are not in the app bundle.
+
+| Area | What was checked | Result | Severity |
+|---|---|---|---|
+| Input validation | `langOptions` keeps only registered language codes, option ids matching `^[a-z][a-z0-9-]{0,31}$`, and choice ids matching `^[a-z0-9-]{1,40}$` that exist on that language. Unknown keys, free text, and prototype keys are dropped on load. Format 4 import rejects a choice that is not declared. Format 3 and older format 4 files with the previous fields stay on a strict schema and are migrated after parse. Format 1 and 2 stay strict. `parseJson` still drops `__proto__`, `constructor`, and `prototype`. | Fail closed. | No finding. |
+| Injection | No `innerHTML`, `dangerouslySetInnerHTML`, `eval`, or `new Function`. Option labels and notes come from the registry and are rendered as React text. Choice ids are not used as file names except the existing address ids, which are still the declared ids. `<html lang>` and `dir` come from the registry, not from imported free text. | No new injection path. | No finding. |
+| Secrets | No keys, tokens, or `.env`. | Nothing added to the repo. | No finding. |
+| Permissions | Microphone behaviour is unchanged. | No new permission. | No finding. |
+| Dependencies | `pnpm audit --audit-level=moderate` after adding the two Stylelint packages: no known vulnerabilities. `minimumReleaseAge` stays 5760. No `minimumReleaseAgeExclude`. | No advisory. | No finding. |
+| Error messages | Import errors stay the existing generic strings. A rejected `langOptions` value is not copied into the UI. | No new detail in the UI. | No finding. |
+| Attack surface | No new endpoint, redirect, CDN, or hash route. CSP is unchanged. Hidden `ar-XB` is not offered in the language picker and is not selected from the browser. Format 3 and format 4 import reject `ar-XB` and any other hidden language. A local test profile can still store `ar-XB` in IndexedDB. Content lookups map a pseudo-language through `contentLang`, so `ar-XB` reads German address forms and citations. | Same origin only. | No finding. |
+
+Findings after this change: no critical, high, moderate, or low findings. Residual lows from 1.0.0 and 1.0.1 are unchanged.
+
 ## Test runner and semver advisories (18 Dec 2026)
 
 Reviewed on main `f8ecf4b8f211aea600a4122d0d29ee8c30a0fcec`, base `main` `efa55d17477378c93030d1cdc2b83f4fe2e5147d`. No new server, account, upload, or network target. The app bundle is still Rsbuild. Unit tests now run with `@rstest/core` 0.12.6 instead of Vitest. `vite` is not in `pnpm-lock.yaml`.

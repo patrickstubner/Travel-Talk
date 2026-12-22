@@ -1,11 +1,12 @@
 import { rawCatalog } from '../../content/index'
-import { APP_LANGS, type Lang } from '../domain/languages'
+import { APP_LANGS, languageDef, type Lang } from '../domain/languages'
 import type { Dictionary } from '../i18n/dictionary'
 import { dictionaries } from '../i18n/dictionary'
 import type { Settings } from '../storage/types'
 import { selectedVoice } from './voices'
 import type { SpeedChoice } from './speed'
 import { helpFile, type ExplainPart } from './explain'
+import { uiText } from '../content/ui-text'
 
 export function fixedPart(lang: Lang, id: string, text: string): ExplainPart {
   return { text, clip: helpFile(lang, id) }
@@ -22,10 +23,10 @@ export function pairPart(copy: Dictionary, lang: Lang, noteId: string, text: str
 export function infoCardParts(
   copy: Dictionary,
   lang: Lang,
-  card: { id: string; body: Record<Lang, string>; sources: { title: string }[] },
+  card: { id: string; body: Record<string, string>; sources: { title: string }[] },
 ): ExplainPart[] {
   return [
-    fixedPart(lang, `info.${card.id}`, card.body[lang]),
+    fixedPart(lang, `info.${card.id}`, uiText(card.body, lang)),
     fixedPart(lang, `info.${card.id}.sources`, `${copy.sources}: ${card.sources.map((source) => source.title).join(', ')}`),
   ]
 }
@@ -40,15 +41,15 @@ export function speedPart(copy: Dictionary, lang: Lang, choice: SpeedChoice, per
 
 export function voiceCaption(copy: Dictionary, app: Lang, target: Lang, settings: Settings): ExplainPart {
   const id = selectedVoice(settings, target).id
-  if (target === 'vi') {
+  if (languageDef(target).tonal) {
     return id === 'vais1000' ? fixedPart(app, 'ui.voice-vi', copy.audioVi) : fixedPart(app, 'ui.voice-vi-male', copy.audioViMale)
   }
-  if (target === 'de') {
+  if (languageDef(target).htmlLang === 'de-CH') {
     if (id === 'thorsten-high') return fixedPart(app, 'ui.voice-de-high', copy.audioDeHigh)
     if (id === 'mls-4576') return { text: copy.audioDeFemale, clip: null }
     return fixedPart(app, 'ui.voice-de', copy.audioDe)
   }
-  if (target === 'en') {
+  if (languageDef(target).htmlLang === 'en-US') {
     return id === 'joe' ? fixedPart(app, 'ui.voice-en-male', copy.audioEnMale) : fixedPart(app, 'ui.voice-en', copy.audioEn)
   }
   if (id === 'cadu') return fixedPart(app, 'ui.voice-pt-male', copy.audioPtMale)
@@ -91,10 +92,10 @@ export function collectHelpLines(): { file: string; text: string }[] {
     add(rows, fixedPart(lang, 'ui.voice-en', copy.audioEn))
     add(rows, fixedPart(lang, 'ui.voice-en-male', copy.audioEnMale))
     for (const concept of rawCatalog.concepts) {
-      add(rows, lineContext(copy, lang, concept.id, concept.context[lang]))
+      add(rows, lineContext(copy, lang, concept.id, uiText(concept.context, lang)))
     }
     for (const note of rawCatalog.pairNotes) {
-      add(rows, pairPart(copy, lang, note.id, note.text[lang]))
+      add(rows, pairPart(copy, lang, note.id, uiText(note.text, lang)))
     }
     for (const card of rawCatalog.infoCards) {
       for (const part of infoCardParts(copy, lang, card)) add(rows, part)

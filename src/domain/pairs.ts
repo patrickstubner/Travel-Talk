@@ -1,14 +1,7 @@
 import type { Lang } from './languages'
+import { PAIRS as REGISTRY_PAIRS } from './languages/legacy'
 
-export const PAIRS = [
-  { id: 'de-vi', source: 'de', target: 'vi' },
-  { id: 'de-pt', source: 'de', target: 'pt-BR' },
-  { id: 'pt-de', source: 'pt-BR', target: 'de' },
-  { id: 'en-pt', source: 'en', target: 'pt-BR' },
-  { id: 'pt-en', source: 'pt-BR', target: 'en' },
-  { id: 'pt-vi', source: 'pt-BR', target: 'vi' },
-  { id: 'vi-pt', source: 'vi', target: 'pt-BR' },
-] as const
+export const PAIRS = REGISTRY_PAIRS
 
 export type PairId = (typeof PAIRS)[number]['id']
 

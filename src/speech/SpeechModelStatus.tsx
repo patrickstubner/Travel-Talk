@@ -20,7 +20,7 @@ export function SpeechModelStatus({ copy, lang, uiLang }: { copy: Dictionary; la
   const [state, setState] = useState<SpeechState>(speechState(lang))
   const [offer, setOffer] = useState(false)
   const [saveData, setSaveData] = useState(false)
-  const megabytes = speechMegabytes(SPEECH_MODELS[lang].bytes)
+  const megabytes = speechMegabytes(SPEECH_MODELS[lang]?.bytes ?? 0)
   const name = LANG_LABEL[lang][uiLang]
   useEffect(() => {
     if (!speechModelsInThisRun()) return undefined

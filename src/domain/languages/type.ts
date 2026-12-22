@@ -13,22 +13,39 @@ export type LanguageDef = {
   label: Record<string, string> | 'from-dictionary'
   /** Name in the language picker, in this language. */
   endonym: string
+  /** Required. There is no default: a missing value fails the typecheck. */
   dir: 'ltr' | 'rtl'
   script: string
   /** `lang` on `<html>` when it differs from `code`, such as `de-CH`. */
   htmlLang?: string
   fontStack?: string
+  /** Extra line height for scripts that need it, such as Arabic. */
+  lineHeight?: number
   regions?: readonly LanguageRegion[]
   tonal?: boolean
+  /** Words bar is shown but does not change the star count. */
+  wordsInfoOnly?: boolean
+  /** Use the Portuguese content-word rate and grammar pass. */
+  portugueseSpeech?: boolean
+  /** Compare melody against the other male Piper voices of this language. */
+  melodyReferences?: boolean
+  /** Word split. `segmenter` uses `Intl.Segmenter` when the browser has it. */
+  wordSplit?: 'space' | 'segmenter'
   /** Melody bands in semitones. Green is the tighter band. */
   melody: { readonly green: number; readonly yellow: number }
   /** Band-distance limit for the spectral check. */
   spectralDistanceMax: number
+  /** Rhythm weight used when scoring stars. */
+  rhythmStarWeight?: number
   /** App-text fallback chain. The last entry is `en`. */
   fallback: readonly string[]
   options?: readonly LanguageOptionDef[]
   fillers?: readonly string[]
   status: 'live' | 'beta' | 'hidden'
+  /** Pseudo-language for RTL tests. Never chosen by browser detection. */
+  pseudo?: boolean
+  /** Content language copied when this language is a pseudo-language. */
+  pseudoFrom?: string
 }
 
 export type LanguageRegion = {

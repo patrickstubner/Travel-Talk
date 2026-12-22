@@ -1,6 +1,6 @@
 import { addressForms, applyAddress, hasAddressToken } from '../../content/address'
 import type { Concept, Lang, Realization } from '../../content/phrase'
-import { LANG_CODES } from '../domain/languages'
+import { LANG_CODES, languageDef } from '../domain/languages'
 import { reviseClip } from '../domain/clip-revision'
 import type { Catalog } from '../domain/schema'
 
@@ -43,12 +43,12 @@ export function regionKey(realization: Realization): 'south' | 'north' | 'any' {
 export function pickRealization(
   concept: Concept,
   lang: Lang,
-  viRegion: 'south' | 'north',
+  region: string,
 ): Realization | undefined {
   const rows = concept.realizations.filter((row) => row.lang === lang)
   if (rows.length === 0) return undefined
-  if (lang !== 'vi') return rows[0]
-  return rows.find((row) => row.region === viRegion) ?? rows.find((row) => row.region == null) ?? rows[0]
+  if (!languageDef(lang).regions) return rows[0]
+  return rows.find((row) => row.region === region) ?? rows.find((row) => row.region == null) ?? rows[0]
 }
 
 function stem(lang: Lang, conceptId: string, region: string, variant: string): string {
@@ -58,19 +58,19 @@ function stem(lang: Lang, conceptId: string, region: string, variant: string): s
 export function resolvePlayback(
   concept: Concept,
   lang: Lang,
-  viRegion: 'south' | 'north',
+  region: string,
   prefs: string[],
 ): Playback | undefined {
-  const realization = pickRealization(concept, lang, viRegion)
+  const realization = pickRealization(concept, lang, region)
   if (!realization) return undefined
   const templateText = realization.text
   const templateSpeech = realization.speech ?? realization.text
-  const region = regionKey(realization)
+  const area = regionKey(realization)
   if (hasAddressToken(templateText) || hasAddressToken(templateSpeech)) {
     const forms = addressForms(lang)
     const chosen = forms.find((form) => prefs.includes(form.id)) ?? forms[0]
     if (!chosen) return undefined
-    const fileStem = stem(lang, concept.id, region, chosen.id)
+    const fileStem = stem(lang, concept.id, area, chosen.id)
     return {
       text: applyAddress(templateText, chosen.insert),
       speech: applyAddress(templateSpeech, chosen.insert),
@@ -82,7 +82,7 @@ export function resolvePlayback(
   const text = chosen?.text ?? templateText
   const speech = chosen?.speech ?? chosen?.text ?? templateSpeech
   const variantId = chosen && speech !== templateSpeech ? chosen.id : 'base'
-  const fileStem = stem(lang, concept.id, region, variantId)
+  const fileStem = stem(lang, concept.id, area, variantId)
   return {
     text,
     speech,

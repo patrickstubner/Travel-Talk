@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { resolvePlayback, voiceFile } from '../content/resolve'
 import { directionId } from '../domain/direction'
+import { sourceLang } from '../domain/languages'
 import { melodyReferenceVoices } from '../domain/voices'
 import { SPEED_STEPS, speedPercent, tempoFile } from '../domain/speed'
 import { interfaceLang } from '../app/labels'
@@ -13,12 +14,15 @@ import { usePhrasePlayback } from '../hooks/use-phrase-playback'
 import { usePlaybackPrefs } from '../hooks/use-playback-prefs'
 import { useRepeatTake } from '../hooks/use-repeat-take'
 import { RepeatFeedback } from '../components/RepeatFeedback'
+import { AutoText, TargetText } from '../components/TargetText'
 import { SpeechModelStatus } from '../speech/SpeechModelStatus'
 import { KaraokeLine } from '../components/KaraokeLine'
 import { LearnCard } from '../components/LearnCard'
 import { RichText } from '../components/RichText'
 import { linksFor } from '../content/word-links'
 import { cardIdFor } from '../srs/session'
+import { regionFromSettings } from '../domain/lang-options'
+import { uiText } from '../content/ui-text'
 
 export function PhrasePage() {
   const { conceptId = '' } = useParams()
@@ -29,7 +33,7 @@ export function PhrasePage() {
   const prefs = usePlaybackPrefs()
   const app = settings.appLang
   const targetLang = settings.targetLang
-  const direction = app && targetLang ? directionId(app, targetLang) : null
+  const direction = app && targetLang ? directionId(sourceLang(app), targetLang) : null
   const concept = catalog?.concepts.find((item) => item.id === conceptId)
   const ui = interfaceLang(settings)
   const stored = direction && concept ? cards.find((card) => card.cardId === cardIdFor(direction, concept.id)) : undefined
@@ -40,8 +44,8 @@ export function PhrasePage() {
   const micError = mic.state === 'denied' || mic.state === 'unsupported'
   const mineUrl = mic.take?.url ?? null
   const userAudio = mic.take?.samples && mic.take.sampleRate ? { samples: mic.take.samples, sampleRate: mic.take.sampleRate } : null
-  const target = concept && targetLang ? resolvePlayback(concept, targetLang, settings.viRegion, prefs.tags(targetLang)) : undefined
-  const source = concept && app ? resolvePlayback(concept, app, settings.viRegion, prefs.tags(app)) : undefined
+  const target = concept && targetLang ? resolvePlayback(concept, targetLang, regionFromSettings(settings, targetLang), prefs.tags(targetLang)) : undefined
+  const source = concept && app ? resolvePlayback(concept, sourceLang(app), regionFromSettings(settings, sourceLang(app)), prefs.tags(sourceLang(app))) : undefined
   const followWords = prefs.highlightWords
   const referenceFiles = useMemo(() => {
     if (!target || !targetLang || !prefs.voice) return []
@@ -51,11 +55,12 @@ export function PhrasePage() {
     enabled: Boolean(userAudio && playback.file && target?.speech),
     file: playback.file,
     speech: target?.speech ?? '',
+    lang: targetLang ?? undefined,
     referenceFiles,
   })
   const links = useMemo(() => {
     if (!concept || !target || !source || !app || !targetLang || !followWords) return []
-    return linksFor(concept.id, targetLang, app, target.speech, source.speech, settings)
+    return linksFor(concept.id, targetLang, sourceLang(app), target.speech, source.speech, settings)
   }, [app, concept, followWords, settings, source, target, targetLang])
 
   if (!catalog || !concept || !direction || !app || !targetLang || !target || !source) {
@@ -76,11 +81,11 @@ export function PhrasePage() {
       <LearnCard
         parts={[
           fixedPart(ui, 'ui.example', copy.exampleAudio),
-          lineContext(copy, ui, concept.id, concept.context[ui]),
+          lineContext(copy, ui, concept.id, uiText(concept.context, ui)),
           voiceCaption(copy, ui, targetLang, settings),
           ...(followWords ? [fixedPart(ui, 'ui.gloss', copy.glossUnchecked), { text: copy.wordDots, clip: null }] : []),
           speedPart(copy, ui, settings.speed, percent),
-          ...pairNotes.map((note) => pairPart(copy, ui, note.id, note.text[ui])),
+          ...pairNotes.map((note) => pairPart(copy, ui, note.id, uiText(note.text, ui))),
           fixedPart(ui, 'ui.mic', copy.micHint),
           fixedPart(ui, 'ui.unchecked', copy.uncheckedCalm),
         ]}
@@ -89,6 +94,7 @@ export function PhrasePage() {
           <KaraokeLine
             heading
             lang={targetLang}
+            glossLang={sourceLang(app)}
             speech={target.speech}
             gloss={source.speech}
             links={links}
@@ -98,11 +104,13 @@ export function PhrasePage() {
           />
         ) : (
           <>
-            <h1 data-testid="target-line" lang={targetLang}>
+            <TargetText lang={targetLang} as="h1" testId="target-line">
               <RichText text={target.text} />
-            </h1>
+            </TargetText>
             <p className="gloss">
-              <RichText text={source.text} />
+              <AutoText>
+                <RichText text={source.text} />
+              </AutoText>
             </p>
           </>
         )}
@@ -177,7 +185,7 @@ export function PhrasePage() {
             copy={copy}
             lang={targetLang}
             uiLang={settings.appLang ?? 'de'}
-            region={settings.viRegion}
+            region={regionFromSettings(settings, targetLang)}
             speech={target.speech}
             words={model.times}
             modelSamples={model.model?.samples ?? null}

@@ -120,7 +120,19 @@ describe('people on one device', () => {
       app: 'travel-talk',
       format: 3,
       exportedAt: '2026-10-10T00:00:00.000Z',
-      settings: learning('de', 'en'),
+      settings: {
+        appLang: 'de',
+        targetLang: 'en',
+        viRegion: 'south',
+        addressVi: 'anh',
+        addressPt: 'voce',
+        addressDe: 'sie',
+        ptSpeaker: 'obrigado',
+        viContact: 'phone',
+        retention: 0.9,
+        personalNote: '',
+        speed: 'auto',
+      },
       cards: [card('de-en:meet.hello')],
     })
     const parsed = parseImport(older, concepts)

@@ -20,8 +20,8 @@ describe('stored speech models', () => {
         copy={de}
         uiLang="de"
         models={[
-          { lang: 'de', bytes: SPEECH_MODELS.de.bytes },
-          { lang: 'vi', bytes: SPEECH_MODELS.vi.bytes },
+          { lang: 'de', bytes: SPEECH_MODELS.de!.bytes },
+          { lang: 'vi', bytes: SPEECH_MODELS.vi!.bytes },
         ]}
         onDelete={onDelete}
       />,

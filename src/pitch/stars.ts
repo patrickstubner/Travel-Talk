@@ -1,4 +1,5 @@
 import type { Lang } from '../../content/phrase'
+import { LANGUAGES, languageDef } from '../domain/languages'
 import { CONTENT_WER_CORRECT, CONTENT_WER_GIBBERISH } from '../speech/text-match'
 import { RHYTHM_STAR_WEIGHT, type BarState } from './feedback'
 
@@ -12,7 +13,9 @@ export type Stars = 1 | 2 | 3 | 4 | 5
  * Vosk model missed 58 % of the words on the bundled northern voice in the
  * local smoke test (docs/analysis-speech-recognition.md).
  */
-export const WORDS_INFO_ONLY: ReadonlySet<Lang> = new Set<Lang>(['vi'])
+export const WORDS_INFO_ONLY: ReadonlySet<Lang> = new Set(
+  LANGUAGES.filter((language) => languageDef(language.code).wordsInfoOnly).map((language) => language.code),
+)
 
 /**
  * Words bar from a word error rate. At or below CONTENT_WER_CORRECT the

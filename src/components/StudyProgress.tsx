@@ -3,6 +3,7 @@ import type { Dictionary } from '../i18n/dictionary'
 import { keptShare, studyCounts } from '../srs/progress'
 import type { StoredCard } from '../storage/types'
 import { InfoButton } from './InfoButton'
+import { IsolatedNumber } from './TargetText'
 
 /**
  * Local counts for the active person. The page draws bars. The sentences sit behind the info button.
@@ -43,7 +44,7 @@ export function StudyProgress({
               {study.learnedLabel}
             </span>
             <span className="study-count" aria-hidden="true">
-              {learned}
+              <IsolatedNumber value={learned} lang={lang ?? 'de'} />
             </span>
           </span>
           <span className="study-track" aria-hidden="true">
@@ -65,7 +66,7 @@ export function StudyProgress({
               {study.reviewedLabel}
             </span>
             <span className="study-count" aria-hidden="true">
-              {counts.reviewedToday}
+              <IsolatedNumber value={counts.reviewedToday} lang={lang ?? 'de'} />
             </span>
           </span>
           <span className="study-track" aria-hidden="true">
@@ -78,7 +79,7 @@ export function StudyProgress({
               {study.keptLabel}
             </span>
             <span className="study-count" aria-hidden="true">
-              {kept}%
+              <IsolatedNumber value={kept} lang={lang ?? 'de'} />%
             </span>
           </span>
           <span className="study-track" aria-hidden="true">

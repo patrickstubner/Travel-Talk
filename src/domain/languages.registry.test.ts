@@ -37,7 +37,7 @@ describe('language registry', () => {
       expect(language.short).not.toContain('-')
       expect(language.code.length).toBeGreaterThan(0)
     }
-    expect(LANG_CODES).toEqual(['de', 'en', 'pt-BR', 'vi'])
+    expect(LANG_CODES).toEqual(['de', 'en', 'pt-BR', 'vi', 'ar-XB'])
     expect([...APP_LANGS]).toEqual(['de', 'en', 'pt-BR', 'vi'])
     expect([...TARGET_LANGS]).toEqual(['de', 'en', 'pt-BR', 'vi'])
   })
@@ -72,7 +72,11 @@ describe('language registry', () => {
     expect(MELODY_LIMITS.en).toEqual({ green: 1.5, yellow: 3 })
     expect(MELODY_LIMITS['pt-BR']).toEqual({ green: 2.5, yellow: 5 })
     expect(MELODY_LIMITS.vi).toEqual({ green: 1.5, yellow: 3 })
-    expect(SPECTRAL_DISTANCE_MAX).toEqual({ de: 0.5, en: 0.5, 'pt-BR': 0.5, vi: 0.44 })
+    expect(SPECTRAL_DISTANCE_MAX.de).toBe(0.5)
+    expect(SPECTRAL_DISTANCE_MAX.en).toBe(0.5)
+    expect(SPECTRAL_DISTANCE_MAX['pt-BR']).toBe(0.5)
+    expect(SPECTRAL_DISTANCE_MAX.vi).toBe(0.44)
+    expect(SPECTRAL_DISTANCE_MAX['ar-XB']).toBe(0.5)
     for (const language of LANGUAGES) {
       expect(language.dir === 'ltr' || language.dir === 'rtl').toBe(true)
       expect(dirOf(language.code)).toBe(language.dir)
@@ -133,17 +137,12 @@ describe('language registry', () => {
 
   it('keeps the stored settings shape free of a new field', () => {
     expect(Object.keys(defaultSettings).sort()).toEqual([
-      'addressDe',
-      'addressPt',
-      'addressVi',
       'appLang',
+      'langOptions',
       'personalNote',
-      'ptSpeaker',
       'retention',
       'speed',
       'targetLang',
-      'viContact',
-      'viRegion',
     ])
   })
 })

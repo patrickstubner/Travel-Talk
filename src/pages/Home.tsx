@@ -5,8 +5,10 @@ import { StudyProgress } from '../components/StudyProgress'
 import { useCards, useCatalog, useProgressMeta, useSaveSettings } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
 import { completeSettings, isOnboarded } from '../domain/settings'
+import { sourceLang } from '../domain/languages'
 import { buildDay, dueWordCount, missingKeyword } from '../srs/day'
 import { currentDirection, dueConcepts, orderedConcepts, usableConcepts } from '../srs/session'
+import { regionFromSettings } from '../domain/lang-options'
 
 export function HomePage() {
   const catalog = useCatalog()
@@ -38,7 +40,7 @@ export function HomePage() {
     )
   }
 
-  const usable = usableConcepts(orderedConcepts(catalog), settings.appLang, settings.targetLang, settings.viRegion)
+  const usable = usableConcepts(orderedConcepts(catalog), settings.appLang, settings.targetLang, regionFromSettings(settings))
   const now = new Date()
   const due = dueConcepts(usable, cards, direction, now).length + dueWordCount(cards, direction, now, catalog)
   const planned = buildDay(usable, cards, direction, now, 'new', settings.skipWords === true, catalog)
@@ -46,8 +48,8 @@ export function HomePage() {
   const coming = fresh + planned.waiting
   const words = planned.items.filter((item) => item.kind === 'word').length
   const appLang = settings.appLang
-  const waiting = appLang ? usable.find((concept) => missingKeyword(concept.id, cards, direction, appLang, settings.viRegion, catalog)) : undefined
-  const missing = waiting && appLang ? missingKeyword(waiting.id, cards, direction, appLang, settings.viRegion, catalog) : null
+  const waiting = appLang ? usable.find((concept) => missingKeyword(concept.id, cards, direction, sourceLang(appLang), regionFromSettings(settings, sourceLang(appLang)), catalog)) : undefined
+  const missing = waiting && appLang ? missingKeyword(waiting.id, cards, direction, sourceLang(appLang), regionFromSettings(settings, sourceLang(appLang)), catalog) : null
   const skipped = catalog.concepts.length - usable.length
 
   return (
