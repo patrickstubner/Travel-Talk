@@ -46,13 +46,7 @@ test('J9 mirrors the RTL pseudo language and keeps learning text LTR', async ({ 
   expect(overflow).toBe(true)
 
   await page.goto('#/situation/emergency')
-  const target = page.getByTestId('target-line').first()
-  if (await target.count()) {
-    await expect(target).toHaveAttribute('dir', 'ltr')
-  } else {
-    const bdi = page.locator('bdi[dir="ltr"]').first()
-    await expect(bdi).toBeVisible()
-  }
+  await expect(page.getByTestId('target-line').first()).toHaveAttribute('dir', 'ltr')
 
   await page.goto('#/phrase/emergency.help')
   await expect(page.getByTestId('phrase')).toBeVisible()

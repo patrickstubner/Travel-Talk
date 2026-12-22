@@ -1,4 +1,5 @@
 import type { ContentLang, Lang } from './phrase'
+import { contentLang } from '../src/domain/languages'
 
 export type AddressForm = {
   id: string
@@ -190,7 +191,7 @@ const BY_LANG: Record<string, AddressForm[]> = {
 }
 
 export function addressForms(lang: Lang): AddressForm[] {
-  return BY_LANG[lang]
+  return BY_LANG[contentLang(lang)] ?? []
 }
 
 export function hasAddressToken(text: string): boolean {

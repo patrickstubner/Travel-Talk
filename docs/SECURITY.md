@@ -12,7 +12,7 @@ Reviewed on this branch, base `main` `5b5279aa26242823ace62713f8e7f57f308b2784`.
 | Permissions | Microphone behaviour is unchanged. | No new permission. | No finding. |
 | Dependencies | `pnpm audit --audit-level=moderate` after adding the two Stylelint packages: no known vulnerabilities. `minimumReleaseAge` stays 5760. No `minimumReleaseAgeExclude`. | No advisory. | No finding. |
 | Error messages | Import errors stay the existing generic strings. A rejected `langOptions` value is not copied into the UI. | No new detail in the UI. | No finding. |
-| Attack surface | No new endpoint, redirect, CDN, or hash route. CSP is unchanged. Hidden `ar-XB` is not offered in the language picker and is not selected from the browser. Format 3 and format 4 import reject `ar-XB` and any other hidden language. A local test profile can still store `ar-XB` in IndexedDB. | Same origin only. | No finding. |
+| Attack surface | No new endpoint, redirect, CDN, or hash route. CSP is unchanged. Hidden `ar-XB` is not offered in the language picker and is not selected from the browser. Format 3 and format 4 import reject `ar-XB` and any other hidden language. A local test profile can still store `ar-XB` in IndexedDB. Content lookups map a pseudo-language through `contentLang`, so `ar-XB` reads German address forms and citations. | Same origin only. | No finding. |
 
 Findings after this change: no critical, high, moderate, or low findings. Residual lows from 1.0.0 and 1.0.1 are unchanged.
 

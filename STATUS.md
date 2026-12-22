@@ -10,8 +10,9 @@ Based on main `5b5279aa26242823ace62713f8e7f57f308b2784`. Not merged from this n
 - `splitWords(text, lang)` uses `Intl.Segmenter` when that language sets `wordSplit: 'segmenter'`. `resolveInitialUiLang` still picks the first supported app language. `effectiveUiLang` keeps a manual choice.
 - Vietnamese source lines use `langOptions.vi.region` when Vietnamese is the app language and the learning language has no regions.
 - Format 3 and format 4 import accept only listed languages. Hidden `ar-XB` stays a local test activation.
+- Content lookups map `ar-XB` through `contentLang`, so practice and word links read German forms instead of crashing.
 - Checklist: `docs/new-language.md`. Security review: `docs/SECURITY.md` (section R7).
-- Verification on Node 24: `pnpm run lint`, `pnpm run lint:css`, `pnpm run depcheck` (0 errors, 23 existing warnings), `pnpm run typecheck`, `pnpm test` (513 passed), `pnpm run check:index`, `pnpm run check:content`, `pnpm run build`, `pnpm run test:overflow` (27 passed, including J5 with a format 3 file and J9), `pnpm audit --audit-level=moderate` (no known vulnerabilities). The language-literal check returned 0 matches.
+- Verification on Node 24: `pnpm run lint`, `pnpm run lint:css`, `pnpm run depcheck` (0 errors, 23 existing warnings), `pnpm run typecheck`, `pnpm test` (516 passed), `pnpm run check:index`, `pnpm run check:content`, `pnpm run build`, `pnpm run test:overflow` (27 passed, including J5 with a format 3 file and J9), `pnpm audit --audit-level=moderate` (no known vulnerabilities). The language-literal check returned 0 matches.
 
 ## Addendum 18 Dec 2026: Rstest and semver advisories
 

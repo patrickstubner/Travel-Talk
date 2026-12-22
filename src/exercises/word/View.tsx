@@ -8,6 +8,7 @@ import { meaningChoices } from '../../srs/day'
 import { cardIdFor } from '../../srs/session'
 import { wordSteps } from '../../srs/word-steps'
 import { heardFile } from '../media'
+import { sourceLang } from '../../domain/languages'
 import type { ExerciseContext, ExerciseItem, ExerciseResult } from '../types'
 
 type Props = {
@@ -45,7 +46,7 @@ export function WordView({ item, ctx, onDone }: Props) {
 
   useEffect(() => {
     if (step !== 'word') return
-    setWordOptions(meaningChoices(item.id, blockRef.current, ctx.app, ctx.region, ctx.catalog))
+    setWordOptions(meaningChoices(item.id, blockRef.current, sourceLang(ctx.app), ctx.region, ctx.catalog))
     setPicked(null)
     setAnswered(false)
   }, [ctx.app, ctx.catalog, ctx.region, item.id, step])
@@ -64,8 +65,8 @@ export function WordView({ item, ctx, onDone }: Props) {
   }
 
   const entry = word
-  const meaning = ctx.catalog.spokenCitation(entry, ctx.app, ctx.region)
-  const sound = ctx.catalog.wordSound(entry, ctx.target, ctx.app, ctx.region)
+  const meaning = ctx.catalog.spokenCitation(entry, sourceLang(ctx.app), ctx.region)
+  const sound = ctx.catalog.wordSound(entry, ctx.target, sourceLang(ctx.app), ctx.region)
   const playing = ctx.playback.playing
   const cardId = cardIdFor(ctx.direction, item.id)
 
@@ -156,7 +157,7 @@ export function WordView({ item, ctx, onDone }: Props) {
       <ul className="choices">
         {wordOptions.map((id) => {
           const choice = ctx.catalog.word(id)
-          const label = choice ? ctx.catalog.spokenCitation(choice, ctx.app, ctx.region) : id
+          const label = choice ? ctx.catalog.spokenCitation(choice, sourceLang(ctx.app), ctx.region) : id
           return (
             <li key={id}>
               <button type="button" disabled={answered} onClick={() => void gradeWord(id === word.id)}>

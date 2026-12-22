@@ -59,7 +59,7 @@ export function SituationPage() {
             <li key={concept.id}>
               <Link to={`/phrase/${concept.id}`}>
                 <strong>
-                  <TargetText lang={targetLang}>
+                  <TargetText lang={targetLang} testId="target-line">
                     <RichText text={target?.text ?? concept.id} />
                   </TargetText>
                 </strong>

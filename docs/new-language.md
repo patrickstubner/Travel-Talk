@@ -6,7 +6,7 @@ A new language is content, audio, and one registry entry. Pages, components, hoo
 
 1. Choose the BCP 47 code, for example `es`, and a short token without a hyphen (`short`).
 2. Add `src/domain/languages/es.ts`: roles, `dir` (`ltr` or `rtl`, required), script, regions, tonal flag, melody bands, fallback, options, fillers. Start with `status: 'hidden'`.
-3. Register the language in `LANGUAGES` in `src/domain/languages.ts`. That is the only code line outside the new files.
+3. Register the language in `LANGUAGES` and `LANG_CODES` in `src/domain/languages.ts`. If it is a listed language, add it to `LISTED_LANG_CODES`. If it owns catalog text, keep it out of the `ContentLangCode` exclusion of `arXB.code`. Add its dictionary to the `FILES` map in `src/i18n/dictionary.ts`.
 4. If it is an app language, add `src/i18n/es.ts` with `satisfies Dictionary`. The compiler reports every missing key. `resolveInitialUiLang` then picks it up with no extra detection code.
 5. Add content. The compiler and `pnpm run check:content` report every gap.
    - Every `Record` of catalog text needs the new key (situations, culture, phrase context, words, option notes).

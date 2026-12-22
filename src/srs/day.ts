@@ -1,4 +1,4 @@
-import type { Lang } from '../domain/languages'
+import { contentLang, type Lang } from '../domain/languages'
 import { catalogQueries, type CatalogQueries, type Word } from '../content/queries'
 import { cardBelongs } from '../domain/profile'
 import type { StoredCard } from '../storage/types'
@@ -294,8 +294,9 @@ export function meaningChoices(
 ): string[] {
   const queries = source ?? catalogQueries()
   const pool = [...blockIds, ...queries.words.map((word) => word.id)]
+  const code = contentLang(lang)
   return meaningChoiceIds(correctId, pool, (id) => {
     const word = queries.word(id)
-    return word ? queries.spokenCitation(word, lang, region) : undefined
+    return word ? queries.spokenCitation(word, code, region) : undefined
   })
 }

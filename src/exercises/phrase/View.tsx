@@ -14,6 +14,7 @@ import { Rating, emptyCard, fromStored, previewDue, type Grade } from '../../srs
 import { cardIdFor, distractorConcepts, gapLabel, stepsFor, targetTextVisible, type LearnStep } from '../../srs/session'
 import { SpeechModelStatus } from '../../speech/SpeechModelStatus'
 import { heardFile, phraseMedia, practiceRate } from '../media'
+import { sourceLang } from '../../domain/languages'
 import type { ExerciseContext, ExerciseItem, ExerciseResult } from '../types'
 
 type Props = {
@@ -135,12 +136,13 @@ export function PhraseView({ item, ctx, onDone }: Props) {
   const showTarget = targetTextVisible(step, item.isNew, answered)
   const followWords = ctx.settings.highlightWords !== false
   const revealGloss = step !== 'understand' || answered
-  const links = followWords && revealGloss ? linksFor(concept.id, ctx.target, ctx.app, target.speech, source.speech, ctx.settings) : []
+  const appContent = sourceLang(ctx.app)
+  const links = followWords && revealGloss ? linksFor(concept.id, ctx.target, appContent, target.speech, source.speech, ctx.settings) : []
   const chosen = media.tempo
   const spoken = followWords ? (
     <KaraokeLine
       lang={ctx.target}
-      glossLang={ctx.app}
+      glossLang={appContent}
       speech={target.speech}
       gloss={revealGloss ? source.speech : null}
       links={links}

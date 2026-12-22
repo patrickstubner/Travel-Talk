@@ -92,4 +92,17 @@ describe('word gloss', () => {
     expect(splitWords('Bao nhiêu?', 'vi')).toEqual(['Bao', 'nhiêu?'])
     expect(splitWords('Please call an ambulance.', 'en')).toEqual(['Please', 'call', 'an', 'ambulance.'])
   })
+
+  it('reads German address forms and gloss keys for the RTL pseudo-language', () => {
+    expect(addressInsert('ar-XB', defaultSettings)).toBe(addressInsert('de', defaultSettings))
+    const links = linksFor(
+      'meet.your-name',
+      'vi',
+      'ar-XB',
+      'Anh tên gì?',
+      'Wie heißen Sie?',
+      defaultSettings,
+    )
+    expect(links.length).toBeGreaterThan(0)
+  })
 })

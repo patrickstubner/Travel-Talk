@@ -1,7 +1,7 @@
 import { transportGloss } from './gloss-transport'
 import type { GlossSide, WordLink } from './gloss-side'
 import type { Lang } from './phrase'
-import { isLang, languageDef } from '../src/domain/languages'
+import { contentLang, isLang, languageDef } from '../src/domain/languages'
 
 export type { GlossSide, WordLink }
 
@@ -361,10 +361,11 @@ export function splitWords(text: string, lang?: string): string[] {
 }
 
 function sideKey(lang: Lang, region: string): SideKey {
-  if (lang === 'pt-BR') return 'pt'
-  if (lang === 'vi' && region === 'north') return 'viN'
-  if (lang === 'de' || lang === 'en' || lang === 'vi') return lang
-  return 'en'
+  const code = contentLang(lang)
+  if (code === 'pt-BR') return 'pt'
+  if (code === 'vi' && region === 'north') return 'viN'
+  if (code === 'de' || code === 'en' || code === 'vi') return code
+  return 'de'
 }
 
 export function expandTokens(tokens: readonly string[], insert: string): string[] {

@@ -2,7 +2,7 @@ import { DE_ADDRESS, PT_ADDRESS, PT_SPEAKER, VI_ADDRESS } from '../../content/ad
 import { splitWords as splitLine } from '../../content/gloss'
 import type { WordLink } from '../../content/gloss'
 import { applySound } from '../../content/word-sounds'
-import { languageDef, type Lang } from '../domain/languages'
+import { contentLang, languageDef, type Lang } from '../domain/languages'
 import type { Catalog, Word } from '../domain/schema'
 
 export type { Word }
@@ -25,14 +25,16 @@ export function addressLists(): AddressLists {
 
 /** Regional citation when the language declares regions and a northern form exists. */
 export function spokenCitation(word: Word, lang: Lang, region: string): string {
-  if (languageHasRegions(lang) && region === 'north' && word.north) return word.north
-  return word.citation[lang as keyof typeof word.citation] ?? word.citation.en
+  const code = contentLang(lang)
+  if (languageHasRegions(code) && region === 'north' && word.north) return word.north
+  return word.citation[code] ?? word.citation.de
 }
 
 /** `{lang}/{id}__region__base.m4a`. The voice folder is added later by `voiceFile`. */
 export function wordAudioFile(word: Word, lang: Lang, region: string): string {
-  const area = languageHasRegions(lang) && word.north ? region : 'any'
-  return `${lang}/${word.id}__${area}__base.m4a`
+  const code = contentLang(lang)
+  const area = languageHasRegions(code) && word.north ? region : 'any'
+  return `${code}/${word.id}__${area}__base.m4a`
 }
 
 function languageHasRegions(lang: Lang): boolean {
