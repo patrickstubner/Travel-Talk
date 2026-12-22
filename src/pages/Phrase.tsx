@@ -44,8 +44,8 @@ export function PhrasePage() {
   const micError = mic.state === 'denied' || mic.state === 'unsupported'
   const mineUrl = mic.take?.url ?? null
   const userAudio = mic.take?.samples && mic.take.sampleRate ? { samples: mic.take.samples, sampleRate: mic.take.sampleRate } : null
-  const target = concept && targetLang ? resolvePlayback(concept, targetLang, regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(targetLang)) : undefined
-  const source = concept && app ? resolvePlayback(concept, sourceLang(app), regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(sourceLang(app))) : undefined
+  const target = concept && targetLang ? resolvePlayback(concept, targetLang, regionFromSettings(settings, targetLang), prefs.tags(targetLang)) : undefined
+  const source = concept && app ? resolvePlayback(concept, sourceLang(app), regionFromSettings(settings, sourceLang(app)), prefs.tags(sourceLang(app))) : undefined
   const followWords = prefs.highlightWords
   const referenceFiles = useMemo(() => {
     if (!target || !targetLang || !prefs.voice) return []
@@ -55,6 +55,7 @@ export function PhrasePage() {
     enabled: Boolean(userAudio && playback.file && target?.speech),
     file: playback.file,
     speech: target?.speech ?? '',
+    lang: targetLang ?? undefined,
     referenceFiles,
   })
   const links = useMemo(() => {
@@ -93,6 +94,7 @@ export function PhrasePage() {
           <KaraokeLine
             heading
             lang={targetLang}
+            glossLang={sourceLang(app)}
             speech={target.speech}
             gloss={source.speech}
             links={links}
@@ -183,7 +185,7 @@ export function PhrasePage() {
             copy={copy}
             lang={targetLang}
             uiLang={settings.appLang ?? 'de'}
-            region={regionFromSettings(settings, settings.targetLang ?? 'de')}
+            region={regionFromSettings(settings, targetLang)}
             speech={target.speech}
             words={model.times}
             modelSamples={model.model?.samples ?? null}

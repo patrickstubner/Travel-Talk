@@ -324,7 +324,7 @@ function Result({
   const scored = score?.words ?? null
   const chips =
     scored ??
-    splitWords(speech).map((text) => ({
+    splitWords(speech, lang).map((text) => ({
       text,
       color: null as Band | null,
       melody: null as Band | null,

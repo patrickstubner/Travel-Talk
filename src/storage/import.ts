@@ -2,7 +2,7 @@ import '../zod-setup'
 import { z } from 'zod'
 import { PAIRS } from '../domain/pairs'
 import { directionLangs, legacyDirection } from '../domain/direction'
-import { LANG_CODES } from '../domain/languages'
+import { LISTED_LANG_CODES } from '../domain/languages'
 import { cleanLangOptions, migrateLangOptions } from '../domain/lang-options'
 import { migrateCardList, migrateProgressKey } from '../domain/profile'
 import { isSpeedStep } from '../domain/speed'
@@ -25,7 +25,7 @@ export const IMPORT_FUTURE = 'IMPORT_FUTURE'
 const DAY_MS = 86_400_000
 
 const pairIds = PAIRS.map((pair) => pair.id) as [string, ...string[]]
-const lang = z.enum(LANG_CODES)
+const lang = z.enum(LISTED_LANG_CODES)
 const speedChoice = z.union([z.literal('auto'), z.literal(0.7), z.literal(0.85), z.literal(1)])
 
 const legacySharedFields = {
@@ -69,7 +69,7 @@ const settingsSchemaV2 = z.strictObject({
 })
 
 const voicesSchema = z
-  .strictObject(Object.fromEntries(LANG_CODES.map((code) => [code, z.string().regex(VOICE_ID).optional()])))
+  .strictObject(Object.fromEntries(LISTED_LANG_CODES.map((code) => [code, z.string().regex(VOICE_ID).optional()])))
   .optional()
 
 /** Format 3 stores the two languages. `pairId` and `uiLang` are not fields. */
@@ -339,7 +339,7 @@ function settingsFromV4(settings: z.infer<typeof settingsSchemaV4>): Settings {
     const cleaned = cleanLangOptions(settings.langOptions)
     const raw = settings.langOptions
     for (const [code, row] of Object.entries(raw)) {
-      if (!LANG_CODES.includes(code as (typeof LANG_CODES)[number])) throw new Error('IMPORT_REJECTED')
+      if (!LISTED_LANG_CODES.includes(code as (typeof LISTED_LANG_CODES)[number])) throw new Error('IMPORT_REJECTED')
       for (const [optionId, choiceId] of Object.entries(row)) {
         if (cleaned[code as keyof typeof cleaned]?.[optionId] !== choiceId) throw new Error('IMPORT_REJECTED')
       }

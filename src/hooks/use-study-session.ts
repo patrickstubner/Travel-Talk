@@ -144,7 +144,7 @@ export function useStudySession(): StudySession {
         const target = settingsRef.current.targetLang
         if (!append || current.exerciseType !== 'word' || !book || !app || !target) return
         const cardsNow = [...cardsRef.current.filter((card) => card.cardId !== expected), next]
-        const usable = conceptsFor(book, app, target, regionFromSettings(settingsRef.current, settingsRef.current.targetLang ?? 'de'))
+        const usable = conceptsFor(book, app, target, regionFromSettings(settingsRef.current))
         const queued = newSentenceIds(asDay(queueRef.current))
         const open = newlyOpenSentences(usable, cardsNow, activeDirection, queued, sentenceSlots.current, now)
         if (open.length === 0) return
@@ -223,7 +223,7 @@ export function useStudySession(): StudySession {
     catalog: catalog ?? emptyQueries(),
     app: app ?? 'en',
     target: target ?? 'en',
-    region: regionFromSettings(settings, settings.targetLang ?? 'de'),
+    region: regionFromSettings(settings),
     settings,
     prefs,
     playback,

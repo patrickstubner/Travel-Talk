@@ -3,7 +3,9 @@
 import { cleanup, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from '@rstest/core'
 import { requireCatalog } from '../content/load'
-import { de } from '../i18n/dictionary'
+import { withOption } from '../domain/lang-options'
+import { defaultSettings } from '../domain/settings'
+import { de, vi } from '../i18n/dictionary'
 import { renderWithApp } from '../test/render-with-app'
 
 const catalog = requireCatalog()
@@ -25,5 +27,27 @@ describe('Situation page', () => {
   it('says there are no results for an unknown situation', async () => {
     await renderWithApp(null, { route: '/situation/missing-id' })
     expect(await screen.findByText(de.noResults)).toBeTruthy()
+  })
+
+  it('uses the northern Vietnamese source line when Vietnamese is the app language', async () => {
+    await renderWithApp(null, {
+      route: '/situation/emergency',
+      people: [
+        {
+          name: 'A',
+          settings: {
+            appLang: 'vi',
+            appLangSource: 'manual',
+            targetLang: 'pt-BR',
+            onboarded: true,
+            langOptions: withOption(defaultSettings.langOptions, 'vi', 'region', 'north'),
+          },
+        },
+      ],
+    })
+    expect(await screen.findByRole('heading', { name: 'Khẩn cấp' })).toBeTruthy()
+    expect(screen.getByText('Tôi bị dị ứng với lạc.')).toBeTruthy()
+    expect(screen.queryByText('Tôi bị dị ứng với đậu phộng.')).toBeNull()
+    expect(screen.getByRole('textbox', { name: vi.search })).toBeTruthy()
   })
 })

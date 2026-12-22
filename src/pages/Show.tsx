@@ -41,8 +41,8 @@ export function ShowPage() {
   const concept = list[index] ?? list[0]
   const stored = direction && concept ? cards.find((card) => card.cardId === cardIdFor(direction, concept.id)) : undefined
   const playback = usePhrasePlayback(concept, { card: stored })
-  const target = concept && targetLang ? resolvePlayback(concept, targetLang, regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(targetLang)) : undefined
-  const source = concept && app ? resolvePlayback(concept, sourceLang(app), regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(sourceLang(app))) : undefined
+  const target = concept && targetLang ? resolvePlayback(concept, targetLang, regionFromSettings(settings, targetLang), prefs.tags(targetLang)) : undefined
+  const source = concept && app ? resolvePlayback(concept, sourceLang(app), regionFromSettings(settings, sourceLang(app)), prefs.tags(sourceLang(app))) : undefined
   const followWords = prefs.highlightWords
   const links = useMemo(() => {
     if (!followWords || !concept || !target || !source || !app || !targetLang) return []
@@ -79,6 +79,7 @@ export function ShowPage() {
         <KaraokeLine
           heading
           lang={targetLang}
+          glossLang={sourceLang(app)}
           speech={target.speech}
           gloss={gloss && source ? source.speech : null}
           links={gloss ? links : []}
@@ -127,7 +128,7 @@ export function ShowPage() {
         {copy.situations}
         <select value={concept.id} onChange={(event) => setIndex(list.findIndex((item) => item.id === event.target.value))}>
           {list.map((item) => {
-            const line = resolvePlayback(item, targetLang, regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(targetLang))
+            const line = resolvePlayback(item, targetLang, regionFromSettings(settings, targetLang), prefs.tags(targetLang))
             return (
               <option key={item.id} value={item.id}>
                 {line?.text ?? item.id}

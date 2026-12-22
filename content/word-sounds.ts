@@ -1,5 +1,5 @@
 import type { ContentLang, Lang } from './phrase'
-import { languageDef } from '../src/domain/languages'
+import { contentLang, languageDef } from '../src/domain/languages'
 
 /**
  * Learner pronunciation for the nineteen checked words.
@@ -232,8 +232,8 @@ export function applySound(
   app: Lang,
   region: string,
 ): { ipa: string; read: string } {
-  const targetKey = (target in entry ? target : 'en') as ContentLang
-  const appKey = (app in TONE_LABEL.ngang ? app : 'en') as ContentLang
+  const targetKey = contentLang(target)
+  const appKey = contentLang(app)
   const form = region === 'north' && entry.north && word.north ? entry.north : entry[targetKey]
   if (!languageDef(target).tonal) return { ipa: form.ipa, read: form.read[appKey] }
   const spoken = region === 'north' && word.north ? word.north : word.citation[targetKey]

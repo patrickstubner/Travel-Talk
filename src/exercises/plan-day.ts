@@ -29,7 +29,7 @@ function baseInput(input: PlanDayInput): Omit<PlanInput, 'budget'> | null {
     kind: input.kind,
     app: sourceLang(app),
     target,
-    region: regionFromSettings(input.settings, target),
+    region: regionFromSettings(input.settings),
     skipWords: input.settings.skipWords === true,
   }
 }

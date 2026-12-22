@@ -1,6 +1,7 @@
 import { transportGloss } from './gloss-transport'
 import type { GlossSide, WordLink } from './gloss-side'
 import type { Lang } from './phrase'
+import { isLang, languageDef } from '../src/domain/languages'
 
 export type { GlossSide, WordLink }
 
@@ -346,7 +347,8 @@ type SideKey = 'de' | 'en' | 'pt' | 'vi' | 'viN'
 export function splitWords(text: string, lang?: string): string[] {
   const trimmed = text.trim()
   if (!trimmed) return []
-  if (lang && typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+  const useSegmenter = Boolean(lang && isLang(lang) && languageDef(lang).wordSplit === 'segmenter')
+  if (useSegmenter && lang && typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
     try {
       const segmenter = new Intl.Segmenter(lang, { granularity: 'word' })
       const words = [...segmenter.segment(trimmed)].filter((part) => part.isWordLike).map((part) => part.segment)
@@ -418,8 +420,8 @@ export function linkWords(
 ): WordLink[] {
   const groups = GLOSS[conceptId]
   if (!groups) return []
-  const targetWords = splitWords(targetSpeech)
-  const sourceWords = splitWords(sourceSpeech)
+  const targetWords = splitWords(targetSpeech, targetLang)
+  const sourceWords = splitWords(sourceSpeech, sourceLang)
   const usedTarget = new Set<number>()
   const usedSource = new Set<number>()
   const links: WordLink[] = []

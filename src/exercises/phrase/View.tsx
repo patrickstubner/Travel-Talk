@@ -42,6 +42,7 @@ export function PhraseView({ item, ctx, onDone }: Props) {
     enabled: step === 'repeat' && Boolean(take?.samples) && Boolean(media?.targetLine),
     file: media?.modelFile ?? '',
     speech: practiceSpeech,
+    lang: ctx.target,
     referenceFiles: media?.referenceFiles ?? [],
   })
   const { play, forget, stop, yield: yieldPlayback } = ctx.playback
@@ -139,6 +140,7 @@ export function PhraseView({ item, ctx, onDone }: Props) {
   const spoken = followWords ? (
     <KaraokeLine
       lang={ctx.target}
+      glossLang={ctx.app}
       speech={target.speech}
       gloss={revealGloss ? source.speech : null}
       links={links}

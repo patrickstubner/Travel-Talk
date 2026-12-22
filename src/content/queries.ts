@@ -49,7 +49,7 @@ export type CatalogQueries = Catalog & {
   wordAudioFile(word: Word, lang: Lang, region: string): string
   wordSound(word: Word, target: Lang, app: Lang, region: string): { ipa: string; read: string }
   keywordsOf(conceptId: string): Word[]
-  splitWords(text: string): string[]
+  splitWords(text: string, lang?: string): string[]
   address: AddressLists
 }
 
@@ -96,8 +96,8 @@ export function createQueries(catalog: Catalog): CatalogQueries {
     keywordsOf(conceptId) {
       return data.words.filter((word) => word.sentences.includes(conceptId))
     },
-    splitWords(text) {
-      return splitLine(text)
+    splitWords(text, lang) {
+      return splitLine(text, lang)
     },
     address: addressLists(),
   }

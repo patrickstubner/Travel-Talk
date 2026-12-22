@@ -39,7 +39,7 @@ export function usePlaybackPrefs(): PlaybackPrefs {
   return {
     appLang: settings.appLang,
     target,
-    region: regionFromSettings(settings, settings.targetLang ?? 'de'),
+    region: regionFromSettings(settings),
     voice: target ? selectedVoice(settings, target) : null,
     speed: settings.speed,
     wordSpeed: wordTempo(settings),

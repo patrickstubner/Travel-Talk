@@ -22,9 +22,8 @@ export function phraseMedia(input: {
   voiceId: string
 }) {
   const { concept, settings, app, target, step, tags, voiceId } = input
-  const region = regionFromSettings(settings, settings.targetLang ?? 'de')
-  const source = resolvePlayback(concept, sourceLang(app), region, tags(sourceLang(app)))
-  const targetLine = resolvePlayback(concept, target, region, tags(target))
+  const source = resolvePlayback(concept, sourceLang(app), regionFromSettings(settings, sourceLang(app)), tags(sourceLang(app)))
+  const targetLine = resolvePlayback(concept, target, regionFromSettings(settings, target), tags(target))
   const tempo = storedLearnTempo(settings.learnTempo)
   const rate = practiceRate(step, tempo)
   const practiceFile = targetLine ? tempoFile(spokenFile(settings, target, targetLine.file), rate) : ''

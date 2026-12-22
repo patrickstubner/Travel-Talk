@@ -4,7 +4,7 @@ import { LANG_LABEL, interfaceLang } from '../app/labels'
 import { useActiveTarget, useProfiles, useSaveSettings } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
 import { APP_LANGS } from '../domain/direction'
-import { languageDef, shortLang } from '../domain/languages'
+import { contentLang, languageDef, shortLang } from '../domain/languages'
 import { optionValue, regionFor, withOption } from '../domain/lang-options'
 import { PERSON_LIMIT, cleanPersonName, type Settings } from '../storage/types'
 
@@ -96,7 +96,7 @@ export function TopBar({
   const regionLang = [target, settings.appLang].find((lang) => lang && languageDef(lang).regions) ?? null
   const regionId = regionLang ? regionFor(settings.langOptions, regionLang) : ''
   const variant = regionLang
-    ? (languageDef(regionLang).regions?.find((region) => region.id === regionId)?.label[ui] ?? '')
+    ? (languageDef(regionLang).regions?.find((region) => region.id === regionId)?.label[contentLang(ui)] ?? '')
     : ''
   const targetText = target ? LANG_LABEL[target][ui] : copy.notSelected
   const personName = active?.name ?? ''
@@ -344,7 +344,7 @@ export function TopBar({
                     })
                   }
                 >
-                  {region.label[ui] ?? region.id}
+                  {region.label[contentLang(ui)] ?? region.id}
                 </button>
               ))}
             </div>

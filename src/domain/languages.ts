@@ -22,6 +22,9 @@ export type Lang = (typeof LANGUAGES)[number]['code']
 
 export const LANG_CODES = [de.code, en.code, ptBR.code, vi.code, arXB.code] as const satisfies readonly Lang[]
 
+/** Languages a learner can store or import. Hidden pseudo-languages stay out. */
+export const LISTED_LANG_CODES = [de.code, en.code, ptBR.code, vi.code] as const satisfies readonly Lang[]
+
 /** Languages that own catalog text. Pseudo-languages copy from `pseudoFrom`. */
 export const CONTENT_LANGUAGES = LANGUAGES.filter((language) => !asDef(language).pseudo)
 

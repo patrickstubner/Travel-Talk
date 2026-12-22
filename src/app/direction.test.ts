@@ -34,6 +34,8 @@ describe('document direction', () => {
     await waitFor(() => {
       expect(document.documentElement.dir).toBe('rtl')
       expect(document.documentElement.lang).toBe('ar-XB')
+      expect(document.documentElement.style.lineHeight).toBe('1.7')
+      expect(document.documentElement.style.getPropertyValue('--ui-font')).toContain('Noto Sans Arabic')
     })
   })
 })

@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import type { Lang } from '../../content/phrase'
 import { AppLanguageScreen } from '../components/AppLanguageScreen'
 import { TopBar } from '../components/TopBar'
-import { dirOf } from '../domain/languages'
+import { dirOf, languageDef } from '../domain/languages'
 import { isOnboarded } from '../domain/settings'
 import { readNavigatorUiLang } from './initial-ui-lang'
 import { htmlLang } from './labels'
@@ -56,8 +56,13 @@ function ShellFrame({
   const needsName = Boolean(active && active.name === '') && !needsAppLanguage
 
   useEffect(() => {
-    document.documentElement.lang = htmlLang(ui)
-    document.documentElement.dir = dirOf(ui)
+    const root = document.documentElement
+    const def = languageDef(ui)
+    root.lang = htmlLang(ui)
+    root.dir = dirOf(ui)
+    if (def.fontStack) root.style.setProperty('--ui-font', def.fontStack)
+    else root.style.removeProperty('--ui-font')
+    root.style.lineHeight = def.lineHeight ? String(def.lineHeight) : ''
   }, [ui])
 
   if (!catalogOk) {

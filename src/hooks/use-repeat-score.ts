@@ -172,7 +172,7 @@ export function useRepeatScore(input: RepeatScoreInput): RepeatScoreApi {
 
   const score = useMemo<RepeatScore | null>(() => {
     if (!modelFeatures || !userFeatures || modelRate <= 0 || userRate <= 0) return null
-    const labels = splitWords(speech)
+    const labels = splitWords(speech, lang)
     const timed = words && words.length === labels.length ? words.map((word, index) => ({ ...word, text: labels[index] ?? '' })) : null
     return scoreRepeat({
       model: modelFeatures.contour,

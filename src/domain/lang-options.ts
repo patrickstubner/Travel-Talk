@@ -101,7 +101,14 @@ export function migrateLangOptions(raw: LegacyFields): LangOptions {
   return cleanLangOptions(next)
 }
 
+/**
+ * Region for one language. A language without regions uses the region-bearing
+ * language of the profile (target first, then app), matching the top bar.
+ */
 export function regionFromSettings(settings: { langOptions?: LangOptions; targetLang: Lang | null; appLang: Lang | null }, lang?: Lang | null): string {
+  if (lang && languageDef(lang).regions) return regionFor(settings.langOptions, lang)
+  const bearing = [settings.targetLang, settings.appLang].find((code) => code && languageDef(code).regions)
+  if (bearing) return regionFor(settings.langOptions, bearing)
   const code = lang ?? settings.targetLang ?? settings.appLang
   if (!code) return 'south'
   return regionFor(settings.langOptions, code)

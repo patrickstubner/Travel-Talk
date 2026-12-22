@@ -24,8 +24,8 @@ export function LookupPage() {
     if (!catalog || !settings.appLang || !settings.targetLang || !query.trim()) return []
     const needle = query.trim().toLocaleLowerCase()
     return catalog.concepts.filter((concept) => {
-      const source = resolvePlayback(concept, sourceLang(settings.appLang ?? 'de'), regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(sourceLang(settings.appLang ?? 'de')))
-      const target = resolvePlayback(concept, settings.targetLang ?? settings.appLang ?? 'de', regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(settings.targetLang ?? settings.appLang ?? 'de'))
+      const source = resolvePlayback(concept, sourceLang(settings.appLang ?? 'de'), regionFromSettings(settings, sourceLang(settings.appLang ?? 'de')), prefs.tags(sourceLang(settings.appLang ?? 'de')))
+      const target = resolvePlayback(concept, settings.targetLang ?? settings.appLang ?? 'de', regionFromSettings(settings, settings.targetLang ?? settings.appLang ?? 'de'), prefs.tags(settings.targetLang ?? settings.appLang ?? 'de'))
       const blob = `${source?.text ?? ''} ${target?.text ?? ''} ${uiText(concept.context, ui)}`.toLocaleLowerCase()
       return blob.includes(needle)
     })
@@ -49,8 +49,8 @@ export function LookupPage() {
       {hits.length > 0 ? (
         <ul className="phrase-list">
           {hits.map((concept) => {
-            const target = resolvePlayback(concept, targetLang, regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(targetLang))
-            const source = resolvePlayback(concept, sourceLang(app), regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(sourceLang(app)))
+            const target = resolvePlayback(concept, targetLang, regionFromSettings(settings, targetLang), prefs.tags(targetLang))
+            const source = resolvePlayback(concept, sourceLang(app), regionFromSettings(settings, sourceLang(app)), prefs.tags(sourceLang(app)))
             return (
               <li key={concept.id}>
                 <Link to={`/phrase/${concept.id}`}>

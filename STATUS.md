@@ -7,10 +7,11 @@ Based on main `5b5279aa26242823ace62713f8e7f57f308b2784`. Not merged from this n
 - `Settings.langOptions` replaces `addressVi`, `addressPt`, `addressDe`, `ptSpeaker`, `viContact`, and `viRegion`. Old rows and format 3 files migrate on load. Export format 4 writes `langOptions`. Format 3 stays importable. Older format 4 files with the previous fields still import. Values are checked against registry choices.
 - UI strings live in `src/i18n/<code>.ts`. `dictionaries` follows the registry. Hidden `ar-XB` is generated from German for RTL tests and is never chosen from the browser.
 - Every language has a required `dir`. The shell sets `<html lang dir>` from the active UI language. Target lines use `TargetText`. CSS uses logical properties. `pnpm run lint:css` runs in CI.
-- `splitWords` uses `Intl.Segmenter` when the runtime provides it. `resolveInitialUiLang` still picks the first supported app language. `effectiveUiLang` keeps a manual choice.
+- `splitWords(text, lang)` uses `Intl.Segmenter` when that language sets `wordSplit: 'segmenter'`. `resolveInitialUiLang` still picks the first supported app language. `effectiveUiLang` keeps a manual choice.
+- Vietnamese source lines use `langOptions.vi.region` when Vietnamese is the app language and the learning language has no regions.
+- Format 3 and format 4 import accept only listed languages. Hidden `ar-XB` stays a local test activation.
 - Checklist: `docs/new-language.md`. Security review: `docs/SECURITY.md` (section R7).
-- Verification on Node 24: `pnpm run lint`, `pnpm run lint:css`, `pnpm run depcheck` (0 errors, 23 existing warnings), `pnpm run typecheck`, `pnpm test` (509 passed), `pnpm run check:index`, `pnpm run check:content`, `pnpm run build`, `pnpm run test:overflow` (27 passed, including J5 with a format 3 file and J9), `pnpm audit --audit-level=moderate` (no known vulnerabilities). The language-literal check returned 0 matches.
-- Tools: `rg`, Rstest, `tsc`, ESLint, Stylelint, dependency-cruiser, Playwright, `pnpm audit`. No paid service.
+- Verification on Node 24: `pnpm run lint`, `pnpm run lint:css`, `pnpm run depcheck` (0 errors, 23 existing warnings), `pnpm run typecheck`, `pnpm test` (513 passed), `pnpm run check:index`, `pnpm run check:content`, `pnpm run build`, `pnpm run test:overflow` (27 passed, including J5 with a format 3 file and J9), `pnpm audit --audit-level=moderate` (no known vulnerabilities). The language-literal check returned 0 matches.
 
 ## Addendum 18 Dec 2026: Rstest and semver advisories
 

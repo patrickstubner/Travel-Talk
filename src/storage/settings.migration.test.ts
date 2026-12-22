@@ -97,4 +97,29 @@ describe('settings migration', () => {
     })
     expect(() => parseImport(bad, concepts)).toThrow('IMPORT_REJECTED')
   })
+
+  it('rejects a format 4 file that activates the hidden pseudo-language', () => {
+    const bad = JSON.stringify({
+      app: 'travel-talk',
+      format: 4,
+      exportedAt: '2026-10-10T00:00:00.000Z',
+      scope: 'person',
+      people: [
+        {
+          name: 'A',
+          level: 0,
+          settings: {
+            appLang: 'ar-XB',
+            targetLang: 'vi',
+            langOptions: {},
+            retention: 0.9,
+            personalNote: '',
+            speed: 'auto',
+          },
+          cards: [],
+        },
+      ],
+    })
+    expect(() => parseImport(bad, concepts)).toThrow('IMPORT_REJECTED')
+  })
 })

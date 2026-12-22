@@ -10,9 +10,19 @@ export type { Dictionary }
 export { de, en, vi, arXB }
 export { ptBR as pt }
 
-const FILES: readonly Dictionary[] = [de, en, ptBR, vi, arXB]
+const FILES: Record<Lang, Dictionary> = {
+  de,
+  en,
+  'pt-BR': ptBR,
+  vi,
+  'ar-XB': arXB,
+}
 
-/** Dictionaries keyed by registry code, in registration order. */
+/** Dictionaries keyed by registry code. A missing file fails at load. */
 export const dictionaries: Record<Lang, Dictionary> = Object.fromEntries(
-  LANGUAGES.map((language, index) => [language.code, FILES[index] ?? en]),
+  LANGUAGES.map((language) => {
+    const dictionary = FILES[language.code]
+    if (!dictionary) throw new Error('I18N')
+    return [language.code, dictionary]
+  }),
 ) as Record<Lang, Dictionary>

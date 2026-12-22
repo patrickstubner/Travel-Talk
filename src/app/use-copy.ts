@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { Lang } from '../../content/phrase'
 import { dictionaries } from '../i18n/dictionary'
-import { readNavigatorUiLang } from './initial-ui-lang'
+import { effectiveUiLang } from './initial-ui-lang'
 import { interfaceLang } from './labels'
 import { useSettings } from './providers'
 
@@ -15,10 +15,21 @@ export function useInterfaceLang(): Lang {
   const settings = useSettings()
   const override = useContext(UiLangOverride)
   if (override) return override
-  if (settings.appLang && settings.appLangSource === 'detected') {
-    return readNavigatorUiLang(typeof navigator === 'undefined' ? undefined : navigator)
+  if (!settings.appLang) return interfaceLang(settings)
+  const nav = typeof navigator === 'undefined' ? undefined : navigator
+  let languages: unknown
+  let language: unknown
+  try {
+    languages = nav?.languages
+  } catch {
+    languages = undefined
   }
-  return interfaceLang(settings)
+  try {
+    language = nav?.language
+  } catch {
+    language = undefined
+  }
+  return effectiveUiLang(settings.appLang, settings.appLangSource, languages, language)
 }
 
 export function useCopy() {

@@ -31,8 +31,8 @@ export function SituationPage() {
   const needle = query.trim().toLocaleLowerCase()
   const visible = concepts.filter((concept) => {
     if (!needle) return true
-    const source = resolvePlayback(concept, sourceLang(app), regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(sourceLang(app)))
-    const target = resolvePlayback(concept, targetLang, regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(targetLang))
+    const source = resolvePlayback(concept, sourceLang(app), regionFromSettings(settings, sourceLang(app)), prefs.tags(sourceLang(app)))
+    const target = resolvePlayback(concept, targetLang, regionFromSettings(settings, targetLang), prefs.tags(targetLang))
     const blob = `${source?.text ?? ''} ${target?.text ?? ''} ${uiText(concept.context, ui)}`.toLocaleLowerCase()
     return blob.includes(needle)
   })
@@ -53,8 +53,8 @@ export function SituationPage() {
       {visible.length === 0 ? <p>{copy.noResults}</p> : null}
       <ul className="phrase-list">
         {visible.map((concept) => {
-          const target = resolvePlayback(concept, targetLang, regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(targetLang))
-          const source = resolvePlayback(concept, sourceLang(app), regionFromSettings(settings, settings.targetLang ?? 'de'), prefs.tags(sourceLang(app)))
+          const target = resolvePlayback(concept, targetLang, regionFromSettings(settings, targetLang), prefs.tags(targetLang))
+          const source = resolvePlayback(concept, sourceLang(app), regionFromSettings(settings, sourceLang(app)), prefs.tags(sourceLang(app)))
           return (
             <li key={concept.id}>
               <Link to={`/phrase/${concept.id}`}>

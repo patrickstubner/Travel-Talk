@@ -12,7 +12,7 @@
   --muted: #5c5348;
   --serif: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
   --sans: "Avenir Next", "Segoe UI", sans-serif;
-  font-family: var(--sans);
+  font-family: var(--ui-font, var(--sans));
   background: var(--paper);
   color: var(--ink);
 }
@@ -662,9 +662,6 @@ a.menu-card span { color: var(--muted); }
 .show-mode .tone-you { background: #3a2a22; color: #f4efe6; border-color: #e7a090; }
 .show-mode .tone-tile span { color: #d4c8b6; }
 
-.dir-icon { display: inline-block; }
-[dir='rtl'] .dir-icon { transform: scaleX(-1); }
-[dir='rtl'] { line-height: 1.7; }
 
 @media (min-width: 800px) {
   .layout { display: grid; grid-template-columns: 13rem minmax(0, 1fr); min-block-size: calc(100vh - 4rem); }

@@ -87,4 +87,9 @@ describe('word gloss', () => {
     const links = linkWords('meet.hello', 'de', 'south', 'Hallo.', 'Sie', 'en', 'south', 'Hello.', '')
     expect(links).toEqual([])
   })
+
+  it('keeps space splitting unless the language asks for the segmenter', () => {
+    expect(splitWords('Bao nhiêu?', 'vi')).toEqual(['Bao', 'nhiêu?'])
+    expect(splitWords('Please call an ambulance.', 'en')).toEqual(['Please', 'call', 'an', 'ambulance.'])
+  })
 })
