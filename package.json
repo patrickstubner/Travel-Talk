@@ -36,7 +36,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@rsbuild/core": "2.3.10",
     "@rsbuild/plugin-react": "2.1.1",
     "@rstest/core": "0.12.6",
@@ -49,11 +49,11 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "fake-indexeddb": "6.2.9",
     "happy-dom": "21.0.4",
-    "stylelint": "18.2.0",
+    "stylelint": "18.3.0",
     "stylelint-plugin-logical-css": "2.1.1",
     "tsx": "4.23.16",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.76.0",
+    "typescript-eslint": "8.77.0",
     "workbox-build": "7.4.1"
   },
   "packageManager": "pnpm@10.34.9",
