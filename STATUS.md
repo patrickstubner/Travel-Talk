@@ -1,5 +1,11 @@
 # STATUS.md – Stand 21.12.2026, app version 1.2.1. Older notes below keep their original dates.
 
+## Addendum 1 January 2027: prompt cache stability
+Branch `docs/prompt-cache-stability`, based on main `eaba3ed4cc574bbfa10c992ef4ccef1df603e85c`. Documentation only.
+- Done: added the "Prompt cache stability (token saving)" section to `AGENTS.md`.
+- Open: CI and independent review by Stabschef; merge only the exact approved head.
+- Tools: Git, GitHub CLI (`gh`), ripgrep and gitleaks locally; no cloud agent.
+
 ## Addendum 21 Dec 2026: R7 generic languages (#65)
 
 Based on main `5b5279aa26242823ace62713f8e7f57f308b2784`. Not merged from this note.
