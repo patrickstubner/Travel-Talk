@@ -14,6 +14,15 @@ Based on main `5b5279aa26242823ace62713f8e7f57f308b2784`. Not merged from this n
 - Checklist: `docs/new-language.md`. Security review: `docs/SECURITY.md` (section R7).
 - Verification on Node 24: `pnpm run lint`, `pnpm run lint:css`, `pnpm run depcheck` (0 errors, 23 existing warnings), `pnpm run typecheck`, `pnpm test` (516 passed), `pnpm run check:index`, `pnpm run check:content`, `pnpm run build`, `pnpm run test:overflow` (27 passed, including J5 with a format 3 file and J9), `pnpm audit --audit-level=moderate` (no known vulnerabilities). The language-literal check returned 0 matches.
 
+## Addendum 1 January 2027: dependency security fixes
+
+Branch `fix/dependency-security-audit`, based on main `eaba3ed4cc574bbfa10c992ef4ccef1df603e85c`. Separate from the prompt cache documentation PR #127.
+
+- Done: updated transitive dependencies to clear the dependency audit. Details: [docs/SECURITY.md](docs/SECURITY.md). No application code change and no app version bump.
+- Checks: frozen-lockfile install, lint, CSS lint, dependency check (0 errors, 23 existing warnings), content index check, content check, typecheck, tests (516/516 in 92 files), and build passed. `pnpm audit --audit-level=moderate`: no known vulnerabilities.
+- Open: CI and independent review by Stabschef; merge only the exact approved head. The project owner must also approve the major `glob` update before merging.
+- Tools: Git, GitHub CLI (`gh`), ripgrep, pnpm, Python, and gitleaks locally; no cloud agent. Ripgrep located override references, and pnpm updated the lockfile and produced the audit results.
+
 ## Addendum 18 Dec 2026: Rstest and semver advisories
 
 Based on main `efa55d17477378c93030d1cdc2b83f4fe2e5147d`. Not merged from this note.
