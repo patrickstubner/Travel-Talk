@@ -3,6 +3,7 @@ import { de } from './languages/de'
 import { ptBR } from './languages/pt-BR'
 import { vi } from './languages/vi'
 import type { LanguageOptionDef } from './languages/type'
+import { DEVICE_VOICE_OPTION, isDeviceVoiceValue } from './device-voice-id'
 
 export type LangOptions = Partial<Record<Lang, Record<string, string>>>
 
@@ -27,6 +28,20 @@ export function defaultLangOptions(): LangOptions {
     options[language.code] = row
   }
   return options
+}
+
+/** Stored German device voice for listening, or '' for the bundled voice. */
+export function deviceListenVoice(options: LangOptions | undefined): string {
+  const stored = options?.de?.[DEVICE_VOICE_OPTION]
+  return isDeviceVoiceValue(stored) ? stored : ''
+}
+
+export function withDeviceListenVoice(options: LangOptions | undefined, voiceId: string): LangOptions {
+  const base: LangOptions = { ...defaultLangOptions(), ...options }
+  const de = { ...base.de }
+  if (isDeviceVoiceValue(voiceId)) de[DEVICE_VOICE_OPTION] = voiceId
+  else delete de[DEVICE_VOICE_OPTION]
+  return { ...base, de }
 }
 
 export function optionValue(options: LangOptions | undefined, lang: Lang, optionId: string): string {
@@ -60,6 +75,11 @@ export function cleanLangOptions(value: unknown): LangOptions {
     if (!def.options) continue
     const next: Record<string, string> = { ...cleaned[lang] }
     for (const [optionId, choiceId] of Object.entries(row as Record<string, unknown>)) {
+      // German listening voice: a device voice URI, kept only when it looks like an identifier.
+      if (lang === 'de' && optionId === DEVICE_VOICE_OPTION) {
+        if (isDeviceVoiceValue(choiceId)) next[optionId] = choiceId
+        continue
+      }
       if (!OPTION_ID.test(optionId) || typeof choiceId !== 'string' || !CHOICE_ID.test(choiceId)) continue
       const option = def.options.find((item) => item.id === optionId)
       if (!option || !option.choices.some((choice) => choice.id === choiceId)) continue

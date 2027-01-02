@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2 — 2027-01-02
+
+- Settings offer an optional device voice for listening to German lesson sentences, for example a Swiss German voice installed on the phone. Only voices installed on the device (localService) are listed, Swiss German first, then Austrian German, then other German. The option is hidden when German is not a learning language or the device has no such voice. It is stored per profile in Settings.langOptions.de. A preview speaks the sample sentence. Scoring still uses the bundled reference audio. The bundled German voices are unchanged.
+
 ## 1.2.1 — 2026-12-06
 
 - The first screen asks for the app language with one dropdown instead of a button per language. Each option is the language's own name: Deutsch, English, Português (Brasil), Tiếng Việt. The list follows the supported UI languages, so a later language shows up once it has an endonym. Preselection from the browser is unchanged. Continue stays the green primary button.
