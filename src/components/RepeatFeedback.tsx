@@ -117,6 +117,7 @@ export function RepeatFeedback({
   words,
   modelSamples,
   modelRate,
+  modelTempo,
   userSamples,
   userRate,
   modelMissing,
@@ -134,6 +135,8 @@ export function RepeatFeedback({
   words: WordTime[] | null
   modelSamples: Float32Array | null
   modelRate: number
+  /** Tempo of the reference clip that was heard (0.7, 0.85 or 1). */
+  modelTempo?: number
   userSamples: Float32Array
   userRate: number
   modelMissing: boolean
@@ -166,6 +169,7 @@ export function RepeatFeedback({
     words,
     modelSamples,
     modelRate,
+    modelTempo,
     userSamples,
     userRate,
     referenceClips,

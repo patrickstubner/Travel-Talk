@@ -85,11 +85,11 @@ const three = [
 
 describe('scoring bands', () => {
   it('keeps the melody and rhythm edges from the concept', () => {
-    expect(melodyBand(0)).toBe('green')
-    expect(melodyBand(1.49)).toBe('green')
-    expect(melodyBand(1.5)).toBe('yellow')
-    expect(melodyBand(3)).toBe('yellow')
-    expect(melodyBand(3.01)).toBe('red')
+    expect(melodyBand(0, 'en')).toBe('green')
+    expect(melodyBand(1.49, 'en')).toBe('green')
+    expect(melodyBand(1.5, 'en')).toBe('yellow')
+    expect(melodyBand(3, 'en')).toBe('yellow')
+    expect(melodyBand(3.01, 'en')).toBe('red')
     expect(melodyBand(2.49, 'pt-BR')).toBe('green')
     expect(melodyBand(2.5, 'pt-BR')).toBe('yellow')
     expect(melodyBand(5, 'pt-BR')).toBe('yellow')
@@ -97,8 +97,13 @@ describe('scoring bands', () => {
     expect(melodyBand(1.49, 'vi')).toBe('green')
     expect(melodyBand(1.5, 'vi')).toBe('yellow')
     expect(melodyBand(3.01, 'vi')).toBe('red')
-    expect(MELODY_LIMITS.de).toEqual(MELODY_LIMITS.en)
-    expect(MELODY_LIMITS.vi).toEqual({ green: MELODY_GREEN, yellow: 3 })
+    // German bands are somewhat wider since the fair star rule (2 Jan 2027).
+    expect(MELODY_LIMITS.de).toEqual({ green: 2, yellow: 4 })
+    expect(melodyBand(1.99, 'de')).toBe('green')
+    expect(melodyBand(2, 'de')).toBe('yellow')
+    expect(melodyBand(4, 'de')).toBe('yellow')
+    expect(melodyBand(4.01, 'de')).toBe('red')
+    expect(MELODY_LIMITS.vi).toEqual({ green: 1.5, yellow: 3 })
     expect(MELODY_LIMITS['pt-BR']).toEqual({ green: 2.5, yellow: 5 })
     expect(rhythmBand(0.7)).toBe('green')
     expect(rhythmBand(1)).toBe('green')

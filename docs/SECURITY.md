@@ -1,5 +1,34 @@
 # Sicherheitsprüfung Travel Talk 0.4.0
 
+## Travel Talk 1.2.3: optional German device voice for listening (2 Jan 2027)
+
+Reviewed on branch `feat/device-german-voices`, base `main` `4360366`. No new dependency; the lockfile is unchanged. No new network target: only voices with localService are offered, so no text goes to an online speech service.
+
+| Area | What was checked | Result | Severity |
+|---|---|---|---|
+| Input validation | The stored id is a stable hash of the device voice identifier, formatted as voice followed by two groups of eight hexadecimal characters. cleanLangOptions keeps it only under langOptions.de, key listen-voice. Markup, paths and other keys are dropped. Export and import keep the existing schema. At playback the id only selects a local German voice; a remote voice is never used, and an unknown id falls back to the bundled clip. | Fail closed. | No finding. |
+| Injection | Voice names and language tags are rendered as React text in option elements. No innerHTML. The spoken text is the catalogue sentence or the fixed preview sentence. | No new injection path. | No finding. |
+| Secrets | gitleaks detect --no-git on 2 Jan 2027: no leaks found. | Nothing added. | No finding. |
+| Permissions | No new permission. speechSynthesis needs none. | Unchanged. | No finding. |
+| Dependencies | pnpm audit on 2 Jan 2027: no known vulnerabilities. minimumReleaseAge stays 5760. | No advisory. | No finding. |
+| Attack surface | No new endpoint, header or route. Scoring is unchanged and still uses the bundled reference audio. | Unchanged. | No finding. |
+
+## Travel Talk 1.2.2: fairer German star rule (2 Jan 2027)
+
+Reviewed on branch `feat/german-fair-stars`, base `main` `4360366`. No new server, account, upload, or network target. No new dependency; the lockfile is unchanged.
+
+| Area | What was checked | Result | Severity |
+|---|---|---|---|
+| Input validation | Recognised text comes from the local Vosk worker, as before. The German matcher only folds and compares strings. The grammar string is built from the expected catalogue sentence with JSON.stringify, and the grammar pass runs only for German lines of two or more words. The optional tempo is a number from the file name (0.7, 0.85 or 1) and is ignored unless it is positive and below 1. | No new untrusted input. | No finding. |
+| Injection | No HTML insertion, eval, or dynamic code. Grammar JSON is parsed by the worker as before for Portuguese. | No new injection path. | No finding. |
+| Secrets | No keys, tokens, or credentials added. gitleaks detect --no-git on 2 Jan 2027: no leaks found. | Nothing added. | No finding. |
+| Permissions | No new permission. Recognition stays on the device. | Unchanged. | No finding. |
+| Dependencies | No dependency change. pnpm audit on 2 Jan 2027: no known vulnerabilities. minimumReleaseAge stays 5760. | No advisory. | No finding. |
+| Error messages | Unchanged. | No new detail. | No finding. |
+| Attack surface | No new endpoint, redirect, or header. CSP and service worker unchanged. | Unchanged. | No finding. |
+
+Findings after this change: no critical, high, moderate, or low findings.
+
 ## Security review 1 January 2027: dependency audit fixes
 
 Reviewed against base `main` `eaba3ed4cc574bbfa10c992ef4ccef1df603e85c`. Source: `pnpm audit` on the base and updated lockfiles, plus package metadata from the npm registry.

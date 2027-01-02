@@ -270,6 +270,11 @@ export type Dictionary = {
   voiceMannHigh: string
   voiceMannMid: string
   voicePreview: string
+  deviceVoiceTitle: string
+  deviceVoiceHint: string
+  deviceVoiceLabel: string
+  deviceVoiceBundled: string
+  deviceVoicePreview: string
   voiceViNote: string
   voiceEnNote: string
   voiceDeNote: string

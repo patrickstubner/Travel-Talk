@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.3 — 2027-01-02
+
+- Settings offer an optional device voice for listening to German lesson sentences, for example a Swiss German voice installed on the phone. Only voices installed on the device (localService) are listed, Swiss German first, then Austrian German, then other German. The option is hidden when German is not a learning language or the device has no such voice. It is stored per profile in Settings.langOptions.de. A preview speaks the sample sentence. Scoring still uses the bundled reference audio. The bundled German voices are unchanged.
+
+## 1.2.2 — 2027-01-02
+
+- German stars are fairer (approved by the project owner on 2 Jan 2027, fairWordStars in the German language config; English, Portuguese and Vietnamese unchanged). When speech recognition hears every word, the take gets at least 3 stars, and melody and rhythm decide between 3, 4 and 5. Partly recognised words give 2 stars. Unrecognised or wrong words, a wrong sentence and a reversed take stay at 1 star.
+- German word matching is more tolerant: ß and ss count as the same, a compound recognised as two words still matches, and a character error of at most 25 % counts as the sentence on lines of two or more words. A restricted-grammar confirmation pass only counts when the free transcript is already close, so other sentences stay at 1 star.
+- The browser recogniser joins all Vosk result segments of a take. Before, a pause inside the sentence kept only the last segment. This applies to all languages.
+- German rhythm: when the learner heard the slow reference (70 % or 85 %), the tempo is also compared with normal speed, and the better result counts. German melody bands are somewhat wider (2 and 4 semitones instead of 1.5 and 3).
+- The star help text explains the German rule in all app languages.
+
 ## 1.2.1 — 2026-12-06
 
 - The first screen asks for the app language with one dropdown instead of a button per language. Each option is the language's own name: Deutsch, English, Português (Brasil), Tiếng Việt. The list follows the supported UI languages, so a later language shows up once it has an endonym. Preselection from the browser is unchanged. Continue stays the green primary button.

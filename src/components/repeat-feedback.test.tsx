@@ -517,9 +517,9 @@ describe('repeat feedback view', () => {
       />,
     )
     await waitFor(() => expect(screen.getByTestId('words-bar').getAttribute('data-state')).toBe('teilweise'))
-    expect(screen.getByTestId('repeat-stars').getAttribute('data-stars')).toBe('4')
-    expect(screen.getAllByText('★').filter((node) => node.classList.contains('on'))).toHaveLength(4)
-    expect(screen.getByTestId('bars-fit').textContent).toBe('Vier Sterne. Die Balken passen, der Satz noch nicht ganz.')
+    // German, fair rule: partly recognised words are two stars.
+    expect(screen.getByTestId('repeat-stars').getAttribute('data-stars')).toBe('2')
+    expect(screen.getAllByText('★').filter((node) => node.classList.contains('on'))).toHaveLength(2)
     cleanup()
     rs.mocked(scoreRepeat).mockImplementationOnce((input) => ({
       ...actual.scoreRepeat(input),
@@ -528,7 +528,7 @@ describe('repeat feedback view', () => {
       verdict: 'passt',
     }))
     renderFeedback('de')
-    // One bar off is two stars.
+    // No recogniser here, so the words are unknown and one bar off stays two stars.
     expect(screen.getByTestId('repeat-stars').getAttribute('data-stars')).toBe('2')
     expect(screen.queryByTestId('bars-fit')).toBeNull()
     cleanup()

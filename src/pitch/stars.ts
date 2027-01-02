@@ -85,6 +85,13 @@ export function fiveStars(input: FiveStarInput): Stars | null {
   }
   if (words === 'daneben') return 1
   if (words === 'teilweise' && input.verdict === 'daneben') return 1
+  if (languageDef(lang).fairWordStars) {
+    // Words first: recognised words give at least 3 stars.
+    if (words === 'teilweise') return 2
+    if (melody === 'passt' && rhythm === 'passt') return 5
+    if (melody === 'daneben' && rhythm === 'daneben') return 3
+    return 4
+  }
   const bars = [melody, rhythm, words]
   const pass = bars.filter((bar) => bar === 'passt').length
   const off = bars.filter((bar) => bar === 'daneben').length

@@ -8,7 +8,7 @@ import { analysisHop, type Contour } from '../pitch/contour'
 import { scoreRepeat, type BarState, type RepeatScore } from '../pitch/feedback'
 import { fiveStars, wordsBar, type Stars } from '../pitch/stars'
 import { languageDef } from '../domain/languages'
-import { portugueseContentRate, wordErrorRate } from '../speech/text-match'
+import { germanContentRate, portugueseContentRate, wordErrorRate } from '../speech/text-match'
 import { recognizeSpeech, speechModelsInThisRun, speechState, subscribeSpeech, type HeardSpeech } from '../speech/vosk'
 
 /**
@@ -50,6 +50,8 @@ export type RepeatScoreInput = {
   words: WordTime[] | null
   modelSamples: Float32Array | null
   modelRate: number
+  /** Tempo of the reference clip that was heard. Absent means 1. */
+  modelTempo?: number
   userSamples: Float32Array
   userRate: number
   referenceClips?: ReadonlyArray<ReferenceClip>
@@ -96,7 +98,7 @@ export function useRepeatScore(input: RepeatScoreInput): RepeatScoreApi {
   const analyzer = injected ?? (offThread ? workerAnalyzer : syncAnalyzer)
   const synchronous = injected == null && !offThread
 
-  const [heard, setHeard] = useState<{ samples: Float32Array; text: string | null; confidence: number | null } | null>(null)
+  const [heard, setHeard] = useState<{ samples: Float32Array; text: string | null; confidence: number | null; grammar?: { text: string; confidence: number | null } | null } | null>(null)
   const [modelPhase, setModelPhase] = useState(speechState(lang).phase)
   useEffect(() => subscribeSpeech(lang, (next) => setModelPhase(next.phase)), [lang])
   useEffect(() => {
@@ -106,7 +108,7 @@ export function useRepeatScore(input: RepeatScoreInput): RepeatScoreApi {
       .catch(() => null)
       .then((result) => {
         if (cancel) return
-        setHeard({ samples: userSamples, text: result?.text ?? null, confidence: result?.confidence ?? null })
+        setHeard({ samples: userSamples, text: result?.text ?? null, confidence: result?.confidence ?? null, grammar: result?.grammar ?? null })
       })
     return () => {
       cancel = true
@@ -183,6 +185,7 @@ export function useRepeatScore(input: RepeatScoreInput): RepeatScoreApi {
       lang,
       region,
       userDuration: userSamples.length / userRate,
+      modelTempo: input.modelTempo,
       modelEnergy: modelFeatures.energy,
       userEnergy: userFeatures.energy,
       modelBands: modelFeatures.bands,
@@ -196,7 +199,7 @@ export function useRepeatScore(input: RepeatScoreInput): RepeatScoreApi {
         words: reference.words,
       })),
     })
-  }, [lang, modelFeatures, modelRate, referenceContours, region, speech, userFeatures, userRate, userSamples, words])
+  }, [lang, modelFeatures, modelRate, input.modelTempo, referenceContours, region, speech, userFeatures, userRate, userSamples, words])
 
   const speechKnown = heard?.samples === userSamples
   const heardText = speechKnown ? (heard?.text ?? null) : null
@@ -205,7 +208,9 @@ export function useRepeatScore(input: RepeatScoreInput): RepeatScoreApi {
       ? null
       : languageDef(lang).portugueseSpeech
         ? portugueseContentRate(speech, heardText, heard?.confidence)
-        : wordErrorRate(speech, heardText)
+        : languageDef(lang).fairWordStars
+          ? germanContentRate(speech, heardText, heard?.grammar)
+          : wordErrorRate(speech, heardText)
   const speechStatus: SpeechStatus = !recognizer ? 'off' : speechKnown ? (heardText == null ? 'failed' : 'ready') : 'pending'
   const speechPending = speechStatus === 'pending'
   const speechFailed = speechStatus === 'failed' && modelPhase !== 'failed'

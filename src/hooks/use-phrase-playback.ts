@@ -4,6 +4,8 @@ import { splitWords } from '../../content/gloss'
 import { resolvePlayback } from '../content/resolve'
 import { alignmentFitsDuration, alignmentScale, currentWordIndex, loadAlignment, type WordTime } from '../audio/align'
 import { playClip, stopClip } from '../audio/player'
+import { deviceListenVoice } from '../domain/lang-options'
+import { speakWithDeviceVoice, stopDeviceVoice } from '../audio/device-voices'
 import { stopSlices } from '../audio/slice'
 import { effectiveSpeed, tempoFile, type SpeedStep } from '../audio/speed'
 import { spokenFile } from '../audio/voices'
@@ -111,12 +113,14 @@ export function usePhrasePlayback(concept: Concept | undefined, opts?: PlaybackO
   const halt = useCallback(() => {
     tokenRef.current += 1
     stopClip()
+    stopDeviceVoice()
   }, [])
 
   const stop = useCallback(() => {
     tokenRef.current += 1
     lockedRef.current = ''
     stopClip()
+    stopDeviceVoice()
     setPlaying(false)
     setSeconds(null)
     setOffline(false)
@@ -137,6 +141,31 @@ export function usePhrasePlayback(concept: Concept | undefined, opts?: PlaybackO
     const speech = playOpts?.speech ?? current.speech
     const lang = playOpts?.lang ?? current.lang
     const rate = playOpts?.rate ?? playOpts?.speed ?? (playOpts?.file ? 1 : current.rate)
+    stopDeviceVoice()
+    const deviceVoice = lang === 'de' && !/(^|\/)w\./.test(file) ? deviceListenVoice(settings.langOptions) : ''
+    if (deviceVoice && speech) {
+      stopClip()
+      lockedRef.current = file
+      setFailed(false)
+      setPlaying(true)
+      setSeconds(null)
+      setDuration(null)
+      setOffline(false)
+      const spoken = await speakWithDeviceVoice(speech, deviceVoice, file.endsWith('.r70.m4a') ? 0.7 : file.endsWith('.r85.m4a') ? 0.85 : rate, () => {
+        if (!aliveRef.current || token !== tokenRef.current) return
+        lockedRef.current = ''
+        setPlaying(false)
+        setSeconds(null)
+      })
+      if (spoken !== 'missing') {
+        if (aliveRef.current && token === tokenRef.current && spoken === 'stopped') {
+          lockedRef.current = ''
+          setPlaying(false)
+        }
+        return
+      }
+      // The stored device voice is not on this device: play the bundled clip.
+    }
     if (!file) {
       setFailed(true)
       setPlaying(false)
@@ -183,7 +212,7 @@ export function usePhrasePlayback(concept: Concept | undefined, opts?: PlaybackO
       setSeconds(null)
       setFailed(true)
     }
-  }, [])
+  }, [settings.langOptions])
 
   useEffect(() => {
     aliveRef.current = true
@@ -192,6 +221,7 @@ export function usePhrasePlayback(concept: Concept | undefined, opts?: PlaybackO
       tokenRef.current += 1
       lockedRef.current = ''
       stopClip()
+      stopDeviceVoice()
       stopSlices()
     }
   }, [])

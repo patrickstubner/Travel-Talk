@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AddToHomeScreen } from '../components/AddToHomeScreen'
 import { LanguageChoice } from '../components/LanguageChoice'
+import { DeviceVoiceChoice } from '../components/DeviceVoiceChoice'
 import { interfaceLang } from '../app/labels'
 import { languagesWithOptions, optionValue, withOption } from '../domain/lang-options'
 import { languageDef, type Lang } from '../domain/languages'
@@ -136,6 +137,7 @@ export function SettingsPage() {
         retainIds={keptVoices}
         onChange={(patch) => update(patch)}
       />
+      <DeviceVoiceChoice settings={settings} copy={copy} onChange={(patch) => update(patch)} />
       <label className="choice">
         <input
           type="checkbox"

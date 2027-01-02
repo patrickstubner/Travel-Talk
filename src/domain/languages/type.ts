@@ -27,6 +27,13 @@ export type LanguageDef = {
   wordsInfoOnly?: boolean
   /** Use the Portuguese content-word rate and grammar pass. */
   portugueseSpeech?: boolean
+  /**
+   * Fair word-first stars (German, approved by the project owner on 2 Jan 2027):
+   * recognised words give at least 3 stars, and melody and rhythm only decide
+   * between 3, 4 and 5. Also enables the tolerant German word matching and the
+   * rhythm comparison against the normal-speed reference.
+   */
+  fairWordStars?: boolean
   /** Compare melody against the other male Piper voices of this language. */
   melodyReferences?: boolean
   /** Word split. `segmenter` uses `Intl.Segmenter` when the browser has it. */

@@ -1,5 +1,15 @@
 # STATUS.md – Stand 21.12.2026, app version 1.2.1. Older notes below keep their original dates.
 
+## Addendum 2 January 2027: optional German device voice for listening (draft)
+Branch `feat/device-german-voices`, based on main `4360366`. Version 1.2.3.
+- Done: settings option for local German device voices (de-CH first), preview, stored in Settings.langOptions.de, docs/audio.md, i18n, tests.
+- Open: CI and independent review by Stabschef; merge only after the owner's approval. The bundled female voice is not replaced.
+
+## Addendum 2 January 2027: fairer German star rule (draft)
+Branch `feat/german-fair-stars`, based on main `4360366`. Version 1.2.2.
+- Done: German word-first stars behind `fairWordStars`, tolerant German word matching with the grammar safeguard, joined Vosk result segments, German rhythm against the better of the slow and normal reference, wider German melody bands, docs, help text, tests.
+- Open: CI and independent review by Stabschef; merge only after the owner's approval.
+
 ## Addendum 1 January 2027: prompt cache stability
 Branch `docs/prompt-cache-stability`, based on main `eaba3ed4cc574bbfa10c992ef4ccef1df603e85c`. Documentation only.
 - Done: added the "Prompt cache stability (token saving)" section to `AGENTS.md`.
