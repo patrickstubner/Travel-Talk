@@ -8,7 +8,7 @@ import { RichText } from '../../components/RichText'
 import { TempoSwitch } from '../../components/TempoSwitch'
 import { fixedPart, lineContext } from '../../hooks/explain-parts'
 import { useModelClip } from '../../hooks/use-model-clip'
-import { storedLearnTempo, type SpeedStep } from '../../domain/speed'
+import { storedLearnTempo, tempoOfFile, type SpeedStep } from '../../domain/speed'
 import { uiText } from '../../content/ui-text'
 import { Rating, emptyCard, fromStored, previewDue, type Grade } from '../../srs/scheduler'
 import { cardIdFor, distractorConcepts, gapLabel, stepsFor, targetTextVisible, type LearnStep } from '../../srs/session'
@@ -254,6 +254,7 @@ export function PhraseView({ item, ctx, onDone }: Props) {
                 words={model.times}
                 modelSamples={model.model?.samples ?? null}
                 modelRate={model.model?.sampleRate ?? 0}
+            modelTempo={tempoOfFile(media?.modelFile ?? '')}
                 userSamples={take.samples}
                 userRate={take.sampleRate}
                 modelMissing={model.missing}

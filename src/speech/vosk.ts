@@ -12,7 +12,7 @@ import {
   sha256Hex,
   type ModelCache,
 } from './model-bytes'
-import { CONTENT_WER_CORRECT, CONTENT_WER_PARTIAL, confirmedPortuguese, portugueseContentRate, portugueseGrammar } from './text-match'
+import { CONTENT_WER_CORRECT, CONTENT_WER_PARTIAL, confirmedPortuguese, germanContentRate, germanGrammar, portugueseContentRate, portugueseGrammar } from './text-match'
 import { VoskModel } from './vosk-client'
 
 /**
@@ -302,6 +302,8 @@ export function acceptSpeechModel(lang: Lang): void {
 export type HeardSpeech = {
   text: string
   confidence: number | null
+  /** Restricted-grammar pass, only when the German confirmation ran. */
+  grammar?: { text: string; confidence: number | null } | null
 }
 
 /**
@@ -309,6 +311,28 @@ export type HeardSpeech = {
  * An empty string is a real result: the model heard no words.
  * A timeout is null, so the page keeps the rating without the words.
  */
+/**
+ * German confirmation pass. The free transcript is kept when the tolerant
+ * German match already counts it as the sentence, or when the line has fewer
+ * than two words. Otherwise a recogniser restricted to the expected words and
+ * [unk] runs once. The caller scores the free text with germanContentRate and
+ * the grammar result, so a grammar hit alone never confirms a sentence whose
+ * free transcript is far away.
+ */
+async function confirmGerman(
+  ready: VoskModel,
+  samples: Float32Array,
+  sampleRate: number,
+  expected: string,
+  free: HeardSpeech,
+): Promise<HeardSpeech> {
+  const grammarText = germanGrammar(expected)
+  if (!grammarText || germanContentRate(expected, free.text) <= CONTENT_WER_CORRECT) return free
+  const checked = await ready.recognize(samples, sampleRate, grammarText)
+  if (!checked) return free
+  return { ...free, grammar: checked }
+}
+
 export async function recognizeSpeech(
   lang: Lang,
   samples: Float32Array,
@@ -319,7 +343,9 @@ export async function recognizeSpeech(
   const ready = await ensureSpeechModel(lang)
   if (!ready) return null
   const free = await ready.recognize(samples, sampleRate, null)
-  if (!free || !languageDef(lang).portugueseSpeech) return free
+  if (!free) return free
+  if (languageDef(lang).fairWordStars) return confirmGerman(ready, samples, sampleRate, expected, free)
+  if (!languageDef(lang).portugueseSpeech) return free
   const grammarText = portugueseGrammar(expected)
   const rate = portugueseContentRate(expected, free.text, free.confidence)
   const partial = Math.abs(rate - CONTENT_WER_PARTIAL) < 1e-9

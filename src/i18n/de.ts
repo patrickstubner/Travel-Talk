@@ -74,7 +74,7 @@ export const de: Dictionary = {
     starsInfo: 'Was die Sterne bedeuten',
     starsTitle: 'Sterne',
     starsHint:
-      'Fünf Sterne: Melodie und Rhythmus passen, und die Spracherkennung hat alle Wörter erkannt. Vier: zwei von drei passen, der Rest teilweise. Drei: die Wörter sind erkannt, Melodie oder Rhythmus teilweise. Zwei: die Wörter nur zum Teil erkannt oder ein Balken daneben. Ein Stern: kaum erkannt, ein anderer Satz oder rückwärts. Ohne Spracherkennung sind es höchstens vier. Auf Vietnamesisch zählen in dieser Version Melodie, Töne und Rhythmus, die Wörter nur zur Information, also höchstens vier.',
+      'Fünf Sterne: Melodie und Rhythmus passen, und die Spracherkennung hat alle Wörter erkannt. Vier: zwei von drei passen, der Rest teilweise. Drei: die Wörter sind erkannt, Melodie oder Rhythmus teilweise. Zwei: die Wörter nur zum Teil erkannt oder ein Balken daneben. Ein Stern: kaum erkannt, ein anderer Satz oder rückwärts. Ohne Spracherkennung sind es höchstens vier. Auf Vietnamesisch zählen in dieser Version Melodie, Töne und Rhythmus, die Wörter nur zur Information, also höchstens vier. Für Deutsch gilt seit dem 2.1.2027: Sind alle Wörter erkannt, gibt es mindestens drei Sterne; Melodie und Rhythmus entscheiden dann zwischen drei, vier und fünf. Teilweise erkannte Wörter geben zwei Sterne.',
     barsFit: 'Vier Sterne. Die Balken passen, der Satz noch nicht ganz.',
     unclear: 'Das lässt sich nicht zuordnen. Sprich in derselben Richtung wie die Datei, ohne lange Pause davor.',
     noWordTimes: 'Für diese Stimme gibt es keine Wortzeiten. Die Kurve bleibt, die Wörter bleiben grau.',
@@ -247,7 +247,7 @@ export const de: Dictionary = {
   speechStoredTitle: 'Spracherkennung auf dem Gerät',
   speechForget: (language, megabytes) => `${language} löschen, ${megabytes} MB`,
   storageError: 'Der lokale Speicher ist nicht verfügbar.',
-  version: 'Version 1.2.1',
+  version: 'Version 1.2.2',
   exampleAudio: 'Das Audio spricht den Beispielsatz.',
   aboutLine: 'Zum Satz',
   infoOpen: 'Erklärungen zum Satz',

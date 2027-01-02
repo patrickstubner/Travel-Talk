@@ -30,7 +30,7 @@ describe('weightedRhythm', () => {
 })
 
 describe('fiveStars with recognised words', () => {
-  const base = { verdict: 'passt' as const, lang: 'de' as const }
+  const base = { verdict: 'passt' as const, lang: 'en' as const }
   it('gives 5 only when all three bars fit', () => {
     expect(fiveStars({ ...base, melody: 'passt', rhythm: 'passt', words: 'passt' })).toBe(5)
   })
@@ -79,5 +79,31 @@ describe('fiveStars without recognised words', () => {
   })
   it('lets a yellow Vietnamese rhythm count as green', () => {
     expect(fiveStars({ verdict: 'passt', lang: 'vi', melody: 'passt', rhythm: 'teilweise', words: null })).toBe(4)
+  })
+})
+
+describe('fiveStars for German, fair word-first rule (approved 2 Jan 2027)', () => {
+  const base = { verdict: 'passt' as const, lang: 'de' as const }
+  it('gives 5 when all words are recognised and melody and rhythm fit', () => {
+    expect(fiveStars({ ...base, melody: 'passt', rhythm: 'passt', words: 'passt' })).toBe(5)
+  })
+  it('gives at least 3 when all words are recognised, even with a bar off', () => {
+    expect(fiveStars({ ...base, melody: 'daneben', rhythm: 'passt', words: 'passt' })).toBe(4)
+    expect(fiveStars({ ...base, melody: 'passt', rhythm: 'daneben', words: 'passt' })).toBe(4)
+    expect(fiveStars({ ...base, melody: 'teilweise', rhythm: 'teilweise', words: 'passt' })).toBe(4)
+    expect(fiveStars({ ...base, melody: 'daneben', rhythm: 'daneben', words: 'passt' })).toBe(3)
+  })
+  it('gives 2 for partly recognised words', () => {
+    expect(fiveStars({ ...base, melody: 'passt', rhythm: 'passt', words: 'teilweise' })).toBe(2)
+  })
+  it('gives 1 for unrecognised or wrong words, a wrong sentence with partial words, and a reversed take', () => {
+    expect(fiveStars({ ...base, melody: 'passt', rhythm: 'passt', words: 'daneben' })).toBe(1)
+    expect(fiveStars({ ...base, verdict: 'daneben', melody: 'passt', rhythm: 'passt', words: 'teilweise' })).toBe(1)
+    expect(fiveStars({ ...base, backwards: true, melody: 'passt', rhythm: 'passt', words: 'passt' })).toBe(1)
+  })
+  it('keeps the old mapping for English and Portuguese', () => {
+    for (const lang of ['en', 'pt-BR'] as const) {
+      expect(fiveStars({ verdict: 'passt', lang, melody: 'daneben', rhythm: 'passt', words: 'passt' })).toBe(2)
+    }
   })
 })

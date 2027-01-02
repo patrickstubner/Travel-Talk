@@ -307,3 +307,79 @@ function levenshtein(
   }
   return prev[cols - 1] ?? 0
 }
+
+/** Character error at or below this, on a line of two or more words, still counts as the sentence. */
+export const GERMAN_CER_CORRECT = 0.25
+
+/**
+ * A restricted-grammar pass may confirm the sentence only when the free pass
+ * is already this close in characters. Without that guard the grammar decoder
+ * confirmed some other sentences with high confidence.
+ */
+export const GERMAN_GRAMMAR_FREE_CER_MAX = 0.4
+
+/** Mean word confidence the grammar pass needs before it confirms the sentence. */
+export const GERMAN_GRAMMAR_CONFIRM_CONFIDENCE = 0.9
+
+/** Character error at or below this is a partial sentence, not a wrong one. */
+export const GERMAN_CER_PARTIAL = 0.45
+
+/** German folding: speech folding, plus ß written as ss. */
+export function foldGerman(text: string): string {
+  return foldSpeech(text).replace(/ß/g, 'ss')
+}
+
+function charDistance(left: string, right: string): number {
+  return levenshtein([...left], [...right], (a, b) => a === b)
+}
+
+/** Character error rate on the folded text with spaces removed, so a split compound still matches. */
+export function germanCharError(expected: string, heard: string): number {
+  const left = foldGerman(expected).replace(/ /g, '')
+  const right = foldGerman(heard).replace(/ /g, '')
+  if (left.length === 0) return right.length === 0 ? 0 : 1
+  return charDistance(left, right) / left.length
+}
+
+function germanWordCount(text: string): number {
+  return foldGerman(text).split(' ').filter(Boolean).length
+}
+
+/**
+ * German content rate. The plain word error stays when it already counts as
+ * the sentence. Otherwise, on a line of two or more words, the sentence still
+ * counts when the characters match within GERMAN_CER_CORRECT, ignoring word
+ * boundaries, or when a restricted grammar pass returns exactly the expected
+ * words with high confidence and the free pass was already reasonably close.
+ * A closer partial sentence lands in the middle band. One-word lines stay on
+ * the plain word error.
+ */
+export function germanContentRate(
+  expected: string,
+  heard: string,
+  grammar?: { text: string; confidence: number | null } | null,
+): number {
+  const wer = wordErrorRate(foldGerman(expected), foldGerman(heard))
+  if (wer <= CONTENT_WER_CORRECT) return wer
+  if (germanWordCount(expected) < 2) return wer
+  const cer = germanCharError(expected, heard)
+  if (cer <= GERMAN_CER_CORRECT) return Math.min(wer, CONTENT_WER_CORRECT)
+  if (
+    grammar &&
+    !grammar.text.includes('[unk]') &&
+    foldGerman(grammar.text) === foldGerman(expected) &&
+    (grammar.confidence ?? 0) >= GERMAN_GRAMMAR_CONFIRM_CONFIDENCE &&
+    cer <= GERMAN_GRAMMAR_FREE_CER_MAX
+  ) {
+    return CONTENT_WER_CORRECT
+  }
+  if (cer <= GERMAN_CER_PARTIAL && wer >= CONTENT_WER_GIBBERISH) return CONTENT_WER_PARTIAL
+  return wer
+}
+
+/** Grammar for the German confirmation pass: the expected words and [unk]. */
+export function germanGrammar(speech: string): string | null {
+  const words = foldGerman(speech).split(' ').filter(Boolean)
+  if (words.length < 2) return null
+  return JSON.stringify(['[unk]', words.join(' ')])
+}

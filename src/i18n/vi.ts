@@ -74,7 +74,7 @@ export const vi: Dictionary = {
     starsInfo: 'Sao có nghĩa là gì',
     starsTitle: 'Sao',
     starsHint:
-      'Năm sao: giai điệu và nhịp ổn, và nhận dạng giọng nói nghe được mọi từ. Bốn sao: hai trong ba ổn, phần còn lại một phần. Ba sao: nghe được các từ, giai điệu hoặc nhịp một phần. Hai sao: chỉ nghe được một phần các từ, hoặc một cột lệch. Một sao: gần như không nghe được, câu khác hoặc nói ngược. Không có nhận dạng giọng nói thì nhiều nhất bốn sao. Với tiếng Việt, bản này chấm giai điệu, thanh điệu và nhịp; các từ chỉ để tham khảo, nên nhiều nhất bốn sao.',
+      'Năm sao: giai điệu và nhịp ổn, và nhận dạng giọng nói nghe được mọi từ. Bốn sao: hai trong ba ổn, phần còn lại một phần. Ba sao: nghe được các từ, giai điệu hoặc nhịp một phần. Hai sao: chỉ nghe được một phần các từ, hoặc một cột lệch. Một sao: gần như không nghe được, câu khác hoặc nói ngược. Không có nhận dạng giọng nói thì nhiều nhất bốn sao. Với tiếng Việt, bản này chấm giai điệu, thanh điệu và nhịp; các từ chỉ để tham khảo, nên nhiều nhất bốn sao. Với tiếng Đức, từ 2 tháng 1 năm 2027: khi nhận ra mọi từ, bạn được ít nhất ba sao, giai điệu và nhịp sau đó quyết định giữa ba, bốn và năm sao. Chỉ nhận ra một phần các từ thì được hai sao.',
     barsFit: 'Bốn sao. Hai cột ổn, câu chưa hẳn.',
     unclear: 'Không xếp được. Nói cùng hướng với tệp, đừng dừng lâu trước khi nói.',
     noWordTimes: 'Giọng này không có thời điểm từng từ. Đường cong vẫn còn, các từ vẫn xám.',
@@ -240,7 +240,7 @@ export const vi: Dictionary = {
   speechStoredTitle: 'Nhận dạng giọng nói trên máy',
   speechForget: (language, megabytes) => `Xóa ${language}, ${megabytes} MB`,
   storageError: 'Bộ nhớ trên máy không dùng được.',
-  version: 'Version 1.2.1',
+  version: 'Version 1.2.2',
   exampleAudio: 'Audio đọc câu ví dụ.',
   aboutLine: 'Về câu này',
   infoOpen: 'Giải thích về câu này',

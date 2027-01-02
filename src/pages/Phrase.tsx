@@ -4,7 +4,7 @@ import { resolvePlayback, voiceFile } from '../content/resolve'
 import { directionId } from '../domain/direction'
 import { sourceLang } from '../domain/languages'
 import { melodyReferenceVoices } from '../domain/voices'
-import { SPEED_STEPS, speedPercent, tempoFile } from '../domain/speed'
+import { SPEED_STEPS, speedPercent, tempoFile, tempoOfFile } from '../domain/speed'
 import { interfaceLang } from '../app/labels'
 import { useCards, useCatalog } from '../app/providers'
 import { useCopy, useSettings } from '../app/use-copy'
@@ -190,6 +190,7 @@ export function PhrasePage() {
             words={model.times}
             modelSamples={model.model?.samples ?? null}
             modelRate={model.model?.sampleRate ?? 0}
+            modelTempo={tempoOfFile(playback.file)}
             userSamples={userAudio.samples}
             userRate={userAudio.sampleRate}
             modelMissing={model.missing}
