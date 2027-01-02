@@ -68,7 +68,7 @@ describe('language registry', () => {
   })
 
   it('sets a direction and keeps the melody and spectral bands', () => {
-    expect(MELODY_LIMITS.de).toEqual({ green: 1.5, yellow: 3 })
+    expect(MELODY_LIMITS.de).toEqual({ green: 2, yellow: 4 })
     expect(MELODY_LIMITS.en).toEqual({ green: 1.5, yellow: 3 })
     expect(MELODY_LIMITS['pt-BR']).toEqual({ green: 2.5, yellow: 5 })
     expect(MELODY_LIMITS.vi).toEqual({ green: 1.5, yellow: 3 })

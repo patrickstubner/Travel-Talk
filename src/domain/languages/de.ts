@@ -15,7 +15,10 @@ export const de = {
   dir: 'ltr',
   script: 'latin',
   htmlLang: 'de-CH',
-  melody: { green: 1.5, yellow: 3 },
+  fairWordStars: true,
+  // Wider than the first-version band (1.5/3): a different voice of the same
+  // sentence was often red on melody although every word was recognised.
+  melody: { green: 2, yellow: 4 },
   spectralDistanceMax: 0.5,
   rhythmStarWeight: 1,
   fallback: ['en'],

@@ -74,7 +74,7 @@ export const ptBR: Dictionary = {
     starsInfo: 'O que as estrelas significam',
     starsTitle: 'Estrelas',
     starsHint:
-      'Cinco estrelas: melodia e ritmo encaixam, e o reconhecimento de fala ouviu todas as palavras. Quatro: duas das três encaixam, o resto em parte. Três: as palavras foram ouvidas, melodia ou ritmo em parte. Duas: as palavras foram ouvidas em parte, ou uma barra está fora. Uma estrela: quase nada ouvido, outra frase ou falado ao contrário. Sem reconhecimento de fala, no máximo quatro. Em vietnamita esta versão avalia melodia, tons e ritmo; as palavras são só informação, então no máximo quatro.',
+      'Cinco estrelas: melodia e ritmo encaixam, e o reconhecimento de fala ouviu todas as palavras. Quatro: duas das três encaixam, o resto em parte. Três: as palavras foram ouvidas, melodia ou ritmo em parte. Duas: as palavras foram ouvidas em parte, ou uma barra está fora. Uma estrela: quase nada ouvido, outra frase ou falado ao contrário. Sem reconhecimento de fala, no máximo quatro. Em vietnamita esta versão avalia melodia, tons e ritmo; as palavras são só informação, então no máximo quatro. Para o alemão, desde 2 jan 2027: quando todas as palavras são reconhecidas, você recebe pelo menos três estrelas, e melodia e ritmo decidem entre três, quatro e cinco. Palavras reconhecidas em parte dão duas estrelas.',
     barsFit: 'Quatro estrelas. As barras encaixam, a frase ainda não.',
     unclear: 'Não dá para alinhar. Fale na mesma direção do arquivo, sem uma pausa longa antes.',
     noWordTimes: 'Esta voz não tem os tempos das palavras. A curva fica, e as palavras ficam cinza.',

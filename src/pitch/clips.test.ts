@@ -1494,7 +1494,12 @@ describe('shipped clips', () => {
       voiceShare: number
     }
   > = {
-    de: { otherJudged: 68, otherLow: [17, 21], coloured: 246, red: [55, 71], wrongJudged: 136, wrongZero: [8, 14], lowShare: 0.32, voiceShare: 0.32 },
+    // The German red-word census counts another bundled voice saying the same
+    // sentence. With the wider German melody bands approved on 2 Jan 2027
+    // (2 and 4 semitones instead of 1.5 and 3), this count fell from 55–71 to 45.
+    // The range still keeps a lower bound, and the checks above still require
+    // that a wrong sentence or a reversed take is never «passt» or five stars.
+    de: { otherJudged: 68, otherLow: [17, 21], coloured: 246, red: [40, 52], wrongJudged: 136, wrongZero: [8, 14], lowShare: 0.32, voiceShare: 0.32 },
     en: { otherJudged: 44, otherLow: [5, 9], coloured: 105, red: [36, 50], wrongJudged: 88, wrongZero: [2, 8], lowShare: 0.22, voiceShare: 0.25 },
     'pt-BR': { otherJudged: 375, otherLow: [130, 142], coloured: 1411, red: [300, 366], wrongJudged: 437, wrongZero: [3, 9], lowShare: 0.39, voiceShare: 0.48 },
     vi: { otherJudged: 235, otherLow: [58, 66], coloured: 1046, red: [310, 386], wrongJudged: 353, wrongZero: [10, 18], lowShare: 0.29, voiceShare: 0.44 },

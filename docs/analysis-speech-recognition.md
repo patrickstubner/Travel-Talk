@@ -140,3 +140,99 @@ Reading:
 - Whisper in the browser: https://huggingface.co/onnx-community/whisper-base/tree/main/onnx
 - Web Speech API: https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API, https://caniuse.com/mdn-api_speechrecognition_processlocally
 - Phoneme models: https://huggingface.co/facebook/wav2vec2-xlsr-53-espeak-cv-ft, https://github.com/lingjzhu/zipa, https://github.com/xinjli/allosaurus
+
+## 8. German fair star rule (2 Jan 2027)
+
+The project owner approved a German-only change to the star definitions on 2 Jan 2027. It is switched on by fairWordStars in src/domain/languages/de.ts. English, Portuguese and Vietnamese keep the mapping in section 6.
+
+Why: in a cross-voice measurement (24 German catalogue sentences, each spoken by the other bundled voices and by Edge neural voices, against the default voice thorsten-high), most takes with 1 or 2 stars had every word recognised. One melody or rhythm bar off dropped them to 2. Other causes: the small German model plus exact word matching on short phrases, Swiss voices, the default learning tempo of 70 % as the rhythm reference, and a client bug that kept only the last Vosk result segment when a pause split the take.
+
+Changes:
+
+- Stars, German: all words recognised gives at least 3 stars. Melody and rhythm decide between 3, 4 and 5: both fit is 5, both off is 3, otherwise 4. Partly recognised words give 2. Unrecognised or wrong words, a wrong sentence with partial words, and a reversed take give 1.
+- Words, German (germanContentRate): ß and ss count as the same, spaces inside compounds are ignored, and a character error of at most 25 % on a line of two or more words counts as the sentence. A character error up to 45 % is partial. One-word lines stay on the plain word error. When the free pass is not yet the sentence, a second pass restricted to the expected words and [unk] may confirm it, but only if the grammar result equals the sentence, has no [unk], has mean confidence at least 0.9, and the free pass has a character error of at most 40 %. Without that last guard the grammar decoder confirmed some other sentences.
+- Segments, all languages: vosk-client.ts joins every non-empty result segment instead of keeping the last one. Confidence is the mean over all words.
+- Rhythm, German: when the heard reference is the 70 % or 85 % clip, the global tempo bar is the better of the comparison with that clip and the same ratio scaled to normal speed.
+- Melody, German: bands 2 and 4 semitones instead of 1.5 and 3.
+
+Offline re-run with the real implementation (src/pitch, src/speech/text-match.ts) on the recorded set. Main cross-voice set: 202 correct takes, excluding the identical default voice, the unintelligible female voice mls-4576, and the pause and noise variants. Counts are takes per star, 1 / 2 / 3 / 4 / 5.
+
+| Reference | Before | After |
+|---|---|---|
+| 100 % | 20 / 82 / 25 / 48 / 27 | 3 / 0 / 10 / 150 / 39 |
+| 70 % (default learning tempo) | 20 / 97 / 26 / 50 / 9 | 2 / 1 / 2 / 165 / 32 |
+| 85 % | 20 / 92 / 22 / 52 / 16 | 3 / 0 / 7 / 161 / 31 |
+
+1 or 2 stars in the main set: 102 of 202 before and 3 of 202 after at 100 %; 117 of 202 before and 3 of 202 after at 70 %. The remaining low takes are Swiss Leni recordings that the recogniser did not understand. All 246 takes of a different sentence stay at 1 star. The 5 takes split into several segments by a pause rise from 1 star to 3 or 4. mls-4576 stays at 1 star for all 24 sentences because its words are not recognised.
+
+## 8. German fair star rule (2 Jan 2027)
+
+The project owner approved a German-only change to the star definitions on 2 Jan 2027. It is switched on by fairWordStars in src/domain/languages/de.ts. English, Portuguese and Vietnamese keep the mapping in section 6.
+
+Why: in a cross-voice measurement (24 German catalogue sentences, each spoken by the other bundled voices and by Edge neural voices, against the default voice thorsten-high), most takes with 1 or 2 stars had every word recognised. One melody or rhythm bar off dropped them to 2. Other causes: the small German model plus exact word matching on short phrases, Swiss voices, the default learning tempo of 70 % as the rhythm reference, and a client bug that kept only the last Vosk result segment when a pause split the take.
+
+Changes:
+
+- Stars, German: all words recognised gives at least 3 stars. Melody and rhythm decide between 3, 4 and 5: both fit is 5, both off is 3, otherwise 4. Partly recognised words give 2. Unrecognised or wrong words, a wrong sentence with partial words, and a reversed take give 1.
+- Words, German (germanContentRate): ß and ss count as the same, spaces inside compounds are ignored, and a character error of at most 25 % on a line of two or more words counts as the sentence. A character error up to 45 % is partial. One-word lines stay on the plain word error. When the free pass is not yet the sentence, a second pass restricted to the expected words and [unk] may confirm it, but only if the grammar result equals the sentence, has no [unk], has mean confidence at least 0.9, and the free pass has a character error of at most 40 %. Without that last guard the grammar decoder confirmed some other sentences.
+- Segments, all languages: vosk-client.ts joins every non-empty result segment instead of keeping the last one. Confidence is the mean over all words.
+- Rhythm, German: when the heard reference is the 70 % or 85 % clip, the global tempo bar is the better of the comparison with that clip and the same ratio scaled to normal speed.
+- Melody, German: bands 2 and 4 semitones instead of 1.5 and 3.
+
+Offline re-run with the real implementation (src/pitch, src/speech/text-match.ts) on the recorded set. Main cross-voice set: 202 correct takes, excluding the identical default voice, the unintelligible female voice mls-4576, and the pause and noise variants. Counts are takes per star, 1 / 2 / 3 / 4 / 5.
+
+| Reference | Before | After |
+|---|---|---|
+| 100 % | 20 / 82 / 25 / 48 / 27 | 3 / 0 / 10 / 150 / 39 |
+| 70 % (default learning tempo) | 20 / 97 / 26 / 50 / 9 | 2 / 1 / 2 / 165 / 32 |
+| 85 % | 20 / 92 / 22 / 52 / 16 | 3 / 0 / 7 / 161 / 31 |
+
+1 or 2 stars in the main set: 102 of 202 before and 3 of 202 after at 100 %; 117 of 202 before and 3 of 202 after at 70 %. The remaining low takes are Swiss Leni recordings that the recogniser did not understand. All 246 takes of a different sentence stay at 1 star. The 5 takes split into several segments by a pause rise from 1 star to 3 or 4. mls-4576 stays at 1 star for all 24 sentences because its words are not recognised.
+
+## 8. German fair star rule (2 Jan 2027)
+
+The project owner approved a German-only change to the star definitions on 2 Jan 2027. It is switched on by fairWordStars in src/domain/languages/de.ts. English, Portuguese and Vietnamese keep the mapping in section 6.
+
+Why: in a cross-voice measurement (24 German catalogue sentences, each spoken by the other bundled voices and by Edge neural voices, against the default voice thorsten-high), most takes with 1 or 2 stars had every word recognised. One melody or rhythm bar off dropped them to 2. Other causes: the small German model plus exact word matching on short phrases, Swiss voices, the default learning tempo of 70 % as the rhythm reference, and a client bug that kept only the last Vosk result segment when a pause split the take.
+
+Changes:
+
+- Stars, German: all words recognised gives at least 3 stars. Melody and rhythm decide between 3, 4 and 5: both fit is 5, both off is 3, otherwise 4. Partly recognised words give 2. Unrecognised or wrong words, a wrong sentence with partial words, and a reversed take give 1.
+- Words, German (germanContentRate): ß and ss count as the same, spaces inside compounds are ignored, and a character error of at most 25 % on a line of two or more words counts as the sentence. A character error up to 45 % is partial. One-word lines stay on the plain word error. When the free pass is not yet the sentence, a second pass restricted to the expected words and [unk] may confirm it, but only if the grammar result equals the sentence, has no [unk], has mean confidence at least 0.9, and the free pass has a character error of at most 40 %. Without that last guard the grammar decoder confirmed some other sentences.
+- Segments, all languages: vosk-client.ts joins every non-empty result segment instead of keeping the last one. Confidence is the mean over all words.
+- Rhythm, German: when the heard reference is the 70 % or 85 % clip, the global tempo bar is the better of the comparison with that clip and the same ratio scaled to normal speed.
+- Melody, German: bands 2 and 4 semitones instead of 1.5 and 3.
+
+Offline re-run with the real implementation (src/pitch, src/speech/text-match.ts) on the recorded set. Main cross-voice set: 202 correct takes, excluding the identical default voice, the unintelligible female voice mls-4576, and the pause and noise variants. Counts are takes per star, 1 / 2 / 3 / 4 / 5.
+
+| Reference | Before | After |
+|---|---|---|
+| 100 % | 20 / 82 / 25 / 48 / 27 | 3 / 0 / 10 / 150 / 39 |
+| 70 % (default learning tempo) | 20 / 97 / 26 / 50 / 9 | 2 / 1 / 2 / 165 / 32 |
+| 85 % | 20 / 92 / 22 / 52 / 16 | 3 / 0 / 7 / 161 / 31 |
+
+1 or 2 stars in the main set: 102 of 202 before and 3 of 202 after at 100 %; 117 of 202 before and 3 of 202 after at 70 %. The remaining low takes are Swiss Leni recordings that the recogniser did not understand. All 246 takes of a different sentence stay at 1 star. The 5 takes split into several segments by a pause rise from 1 star to 3 or 4. mls-4576 stays at 1 star for all 24 sentences because its words are not recognised.
+
+## 8. German fair star rule (2 Jan 2027)
+
+The project owner approved a German-only change to the star definitions on 2 Jan 2027. It is switched on by fairWordStars in src/domain/languages/de.ts. English, Portuguese and Vietnamese keep the mapping in section 6.
+
+Why: in a cross-voice measurement (24 German catalogue sentences, each spoken by the other bundled voices and by Edge neural voices, against the default voice thorsten-high), most takes with 1 or 2 stars had every word recognised. One melody or rhythm bar off dropped them to 2. Other causes: the small German model plus exact word matching on short phrases, Swiss voices, the default learning tempo of 70 % as the rhythm reference, and a client bug that kept only the last Vosk result segment when a pause split the take.
+
+Changes:
+
+- Stars, German: all words recognised gives at least 3 stars. Melody and rhythm decide between 3, 4 and 5: both fit is 5, both off is 3, otherwise 4. Partly recognised words give 2. Unrecognised or wrong words, a wrong sentence with partial words, and a reversed take give 1.
+- Words, German (germanContentRate): ß and ss count as the same, spaces inside compounds are ignored, and a character error of at most 25 % on a line of two or more words counts as the sentence. A character error up to 45 % is partial. One-word lines stay on the plain word error. When the free pass is not yet the sentence, a second pass restricted to the expected words and [unk] may confirm it, but only if the grammar result equals the sentence, has no [unk], has mean confidence at least 0.9, and the free pass has a character error of at most 40 %. Without that last guard the grammar decoder confirmed some other sentences.
+- Segments, all languages: vosk-client.ts joins every non-empty result segment instead of keeping the last one. Confidence is the mean over all words.
+- Rhythm, German: when the heard reference is the 70 % or 85 % clip, the global tempo bar is the better of the comparison with that clip and the same ratio scaled to normal speed.
+- Melody, German: bands 2 and 4 semitones instead of 1.5 and 3.
+
+Offline re-run with the real implementation (src/pitch, src/speech/text-match.ts) on the recorded set. Main cross-voice set: 202 correct takes, excluding the identical default voice, the unintelligible female voice mls-4576, and the pause and noise variants. Counts are takes per star, 1 / 2 / 3 / 4 / 5.
+
+| Reference | Before | After |
+|---|---|---|
+| 100 % | 20 / 82 / 25 / 48 / 27 | 3 / 0 / 10 / 150 / 39 |
+| 70 % (default learning tempo) | 20 / 97 / 26 / 50 / 9 | 2 / 1 / 2 / 165 / 32 |
+| 85 % | 20 / 92 / 22 / 52 / 16 | 3 / 0 / 7 / 161 / 31 |
+
+1 or 2 stars in the main set: 102 of 202 before and 3 of 202 after at 100 %; 117 of 202 before and 3 of 202 after at 70 %. The remaining low takes are Swiss Leni recordings that the recogniser did not understand. All 246 takes of a different sentence stay at 1 star. The 5 takes split into several segments by a pause rise from 1 star to 3 or 4. mls-4576 stays at 1 star for all 24 sentences because its words are not recognised.

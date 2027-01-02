@@ -26,3 +26,10 @@ export function tempoFile(file: string, step: SpeedStep): string {
   if (step === 1 || !file.endsWith('.m4a')) return file
   return `${file.slice(0, -4)}.${step === 0.7 ? 'r70' : 'r85'}.m4a`
 }
+
+/** Tempo of a clip from its file name: the r70 variant is 0.7, the r85 variant is 0.85, otherwise 1. */
+export function tempoOfFile(file: string): SpeedStep {
+  if (file.endsWith('.r70.m4a')) return 0.7
+  if (file.endsWith('.r85.m4a')) return 0.85
+  return 1
+}

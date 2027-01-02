@@ -1467,6 +1467,20 @@ export function sentenceMelodyBar(
   return next
 }
 
+/**
+ * Global tempo bar. For a language with fair word stars, a slowed reference
+ * (learning tempo 70 % or 85 %) is also compared as if it ran at normal speed,
+ * and the better of the two bars counts. A learner who copies the slow clip
+ * and one who speaks at normal speed are then both close to one reference.
+ */
+function rhythmGlobalBar(ratio: number, lang: Lang, modelTempo: number | undefined): BarState {
+  const heard = globalBar(ratio)
+  if (!languageDef(lang).fairWordStars || modelTempo == null || !(modelTempo > 0) || modelTempo >= 1) return heard
+  const normal = globalBar(ratio / modelTempo)
+  const rank: Record<BarState, number> = { passt: 0, teilweise: 1, daneben: 2 }
+  return rank[normal] < rank[heard] ? normal : heard
+}
+
 function globalBar(ratio: number): BarState {
   const band = rhythmBand(ratio)
   if (band === 'green') return 'passt'
@@ -1483,6 +1497,8 @@ export function scoreRepeat(input: {
   lang: Lang
   region: string
   userDuration: number
+  /** Tempo of the reference clip that was heard: 0.7, 0.85 or 1. Absent means 1. */
+  modelTempo?: number
   /** Loudness per contour frame. Absent in the synthetic fixtures. */
   modelEnergy?: readonly number[] | null
   userEnergy?: readonly number[] | null
@@ -1813,7 +1829,7 @@ export function scoreRepeat(input: {
         })
   const melodyColours = barFromColours(scoredWords.map((word) => word.melody))
   const rhythmWords = barFromColours(scoredWords.map((word) => word.rhythm))
-  const rhythmColours = rhythmWords ? worseBar(globalBar(globalRatio), rhythmWords) : null
+  const rhythmColours = rhythmWords ? worseBar(rhythmGlobalBar(globalRatio, input.lang, input.modelTempo), rhythmWords) : null
   const hasColour = scoredWords.some((word) => word.color != null)
   if (takeRunsBackwards(directions) && !hasColour) {
     const known = directions.filter((direction) => direction !== 'unknown')
