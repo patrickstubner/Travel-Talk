@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.2 — 2027-01-02
+## 1.2.3 — 2027-01-02
 
 - Settings offer an optional device voice for listening to German lesson sentences, for example a Swiss German voice installed on the phone. Only voices installed on the device (localService) are listed, Swiss German first, then Austrian German, then other German. The option is hidden when German is not a learning language or the device has no such voice. It is stored per profile in Settings.langOptions.de. A preview speaks the sample sentence. Scoring still uses the bundled reference audio. The bundled German voices are unchanged.
 

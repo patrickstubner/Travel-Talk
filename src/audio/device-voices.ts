@@ -4,16 +4,18 @@
  * uses these voices: the repeat check keeps comparing with the bundled reference audio.
  */
 
-import { isDeviceVoiceValue } from '../domain/device-voice-id'
+import { deviceVoiceId } from '../domain/device-voice-id'
 
 export type DeviceVoice = {
-  /** voiceURI of the browser voice. */
+  /** Stable stored identifier derived from the browser voice. */
   id: string
   name: string
   lang: string
   /** 0 = de-CH, 1 = de-AT, 2 = other German. */
   rank: number
 }
+
+let active: SpeechSynthesisUtterance | null = null
 
 function synth(): SpeechSynthesis | null {
   const value = (globalThis as { speechSynthesis?: SpeechSynthesis }).speechSynthesis
@@ -24,16 +26,28 @@ function normalLang(lang: string): string {
   return lang.replace(/_/g, '-').toLowerCase()
 }
 
+function germanLocal(voice: SpeechSynthesisVoice): boolean {
+  if (voice.localService !== true) return false
+  const lang = normalLang(voice.lang ?? '')
+  return lang === 'de' || lang.startsWith('de-')
+}
+
+function idOf(voice: SpeechSynthesisVoice): string {
+  return deviceVoiceId(voice.voiceURI ?? '', voice.lang ?? '', voice.name ?? '')
+}
+
 /** Local German voices, Swiss first, then Austrian, then other German. */
 export function localGermanVoices(voices: readonly SpeechSynthesisVoice[]): DeviceVoice[] {
   const out: DeviceVoice[] = []
+  const seen = new Set<string>()
   for (const voice of voices) {
-    if (!voice.localService) continue
+    if (!germanLocal(voice)) continue
+    const id = idOf(voice)
+    if (seen.has(id)) continue
+    seen.add(id)
     const lang = normalLang(voice.lang ?? '')
-    if (lang !== 'de' && !lang.startsWith('de-')) continue
-    if (!isDeviceVoiceValue(voice.voiceURI)) continue
     const rank = lang === 'de-ch' ? 0 : lang === 'de-at' ? 1 : 2
-    out.push({ id: voice.voiceURI, name: voice.name || voice.voiceURI, lang: voice.lang, rank })
+    out.push({ id, name: voice.name || voice.voiceURI, lang: voice.lang, rank })
   }
   return out.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name))
 }
@@ -60,14 +74,22 @@ function findVoice(id: string): SpeechSynthesisVoice | null {
   const api = synth()
   if (!api || !id) return null
   try {
-    return api.getVoices().find((voice) => voice.voiceURI === id && voice.localService) ?? null
+    return api.getVoices().find((voice) => germanLocal(voice) && idOf(voice) === id) ?? null
   } catch {
     return null
   }
 }
 
+let cancelActive: (() => void) | null = null
+
+/** Stops only a lesson or preview utterance started here, not an explanation read aloud. */
 export function stopDeviceVoice(): void {
+  if (!active) return
+  const cancel = cancelActive
+  active = null
+  cancelActive = null
   synth()?.cancel()
+  cancel?.()
 }
 
 /**
@@ -84,21 +106,34 @@ export function speakWithDeviceVoice(
   const voice = findVoice(voiceId)
   if (!api || !voice || typeof SpeechSynthesisUtterance === 'undefined' || !text.trim()) return Promise.resolve('missing')
   return new Promise((resolve) => {
+    stopDeviceVoice()
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.voice = voice
     utterance.lang = voice.lang
     utterance.rate = Math.min(1, Math.max(0.5, rate))
     let settled = false
-    const finish = (result: 'spoken' | 'stopped') => {
+    const finish = (result: 'spoken' | 'missing' | 'stopped') => {
       if (settled) return
       settled = true
+      if (active === utterance) {
+        active = null
+        cancelActive = null
+      }
       onEnd?.()
       resolve(result)
     }
     utterance.onend = () => finish('spoken')
-    utterance.onerror = () => finish('stopped')
-    api.cancel()
-    api.speak(utterance)
+    utterance.onerror = (event) => {
+      const error = (event as SpeechSynthesisErrorEvent | undefined)?.error
+      finish(error === 'canceled' || error === 'interrupted' ? 'stopped' : 'missing')
+    }
+    active = utterance
+    cancelActive = () => finish('stopped')
+    try {
+      api.speak(utterance)
+    } catch {
+      finish('missing')
+    }
   })
 }
 

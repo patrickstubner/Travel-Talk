@@ -246,7 +246,7 @@ export const ptBR: Dictionary = {
   speechStoredTitle: 'Reconhecimento de fala neste aparelho',
   speechForget: (language, megabytes) => `Apagar ${language}, ${megabytes} MB`,
   storageError: 'O armazenamento local não está disponível.',
-  version: 'Version 1.2.2',
+  version: 'Version 1.2.3',
   exampleAudio: 'O áudio fala a frase de exemplo.',
   aboutLine: 'Sobre a frase',
   infoOpen: 'Notas sobre a frase',

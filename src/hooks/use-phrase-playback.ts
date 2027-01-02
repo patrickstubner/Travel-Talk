@@ -113,14 +113,14 @@ export function usePhrasePlayback(concept: Concept | undefined, opts?: PlaybackO
   const halt = useCallback(() => {
     tokenRef.current += 1
     stopClip()
-      stopDeviceVoice()
+    stopDeviceVoice()
   }, [])
 
   const stop = useCallback(() => {
     tokenRef.current += 1
     lockedRef.current = ''
     stopClip()
-      stopDeviceVoice()
+    stopDeviceVoice()
     setPlaying(false)
     setSeconds(null)
     setOffline(false)
@@ -141,6 +141,7 @@ export function usePhrasePlayback(concept: Concept | undefined, opts?: PlaybackO
     const speech = playOpts?.speech ?? current.speech
     const lang = playOpts?.lang ?? current.lang
     const rate = playOpts?.rate ?? playOpts?.speed ?? (playOpts?.file ? 1 : current.rate)
+    stopDeviceVoice()
     const deviceVoice = lang === 'de' && !/(^|\/)w\./.test(file) ? deviceListenVoice(settings.langOptions) : ''
     if (deviceVoice && speech) {
       stopClip()
@@ -150,7 +151,7 @@ export function usePhrasePlayback(concept: Concept | undefined, opts?: PlaybackO
       setSeconds(null)
       setDuration(null)
       setOffline(false)
-      const spoken = await speakWithDeviceVoice(speech, deviceVoice, rate, () => {
+      const spoken = await speakWithDeviceVoice(speech, deviceVoice, file.endsWith('.r70.m4a') ? 0.7 : file.endsWith('.r85.m4a') ? 0.85 : rate, () => {
         if (!aliveRef.current || token !== tokenRef.current) return
         lockedRef.current = ''
         setPlaying(false)

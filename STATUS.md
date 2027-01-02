@@ -1,7 +1,7 @@
 # STATUS.md – Stand 21.12.2026, app version 1.2.1. Older notes below keep their original dates.
 
 ## Addendum 2 January 2027: optional German device voice for listening (draft)
-Branch `feat/device-german-voices`, based on main `4360366`. Version 1.2.2.
+Branch `feat/device-german-voices`, based on main `4360366`. Version 1.2.3.
 - Done: settings option for local German device voices (de-CH first), preview, stored in Settings.langOptions.de, docs/audio.md, i18n, tests.
 - Open: CI and independent review by Stabschef; merge only after the owner's approval. The bundled female voice is not replaced.
 

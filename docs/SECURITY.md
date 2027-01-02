@@ -1,12 +1,12 @@
 # Sicherheitsprüfung Travel Talk 0.4.0
 
-## Travel Talk 1.2.2: optional German device voice for listening (2 Jan 2027)
+## Travel Talk 1.2.3: optional German device voice for listening (2 Jan 2027)
 
 Reviewed on branch `feat/device-german-voices`, base `main` `4360366`. No new dependency; the lockfile is unchanged. No new network target: only voices with localService are offered, so no text goes to an online speech service.
 
 | Area | What was checked | Result | Severity |
 |---|---|---|---|
-| Input validation | The stored id is a device voice URI. cleanLangOptions keeps it only under langOptions.de, key listen-voice, and only if it matches an identifier pattern (letters, digits, space and . _ : ( ) + -, at most 160 characters). Markup, paths and other keys are dropped. At playback the id is only used to find a local voice with the same voiceURI; an unknown id falls back to the bundled clip. | Fail closed. | No finding. |
+| Input validation | The stored id is a stable hash of the device voice identifier, formatted as voice followed by two groups of eight hexadecimal characters. cleanLangOptions keeps it only under langOptions.de, key listen-voice. Markup, paths and other keys are dropped. Export and import keep the existing schema. At playback the id only selects a local German voice; a remote voice is never used, and an unknown id falls back to the bundled clip. | Fail closed. | No finding. |
 | Injection | Voice names and language tags are rendered as React text in option elements. No innerHTML. The spoken text is the catalogue sentence or the fixed preview sentence. | No new injection path. | No finding. |
 | Secrets | gitleaks detect --no-git on 2 Jan 2027: no leaks found. | Nothing added. | No finding. |
 | Permissions | No new permission. speechSynthesis needs none. | Unchanged. | No finding. |

@@ -240,7 +240,7 @@ export const vi: Dictionary = {
   speechStoredTitle: 'Nhận dạng giọng nói trên máy',
   speechForget: (language, megabytes) => `Xóa ${language}, ${megabytes} MB`,
   storageError: 'Bộ nhớ trên máy không dùng được.',
-  version: 'Version 1.2.2',
+  version: 'Version 1.2.3',
   exampleAudio: 'Audio đọc câu ví dụ.',
   aboutLine: 'Về câu này',
   infoOpen: 'Giải thích về câu này',

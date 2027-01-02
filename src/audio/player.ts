@@ -1,6 +1,7 @@
 import { ALIGN_FILE, AUDIO_FILE } from '../content/resolve'
 import { mixToMono } from '../pitch/contour'
 import { publicUrl } from '../public-url'
+import { stopDeviceVoice } from './device-voices'
 import type { SpeedStep } from './speed'
 
 let known: Set<string> | null = null
@@ -17,6 +18,7 @@ function stopClock(): void {
 /** Stops the clip that is playing, including one whose start has not finished yet. */
 export function stopClip(): void {
   playToken += 1
+  stopDeviceVoice()
   stopClock()
   const audio = current
   current = null
@@ -84,6 +86,7 @@ export async function playClip(
   onDuration?: (seconds: number) => void,
   onStop?: () => void,
 ): Promise<'file' | 'offline'> {
+  stopDeviceVoice()
   const token = playToken
   const superseded = (): 'file' => {
     onStop?.()
