@@ -1,5 +1,21 @@
 # Sicherheitsprüfung Travel Talk 0.4.0
 
+## Travel Talk 1.2.2: fairer German star rule (2 Jan 2027)
+
+Reviewed on branch `feat/german-fair-stars`, base `main` `4360366`. No new server, account, upload, or network target. No new dependency; the lockfile is unchanged.
+
+| Area | What was checked | Result | Severity |
+|---|---|---|---|
+| Input validation | Recognised text comes from the local Vosk worker, as before. The German matcher only folds and compares strings. The grammar string is built from the expected catalogue sentence with JSON.stringify, and the grammar pass runs only for German lines of two or more words. The optional tempo is a number from the file name (0.7, 0.85 or 1) and is ignored unless it is positive and below 1. | No new untrusted input. | No finding. |
+| Injection | No HTML insertion, eval, or dynamic code. Grammar JSON is parsed by the worker as before for Portuguese. | No new injection path. | No finding. |
+| Secrets | No keys, tokens, or credentials added. gitleaks detect --no-git on 2 Jan 2027: no leaks found. | Nothing added. | No finding. |
+| Permissions | No new permission. Recognition stays on the device. | Unchanged. | No finding. |
+| Dependencies | No dependency change. pnpm audit on 2 Jan 2027: no known vulnerabilities. minimumReleaseAge stays 5760. | No advisory. | No finding. |
+| Error messages | Unchanged. | No new detail. | No finding. |
+| Attack surface | No new endpoint, redirect, or header. CSP and service worker unchanged. | Unchanged. | No finding. |
+
+Findings after this change: no critical, high, moderate, or low findings.
+
 ## Security review 1 January 2027: dependency audit fixes
 
 Reviewed against base `main` `eaba3ed4cc574bbfa10c992ef4ccef1df603e85c`. Source: `pnpm audit` on the base and updated lockfiles, plus package metadata from the npm registry.

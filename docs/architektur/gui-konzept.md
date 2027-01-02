@@ -70,6 +70,54 @@ Es gibt immer nur **einen** konkreten Tipp, zum Beispiel «‹cảm› etwas tie
 
 Der Projektinhaber hat diese Bedingungen am 16.11.2026 als verbindliche Basis für die 5-Sterne-Kalibrierung am 27.11. bestätigt. Die Bedeutung der fünf Stufen bleibt; Schwellenwerte dürfen bei der Kalibrierung noch feinjustiert werden.
 
+**Änderung für Deutsch, vom Projektinhaber am 2.1.2027 freigegeben.** Für Deutsch (Sprachkonfiguration fairWordStars, nur de) zählen die Wörter zuerst. Englisch, Portugiesisch und Vietnamesisch behalten die Tabelle oben.
+
+| Sterne | Deutsch | Bedingung |
+|---|---|---|
+| 5 | Wie das Vorbild | alle Wörter erkannt, Melodie und Rhythmus passt |
+| 4 | Sehr gut | alle Wörter erkannt, Melodie oder Rhythmus nicht beide passt und nicht beide daneben |
+| 3 | Gut verständlich | alle Wörter erkannt, Melodie und Rhythmus daneben |
+| 2 | Teilweise | Wörter zum Teil erkannt |
+| 1 | Nochmals versuchen | Wörter kaum erkannt, anderer Satz oder rückwärts |
+
+Dazu für Deutsch: toleranter Wortvergleich (ß = ss, zusammengesetzte Wörter auch getrennt erkannt, Zeichenfehler bis 25 % bei Sätzen ab zwei Wörtern; ein zweiter Durchgang mit eingeschränkter Grammatik bestätigt nur, wenn der freie Durchgang schon nahe ist), etwas weitere Melodiebänder (2 / 4 Halbtöne statt 1,5 / 3) und der Rhythmus gegen das gehörte langsame Vorbild oder gegen dasselbe Vorbild in normalem Tempo, je nachdem, was besser passt. Für alle Sprachen: alle Ergebnissegmente der Erkennung werden zusammengefügt, damit eine Pause mitten im Satz nicht nur das letzte Stück behält.
+
+**Änderung für Deutsch, vom Projektinhaber am 2.1.2027 freigegeben.** Für Deutsch (Sprachkonfiguration fairWordStars, nur de) zählen die Wörter zuerst. Englisch, Portugiesisch und Vietnamesisch behalten die Tabelle oben.
+
+| Sterne | Deutsch | Bedingung |
+|---|---|---|
+| 5 | Wie das Vorbild | alle Wörter erkannt, Melodie und Rhythmus passt |
+| 4 | Sehr gut | alle Wörter erkannt, Melodie oder Rhythmus nicht beide passt und nicht beide daneben |
+| 3 | Gut verständlich | alle Wörter erkannt, Melodie und Rhythmus daneben |
+| 2 | Teilweise | Wörter zum Teil erkannt |
+| 1 | Nochmals versuchen | Wörter kaum erkannt, anderer Satz oder rückwärts |
+
+Dazu für Deutsch: toleranter Wortvergleich (ß = ss, zusammengesetzte Wörter auch getrennt erkannt, Zeichenfehler bis 25 % bei Sätzen ab zwei Wörtern; ein zweiter Durchgang mit eingeschränkter Grammatik bestätigt nur, wenn der freie Durchgang schon nahe ist), etwas weitere Melodiebänder (2 / 4 Halbtöne statt 1,5 / 3) und der Rhythmus gegen das gehörte langsame Vorbild oder gegen dasselbe Vorbild in normalem Tempo, je nachdem, was besser passt. Für alle Sprachen: alle Ergebnissegmente der Erkennung werden zusammengefügt, damit eine Pause mitten im Satz nicht nur das letzte Stück behält.
+
+**Änderung für Deutsch, vom Projektinhaber am 2.1.2027 freigegeben.** Für Deutsch (Sprachkonfiguration fairWordStars, nur de) zählen die Wörter zuerst. Englisch, Portugiesisch und Vietnamesisch behalten die Tabelle oben.
+
+| Sterne | Deutsch | Bedingung |
+|---|---|---|
+| 5 | Wie das Vorbild | alle Wörter erkannt, Melodie und Rhythmus passt |
+| 4 | Sehr gut | alle Wörter erkannt, Melodie oder Rhythmus nicht beide passt und nicht beide daneben |
+| 3 | Gut verständlich | alle Wörter erkannt, Melodie und Rhythmus daneben |
+| 2 | Teilweise | Wörter zum Teil erkannt |
+| 1 | Nochmals versuchen | Wörter kaum erkannt, anderer Satz oder rückwärts |
+
+Dazu für Deutsch: toleranter Wortvergleich (ß = ss, zusammengesetzte Wörter auch getrennt erkannt, Zeichenfehler bis 25 % bei Sätzen ab zwei Wörtern; ein zweiter Durchgang mit eingeschränkter Grammatik bestätigt nur, wenn der freie Durchgang schon nahe ist), etwas weitere Melodiebänder (2 / 4 Halbtöne statt 1,5 / 3) und der Rhythmus gegen das gehörte langsame Vorbild oder gegen dasselbe Vorbild in normalem Tempo, je nachdem, was besser passt. Für alle Sprachen: alle Ergebnissegmente der Erkennung werden zusammengefügt, damit eine Pause mitten im Satz nicht nur das letzte Stück behält.
+
+**Änderung für Deutsch, vom Projektinhaber am 2.1.2027 freigegeben.** Für Deutsch (Sprachkonfiguration fairWordStars, nur de) zählen die Wörter zuerst. Englisch, Portugiesisch und Vietnamesisch behalten die Tabelle oben.
+
+| Sterne | Deutsch | Bedingung |
+|---|---|---|
+| 5 | Wie das Vorbild | alle Wörter erkannt, Melodie und Rhythmus passt |
+| 4 | Sehr gut | alle Wörter erkannt, Melodie oder Rhythmus nicht beide passt und nicht beide daneben |
+| 3 | Gut verständlich | alle Wörter erkannt, Melodie und Rhythmus daneben |
+| 2 | Teilweise | Wörter zum Teil erkannt |
+| 1 | Nochmals versuchen | Wörter kaum erkannt, anderer Satz oder rückwärts |
+
+Dazu für Deutsch: toleranter Wortvergleich (ß = ss, zusammengesetzte Wörter auch getrennt erkannt, Zeichenfehler bis 25 % bei Sätzen ab zwei Wörtern; ein zweiter Durchgang mit eingeschränkter Grammatik bestätigt nur, wenn der freie Durchgang schon nahe ist), etwas weitere Melodiebänder (2 / 4 Halbtöne statt 1,5 / 3) und der Rhythmus gegen das gehörte langsame Vorbild oder gegen dasselbe Vorbild in normalem Tempo, je nachdem, was besser passt. Für alle Sprachen: alle Ergebnissegmente der Erkennung werden zusammengefügt, damit eine Pause mitten im Satz nicht nur das letzte Stück behält.
+
 ## Platz für weitere Übungsarten
 
 - **Home:** Ein Kachel-Raster aus `EXERCISES` mit `label()` und `icon`. Eine gestrichelte Kachel markiert in den Wireframes den Platz für weitere Arten.

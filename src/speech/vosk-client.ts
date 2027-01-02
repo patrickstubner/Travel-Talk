@@ -14,6 +14,21 @@ type ResultMessage = {
 
 type ServerMessage = LoadResult | ErrorResult | ResultMessage | { event: string; recognizerId?: string }
 
+/**
+ * Joins the result segments of one take. Confidence is the mean over all
+ * words of all segments. An empty list is a real result: no words were heard.
+ */
+export function heardSegments(
+  parts: readonly string[],
+  confidenceSum: number,
+  confidenceCount: number,
+): HeardWords {
+  return {
+    text: parts.map((part) => part.trim()).filter(Boolean).join(' '),
+    confidence: confidenceCount > 0 ? confidenceSum / confidenceCount : null,
+  }
+}
+
 export type HeardWords = {
   text: string
   confidence: number | null
@@ -92,8 +107,9 @@ export class VoskModel extends EventTarget {
     if (!this.ready || sampleRate <= 0 || samples.length === 0) return Promise.resolve(null)
     const recognizerId = crypto.randomUUID()
     return new Promise((resolve) => {
-      let text = ''
-      let confidence: number | null = null
+      const parts: string[] = []
+      let confidenceSum = 0
+      let confidenceCount = 0
       let settled = false
       let finalRequested = false
       let quiet = 0
@@ -107,7 +123,7 @@ export class VoskModel extends EventTarget {
       }
       const arm = () => {
         window.clearTimeout(quiet)
-        quiet = window.setTimeout(() => finish({ text, confidence }), 1200)
+        quiet = window.setTimeout(() => finish(heardSegments(parts, confidenceSum, confidenceCount)), 1200)
       }
       const timer = window.setTimeout(() => finish(null), RECOGNIZE_MS)
       const stop = this.listen((message) => {
@@ -118,19 +134,18 @@ export class VoskModel extends EventTarget {
           return
         }
         if (message.event !== 'result' || !('result' in message)) return
-        const next = message.result?.text ?? ''
-        if (next) text = next
+        // A pause makes Vosk close one segment and start the next. Every
+        // non-empty segment belongs to the take, so they are joined in order.
+        const next = (message.result?.text ?? '').trim()
+        if (next) parts.push(next)
         const words = message.result?.result
         if (words && words.length > 0) {
-          let sum = 0
-          let count = 0
           for (const word of words) {
             if (typeof word.conf === 'number' && Number.isFinite(word.conf)) {
-              sum += word.conf
-              count += 1
+              confidenceSum += word.conf
+              confidenceCount += 1
             }
           }
-          if (count > 0) confidence = sum / count
         }
         if (finalRequested) arm()
       })
